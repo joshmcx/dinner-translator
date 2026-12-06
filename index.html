@@ -65,6 +65,7 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 .jump.show{display:block}
 rt{font-size:.5em;color:var(--mute);font-weight:400}
 .p{color:var(--mute)}
+.rep{color:var(--mute);font-size:.85em}
 .en{margin-top:4px;font-size:calc(16px * var(--fs,1))}
 .en.rough{color:var(--mute);font-style:italic}
 .tag{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-style:normal;margin-left:6px;vertical-align:1px}
@@ -307,7 +308,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.14"; // bump on every push
+const VERSION = "1.15"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -328,7 +329,7 @@ if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v1
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
-let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null };
+let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
 
 // The dialect is a setting so nothing below assumes Hiroshima.
@@ -347,6 +348,29 @@ function shortDialect() { const d = dialectName(); return d ? d.replace(/\s*\(.*
 // ---------- token assembly ----------
 const ENDS_JA = /[。？！?!]\s*$/, ENDS_EN = /[.?!"]\s*$/;
 let provIds = []; // reuse ids of in-progress lines so their slips are updated, not rebuilt, on every result
+// A merged burst that grew into a real sentence gets its own slip back (with its English, if it came already).
+function unmergeIfLong(s) {
+  const m = s.merge; s.merge = null;
+  if (!m) return;
+  const i = T.cards.findIndex(k => k.id === m.id), c = T.cards[i];
+  if (!c || i !== T.cards.length - 1) return;
+  const part = c.ja.slice(m.ja);
+  if (part.replace(/[\s。、？！?!.,…ー〜]/g, "").length <= 10) return;
+  c.ja = c.ja.slice(0, m.ja);
+  const n = T.cards[newCard(m.spk, false)];
+  n.ja = part.trimStart(); n.need = m.need; n.ts = n.oEnd = c.oEnd; n.t0 = Date.now();
+  if (m.en != null) { n.en = c.en.slice(m.en); c.en = c.en.slice(0, m.en); }
+  if (c.rw) c.rw = null; // its Claude rewrite covered both parts
+  s.cur = T.cards.length - 1;
+  if (s.tId === c.id) s.tId = n.id;
+}
+const shortLine = c => (c.ja + c.jaP).replace(/[\s。、？！?!.,…ー〜]/g, "").length <= 10;
+// "Yeah. Yeah. Yeah." shows as "Yeah. ×3"
+function squash(t) {
+  const parts = String(t).match(/[^。？！?!.]+[。？！?!.]*\s*/g); if (!parts || parts.length < 2) return esc(t);
+  const out = []; for (const p of parts) { const k = p.trim().toLowerCase(); const last = out[out.length - 1]; if (last && last.k === k) last.n++; else out.push({ k, p: p.trim(), n: 1 }); }
+  return out.map(o => esc(o.p) + (o.n > 1 ? `<span class="rep"> ×${o.n}</span>` : "")).join(" ");
+}
 function newCard(spk, prov) {
   const c = { id: provIds.length ? provIds.shift() : ++T.seq, spk: spk || "?", ja:"", en:"", jaP:"", enP:"", rw:null, ts:Date.now(), t0:Date.now(), prov:!!prov };
   T.cards.push(c); return T.cards.length - 1;
@@ -364,6 +388,7 @@ function assign(tok, s, fin) {
     }
     const paired = s.tId != null && T.cards.find(k => k.id === s.tId);
     if (paired) {
+      if (fin && s.merge && s.merge.id === paired.id && s.merge.en == null) s.merge.en = paired.en.length;
       if (/^[\s.。…・,、]+$/.test(text) && (!(paired.en + paired.enP).trim() || /[.?!…"]$/.test((paired.en + paired.enP).trim()))) return;
       if (fin) { paired.en += text; if (paired.oEnd && ENDS_EN.test(paired.en.trim())) noteLag(Date.now() - paired.oEnd); } else paired.enP += text;
       s.last = "translation";
@@ -378,9 +403,25 @@ function assign(tok, s, fin) {
   }
   const c = T.cards[s.cur];
   const spk = tok.speaker || (c && c.spk) || "1";
-  const needNew = !c || spk !== c.spk || (s.last === "translation" && ENDS_JA.test(c.ja + c.jaP));
+  // A burst is one run of speech tokens from one voice. Lines only ever split between bursts, never inside one.
+  const burstStart = !c || s.last === "translation" || spk !== s.bSpk || status !== s.last;
+  let needNew = false;
+  if (burstStart) {
+    if (fin) unmergeIfLong(s);
+    const cc = T.cards[s.cur];
+    needNew = !cc || spk !== cc.spk || (s.last === "translation" && ENDS_JA.test(cc.ja + cc.jaP));
+    // Quick back-and-forth (うん。 Yeah. そう。) stays on one slip instead of a slip each. With "Name by voice" only the
+    // same voice is merged, since there each slip's name comes from its voice. If the burst turns out long, it is split
+    // back out onto its own slip at the next burst.
+    if (needNew && cc && !cc.prov && (spk === cc.spk || S.spk !== "voices") && shortLine(cc) && Date.now() - (cc.oEnd || cc.ts) < 6000) {
+      needNew = false;
+      if (fin) s.merge = { id: cc.id, ja: cc.ja.length, en: null, spk, need: false };
+    } else if (fin) s.merge = null;
+  }
+  s.bSpk = spk;
   if (needNew) { s.cur = newCard(spk, !fin); }
   const k = T.cards[s.cur];
+  if (fin && s.merge && s.merge.id === k.id && status === "original") s.merge.need = true;
   if (status === "original") { k.need = true; if (!s.seg.includes(k.id)) s.seg.push(k.id); } // English or untranslated speech ("none") never waits for a translation
   if (fin) { k.ja += text; k.ts = k.oEnd = Date.now(); if (k.prov) k.prov = false; } else k.jaP += text;
   s.last = status;
@@ -427,7 +468,7 @@ function onTokens(tokens) {
   // Soniox restarts voice numbers each session, so tag them per session (2, then 2b, 2c…) to keep old names from sticking to new voices.
   if (T.spkTag) tokens = tokens.map(t => t.speaker ? { ...t, speaker: t.speaker + T.spkTag } : t);
   for (const t of tokens) if (t.is_final && t.text !== "<end>" && t.text !== "<fin>") assign(t, st, true);
-  const tmp = { ...st, seg: [...st.seg] };
+  const tmp = { ...st, seg: [...st.seg], merge: null };
   for (const t of tokens) if (!t.is_final) assign(t, tmp, false);
   scheduleRender();
 }
@@ -440,7 +481,7 @@ const plain = s => String(s || "").replace(/\{[^}]*\}/g, "").replace(/\s+/g, "")
 function rubyHtml(r) { return esc(r).replace(RUBY_RE, "<ruby>$1<rt>$2</rt></ruby>"); }
 function jaHtml(c) {
   if (S.furi && c.rw && c.rw.ruby && plain(c.rw.ruby) === c.ja.replace(/\s+/g, "")) return rubyHtml(c.rw.ruby);
-  return esc(c.ja);
+  return squash(c.ja);
 }
 
 // ---------- rendering ----------
@@ -511,7 +552,7 @@ function render(recentOnly) {
       en.textContent = c.rw.en;
     } else {
       en.className = "en rough";
-      en.innerHTML = rough ? esc(rough) + (S.rewrites ? '<span class="tag">rough</span>' : "") : "";
+      en.innerHTML = rough ? squash(rough) + (S.rewrites ? '<span class="tag">rough</span>' : "") : "";
     }
     const note = el.querySelector(".note");
     const n = S.notes && c.rw && c.rw.note ? c.rw.note : "";
@@ -587,12 +628,25 @@ async function mintKey() {
     return S.sx;
   }
 }
+// Keep the mic open across Pause/Resume so iPhone doesn't ask for permission again each time. Soniox gets a copy of
+// the stream and stops only that copy; the socket still closes on Pause, so nothing is billed. The mic is let go on
+// Stop, or after 15 minutes paused.
+let micStream = null, micIdle = null;
+if (navigator.mediaDevices?.getUserMedia) {
+  const realGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+  navigator.mediaDevices.getUserMedia = async c => {
+    clearTimeout(micIdle);
+    if (!micStream || micStream.getAudioTracks()[0]?.readyState !== "live") micStream = await realGUM(c);
+    return micStream.clone();
+  };
+}
+function releaseMic() { clearTimeout(micIdle); micStream?.getTracks().forEach(t => t.stop()); micStream = null; }
 async function startLive() {
   if (!S.sx || !S.ak) { openSettings(); status("Add both API keys first.", "err"); return; }
   status("Loading speech engine…"); dot("wait");
   let mod;
   try { mod = await import(SONIOX_URL); } catch (e) { status("Could not load the Soniox library. Check the connection.", "err"); dot("err"); return; }
-  newVoiceSession(); st.seg = []; st.tId = null; st.last = "translation";
+  newVoiceSession(); st.seg = []; st.tId = null; st.last = "translation"; st.merge = null;
   const client = new mod.SonioxClient({ config: async () => ({ api_key: await mintKey(), region: S.region || undefined }) });
   rec = client.realtime.record({
     model: STT_MODEL,
@@ -697,7 +751,8 @@ async function stopAll(pause) {
   await runRewrite(true);
   if (running) return; // Resume was tapped while this stop was still finishing
   const n = T.cards.filter(c => !c.prov && c.ja.trim()).length;
-  if (T.state === "paused") { status("Paused. Tap Resume to keep going with the same dinner."); render(); demoMode = false; return; }
+  if (T.state === "paused") { clearTimeout(micIdle); micIdle = setTimeout(releaseMic, 15 * 60e3); status("Paused. Tap Resume to keep going with the same dinner."); render(); demoMode = false; return; }
+  releaseMic();
   status(n ? "Stopped. Tap Recap for a summary or Save to keep the transcript." : "Stopped.");
   render();
   if (wasLive && S.autorecap && S.ak && n >= 4) openRecap(true);
@@ -1014,10 +1069,10 @@ function tappedIndex(e, slip) {
   let node = null, off = 0;
   if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
   else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(e.clientX, e.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
-  if (!node || !jaEl.contains(node) || node.parentElement?.closest("rt, .p")) return -1;
+  if (!node || !jaEl.contains(node) || node.parentElement?.closest("rt, .p, .rep")) return -1;
   let idx = 0; const walk = document.createTreeWalker(jaEl, NodeFilter.SHOW_TEXT);
   for (let t = walk.nextNode(); t; t = walk.nextNode()) {
-    if (t.parentElement.closest("rt, .p")) continue;
+    if (t.parentElement.closest("rt, .p, .rep")) continue;
     if (t === node) return idx + off;
     idx += t.textContent.length;
   }
@@ -1312,7 +1367,7 @@ function snapshot() { return JSON.parse(JSON.stringify({ ...T, cards: realCards(
 function loadDinner(d) {
   for (const k of Object.keys(T)) delete T[k];
   Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
-  st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null };
+  st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
   nodes.forEach(n => n.remove()); nodes.clear();
   render();
 }
