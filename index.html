@@ -770,7 +770,29 @@ const atBottom = () => { const m = $("main"); return m.scrollHeight - m.scrollTo
 // Reading earlier lines: pick the first line showing at the top of the list and keep it at the same spot on screen
 // after the page changes (better English landing, notes, boxes regrouping, the strip or chime row resizing).
 // iPhone Safari has no built-in scroll anchoring, so this does it by hand.
+// It used to measure every line from the top of the dinner down to the reader. Boxes that are off screen are not laid
+// out inside until something measures them (content-visibility), so at 10,600 lines that froze the page for seconds.
+// Now: the boxes are in order down the page, so the first box that reaches below the top edge is found by halving
+// (about 13 looks for 5,000 boxes, and measuring a box does not lay out the lines inside it). Only the lines of that
+// box, which is on screen anyway, are measured. It picks the same line as before.
 function anchorNow(skipBc) { // skipBc: small replies are about to be hidden, so hold on to a real line
+  const top = $("main").getBoundingClientRect().top, kids = $("list").children, sel = skipBc ? ".slip:not(.fil) > .ja" : ".slip > .ja";
+  const drawn = el => { const r = el.getBoundingClientRect(); return r.height ? r : null; }; // boxes with nothing showing in them have no size
+  let lo = 0, hi = kids.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1; let k = mid, r = null;
+    while (k < hi && !(r = drawn(kids[k]))) k++;
+    if (!r || r.bottom > top + 4) hi = mid; else lo = k + 1;
+  }
+  // (the limit only matters if box after box had nothing but small replies about to be hidden)
+  for (let k = lo, seen = 0; k < kids.length && seen < 40; k++) {
+    if (!drawn(kids[k])) continue; seen++;
+    for (const el of kids[k].querySelectorAll(sel)) { const r = el.getBoundingClientRect(); if (r.height && r.bottom > top + 4) return { el, y: r.top - top }; }
+  }
+  return null;
+}
+// The old way, kept for the checks: they compare its answer with the new one.
+function anchorSlow(skipBc) {
   const m = $("main"), top = m.getBoundingClientRect().top;
   for (const el of m.querySelectorAll(skipBc ? ".slip:not(.fil) > .ja" : ".slip > .ja")) { const r = el.getBoundingClientRect(); if (r.height && r.bottom > top + 4) return { el, y: r.top - top }; }
   return null;
@@ -2363,7 +2385,7 @@ liveInit().then(() => {
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
   if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
-window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st };
+window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
 }
 </script>
 </body>
