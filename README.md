@@ -10,7 +10,8 @@ It also has:
 
 - **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
 - **Furigana** and **text size**: in Settings (the gear), under Reading. They change right away.
-- **Tonight's table**: starting a new dinner asks how many people are there and whether it is at home or a restaurant, and sets speaker colors, the summary timing and chef cards to fit. It shows what it sets, and can be skipped or switched off.
+- **Tonight's table**: starting a new dinner asks how many people are there and whether it is at home or a restaurant, and sets speaker colors, small replies, the summary timing and chef cards to fit. It shows what it sets, and can be skipped or switched off.
+- **Small replies** (うん, はい, yeah) can be hidden in Settings. They stay in the saved transcript, and the export for the Claude app folds each run into one line with a count.
 - **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
