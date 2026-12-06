@@ -40,6 +40,7 @@ The version shows next to the title. It goes up with every push.
 - 1.8: speaker modes for big groups (name each line from context, by voice, colors only, off) and quick 'Who said this?' fix per line
 - 1.9: Pause / Resume that survives a reload, Reset speakers, voice numbers restart per session (2b, 2c), two smaller text sizes
 - 1.10: cooler phone: screen updates batched to 4 a second, only changed lines redrawn, in-progress lines reused, off-screen lines skipped, transcript saved every 5 s while listening
+- 1.11: rough English matched to its own line (per-voice queue, sentence counts, skips lines whose translation never came, English speech left alone)
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word

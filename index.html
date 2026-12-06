@@ -291,7 +291,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.10"; // bump on every push
+const VERSION = "1.11"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -338,16 +338,9 @@ function assign(tok, s, fin) {
   const text = tok.text; if (!text) return;
   const status = tok.translation_status || "none";
   if (status === "translation") {
-    if (!T.cards.length) return;
-    let t = Math.min(s.tIdx, T.cards.length - 1);
-    const c = T.cards[t];
-    if (t < s.cur && ENDS_EN.test(c.en + c.enP) && ENDS_JA.test(c.ja)) t++;
-    if (tok.speaker && T.cards[t].spk !== tok.speaker) {
-      for (let i = t; i <= s.cur; i++) if (T.cards[i].spk === tok.speaker) { t = i; break; }
-    }
-    s.tIdx = t;
-    const tc = T.cards[t];
-    if (fin) { tc.en += text; tc.ts = Date.now(); } else tc.enP += text;
+    const tc = transTarget(tok.speaker);
+    if (!tc) return;
+    if (fin) tc.en += text; else tc.enP += text;
     s.last = "translation";
     return;
   }
@@ -356,8 +349,32 @@ function assign(tok, s, fin) {
   const needNew = !c || spk !== c.spk || (s.last === "translation" && ENDS_JA.test(c.ja + c.jaP));
   if (needNew) { s.cur = newCard(spk, !fin); }
   const k = T.cards[s.cur];
-  if (fin) { k.ja += text; k.ts = Date.now(); if (k.prov) k.prov = false; } else k.jaP += text;
+  if (status === "original") k.need = true; // English or untranslated speech ("none") never waits for a translation
+  if (fin) { k.ja += text; k.ts = k.oEnd = Date.now(); if (k.prov) k.prov = false; } else k.jaP += text;
   s.last = status;
+}
+// Soniox sends no link between a translation and its source, only that translations come after their speech, in order.
+// So each speaker has a queue of lines waiting for English. A translation goes to the oldest waiting line of the same
+// voice. A line leaves the queue once it has as many English sentences as Japanese ones, or if its English never came
+// (more than 10 s since it was spoken and a newer line is waiting), so one missed line can't shift all the rest.
+const sentences = (t, re) => (String(t).match(re) || []).length;
+function transSatisfied(c) {
+  const ja = c.ja.trim(), en = c.en.trim();
+  if (!en || !ENDS_EN.test(en) || !(ENDS_JA.test(ja) || ENDS_EN.test(ja))) return false;
+  return sentences(en, /[.?!]+(?=\s|"|$)/g) >= Math.max(1, sentences(ja, /[。？！?!]+/g));
+}
+function transTarget(spk) {
+  const recent = T.cards.slice(-40).filter(c => c.need && !c.tdone && !c.prov);
+  let q = spk && S.spk !== "off" ? recent.filter(c => c.spk === spk) : recent;
+  if (!q.length) q = recent;
+  for (let i = 0; i < q.length; i++) {
+    const c = q[i], newer = i < q.length - 1;
+    if (!newer) return c;
+    const age = Date.now() - (c.oEnd || c.ts), en = c.en.trim();
+    if (transSatisfied(c) || (!en && age > 10000) || (ENDS_EN.test(en) && age > 15000)) { c.tdone = true; continue; }
+    return c;
+  }
+  return null;
 }
 function onTokens(tokens) {
   provIds = [];
