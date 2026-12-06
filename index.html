@@ -51,7 +51,7 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .grp{content-visibility:auto;contain-intrinsic-size:auto 120px;font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:calc(10px * min(var(--fs,1),1)) 12px calc(11px * min(var(--fs,1),1));margin:0 0 calc(10px * min(var(--fs,1),1));cursor:pointer}
 .grp.prov,.slip.prov{opacity:.6}.grp.prov .slip.prov{opacity:1}
 .slip{cursor:pointer}.slip .ja,.slip .en,.slip .note{display:block}
-.slip.eng .ja{font-family:inherit;font-size:calc(17px * var(--fs,1));line-height:1.45}.slip.eng .en{display:none}
+.slip.eng .ja{font-family:inherit;font-size:calc(15.5px * var(--fs,1));line-height:1.45}.slip.eng.last>.ja{font-weight:400}.slip.eng .en{display:none}
 /* Flow boxes are a two-column table: Japanese left, English right, one row per line, so the eye can run down
    the English column alone. English speech sits in the English column. */
 .grp.flow .parts{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);column-gap:12px}
@@ -59,14 +59,14 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .grp.flow .slip>.ja,.grp.flow .slip>.en{padding:3px 0;margin:0;font-size:calc(17px * var(--fs,1));line-height:1.4}
 .grp.flow .slip>.en{font-size:calc(15.5px * var(--fs,1))}
 .grp.flow .slip+.slip>.ja,.grp.flow .slip+.slip>.en{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
-.grp.flow .slip.eng>.ja{grid-column:2;font-size:calc(15.5px * var(--fs,1))}
+.grp.flow .slip.eng>.ja{grid-column:1/-1;font-size:calc(15.5px * var(--fs,1))}
 .grp.flow .slip.eng>.en{display:none}
 .grp.flow .slip>.note{grid-column:1/-1;margin:0 0 3px;padding:2px 6px;font-size:calc(13px * var(--fs,1))}
 .slip.last>.ja,.slip.last>.en{font-weight:600}
 .slip.empty{display:none}
 .grp.flow .slip.bc>.ja,.grp.flow .slip.bc>.en{font-size:calc(13px * var(--fs,1));color:var(--mute);font-style:normal;font-weight:400;padding:0}.grp:not(:has(.slip:not(.empty))){display:none}
 .grp.chef{--chef:#b7791f;background:light-dark(#fbf3e2,#33281a)}.grp.chef .who b{color:var(--chef)}
-.grp.chef .note{display:block!important;margin:6px 0 0;padding:4px 8px}
+.grp.chef .note.dish{display:block;margin:2px 0 6px;padding:4px 8px}.grp.chef .who b{white-space:normal}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
 #nowbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;white-space:nowrap;font-size:13px}
@@ -289,7 +289,7 @@ textarea{min-height:70px;resize:vertical}
     <div class="savelist">
       <button type="button" data-kind="full"><b>Everything</b><span>Recap, Japanese, better English, rough English and notes</span></button>
       <button type="button" data-kind="ja"><b>Japanese only</b><span>For study or rereading</span></button>
-      <button type="button" data-kind="en"><b>English only</b><span>The better English, with speaker names</span></button>
+      <button type="button" data-kind="en"><b>English only</b><span>The better English</span></button>
     </div>
     <div class="hint" id="savemsg"></div>
   </div>
@@ -324,7 +324,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.27"; // bump on every push
+const VERSION = "1.28"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -543,7 +543,7 @@ const enSource = c => !c.need && !(c.en + c.enP).trim() && !HAS_JA.test(c.ja + c
 const shortCard = c => { const t = (c.ja + c.jaP).trim(); return isBack(t) || (enSource(c) ? t.length <= 45 : t.replace(/[\s。、？！?!.,…ー〜]/g, "").length <= 16); };
 const FLOW_GAP = 4000, FLOW_MAX = 8, FLOW_CHARS = 90;
 function flowsOn(p, c, g) {
-  if (p && (p.rw?.chef || c.rw?.chef)) return !!(p.rw?.chef && c.rw?.chef) && (c.t0 || c.ts) - (p.oEnd || p.ts) < 10000; // a chef's announcement is one box of its own
+  if (p && (p._chef || c._chef)) return !!(p._chef && c._chef) && (c.t0 || c.ts) - (p.oEnd || p.ts) < 15000; // a chef's announcement is one box of its own
   if (!p || !shortCard(p) || !shortCard(c)) return false;
   if ((c.t0 || c.ts) - (p.oEnd || p.ts) > FLOW_GAP) return false;
   if (g.n >= FLOW_MAX || g.len + (c.ja + c.jaP).length > FLOW_CHARS) return false;
@@ -561,9 +561,16 @@ function render(recentOnly) {
   const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
   // Work out the boxes first (cheap, no DOM), so a box's header can use any of its lines.
   const gOf = new Array(T.cards.length), groups = new Map();
-  let g = null;
+  let g = null, chefSpk = null;
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
+    // A chef keeps talking: the same voice's next lines within 15 s stay in the chef's box (English ones too, which
+    // get no per-line check) unless Claude looked at a line and said it isn't the chef.
+    const pc = T.cards[i - 1];
+    if (c.chefBy) chefSpk = c.spk;
+    const fresh = c.id > (T.chefSeen || 0); // not yet judged by the context pass
+    c._chef = !!c.chefBy || (fresh && !!pc?._chef && (c.spk === chefSpk || isBack(c.ja + c.jaP)) && (c.t0 || c.ts) - (pc.oEnd || pc.ts) < 15000)
+      || (!fresh && !!pc?._chef && isBack(c.ja + c.jaP) && T.cards[i + 1]?.chefBy); // うん between two chef lines
     if (!g || !flowsOn(T.cards[i - 1], c, g)) { g = { id: c.id, cards: [], n: 0, len: 0 }; groups.set(g.id, g); }
     g.cards.push(c); g.n++; g.len += (c.ja + c.jaP).length; gOf[i] = g;
   }
@@ -592,7 +599,7 @@ function render(recentOnly) {
     else if (el.previousElementSibling !== prevEl) prevEl.after(el);
     el._g = gr.id; prevEl = el;
     const eng = enSource(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, c.rw?.dish, S.furi, S.notes].join("\u0001");
+    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig;
     el.classList.toggle("prov", c.prov);
@@ -605,24 +612,27 @@ function render(recentOnly) {
     else if (c.rw) { if (!en.classList.contains("rw")) en.className = "en rw swap"; en.textContent = c.rw.en; }
     else { en.className = "en rough"; en.innerHTML = rough ? squash(rough) : ""; }
     const note = el.querySelector(".note");
-    const n = c.rw?.dish || (S.notes && c.rw && c.rw.note ? c.rw.note : "");
+    const n = S.notes && c.rw && c.rw.note ? c.rw.note : "";
     note.textContent = n; note.style.display = n ? "" : "none";
   }
   for (const [id, el] of nodes) if (!live.has(id)) { el.remove(); nodes.delete(id); }
   for (const [id, box] of gnodes) if (!liveG.has(id) || !box.lastElementChild.firstElementChild) { box.remove(); gnodes.delete(id); }
   for (const gr of touched) {
     const box = gnodes.get(gr.id); if (!box) continue;
-    const c0 = gr.cards[0], chef = !!c0.rw?.chef;
+    const c0 = gr.cards[0], chef = !!c0._chef;
+    const cg = chef ? gr.cards.findLast(k => k.chefGist) : null;
     const color = chef ? "var(--chef)" : lineColor(c0);
     const flow = gr.n > 1 || (!chef && shortCard(c0)); // short lines use the two columns even alone, long ones stack
-    const sig = [gr.n, flow, color, chef, c0.t0 || c0.ts, gr.cards.every(k => k.prov)].join("\u0001");
+    const sig = [gr.n, flow, color, chef, cg?.chefGist, cg?.chefDish, c0.t0 || c0.ts, gr.cards.every(k => k.prov)].join("\u0001");
     if (box._sig === sig) continue;
     box._sig = sig;
     box.classList.toggle("flow", flow);
     box.classList.toggle("prov", gr.cards.every(k => k.prov));
     box.style.setProperty("--c", color);
     box.classList.toggle("chef", chef);
-    box.querySelector("b").textContent = chef ? "🍽 Chef" : "";
+    box.querySelector("b").textContent = chef ? "🍽 Chef" + (cg?.chefGist ? ` · ${cg.chefGist}` : "") : "";
+    let dn = box.querySelector(".dish");
+    if (chef && cg?.chefDish) { if (!dn) { dn = document.createElement("div"); dn.className = "note dish"; box.querySelector(".who").after(dn); } dn.textContent = cg.chefDish; } else dn?.remove();
     box.querySelector(".ts").textContent = new Date(c0.t0 || c0.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
@@ -886,7 +896,7 @@ function contextBlock(extraLines) {
     extraLines,
   ].filter(Boolean).join("\n\n");
 }
-const lineFmt = c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+const lineFmt = c => `[${c.id}] S${c.spk}${c.chefBy ? " (chef)" : ""}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
 function recentTopics() { const seen = []; for (const [, now] of (T.nowLog || []).slice().reverse()) for (const n of now) if (n.topic && !seen.includes(n.topic)) seen.push(n.topic); return seen.slice(0, 8); }
 
 // ---------- rewrite (slow lane) ----------
@@ -896,20 +906,20 @@ function rewriteSystem() {
 You receive lines from a real-time speech recognizer. Each line has an id, a voice number from automatic speaker separation (unreliable with many people), the Japanese transcript, and a rough machine translation that was made with almost no context.
 
 For each line under "Lines to rewrite":
-- en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: who is talking to whom, what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". Translate only the words of that one line: never add anything from other lines or from what you know about the conversation. If the line is already English, return it cleaned up.
+- en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". Translate only the words of that one line: never add anything from other lines or from what you know about the conversation. If the line is already English, return it cleaned up.
 - note: when the line has a dialect form, a casual contraction, or an expression worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
-- chef: true when the line is restaurant staff (a chef or server) speaking to the table, usually polite keigo introducing a dish, its ingredients or how it was cooked, rather than the family talking. Otherwise false. Chef lines stay out of now, chime and summary.
-- dish: only on chef lines: the dish name and a short plain explanation of the Japanese food words and ingredients mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; here grilled with ume plum sauce"). Otherwise "".
 
 Also return:
-- chime: usually empty. Only when something you worked out about an EARLIER line would really help the listener follow what is being said now: the line meant something quite different from its rough translation, who or what an earlier remark was about, or a dialect word that keeps coming up. The listener cannot scroll back, so say it in one short sentence that stands on its own, starting with what it is about ("Earlier, 港側 meant the harbor where Uncle Takashi works." "The 'delete' talk was about a photo of Grandma."). At most 1 per call, and never repeat one from "Already said".
-- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic, a 1 to 3 word lowercase label naming the actual subject ("potato salad", "warren buffett"; reuse one from "Topics so far" only while it still fits, never generic like "chat"), and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Chiko planning Tokyo trip, flights are pricey", "Grandpa teasing Shin about dating ages"). Use names when you know them.
-- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.`;
+- chime: usually empty. Only when something you worked out about an EARLIER line would really help the listener follow what is being said now: the line meant something quite different from its rough translation, what an earlier remark was about, or a dialect word that keeps coming up. The listener cannot scroll back, so say it in one short sentence that stands on its own, starting with what it is about ("Earlier, 港側 meant the harbor." "The 'delete' talk was about a photo."). Never say who said something and use no names: voice separation at a big table is unreliable. At most 1 per call, and never repeat one from "Already said".
+- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic, a 1 to 3 word lowercase label naming the actual subject ("potato salad", "warren buffett"; reuse one from "Topics so far" only while it still fits, never generic like "chat"), and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Tokyo trip plans, flights are pricey", "Teasing about dating ages", "Origin story of the sesame"). Describe the subject only: never say who is talking and use no people's names, since who said what is unreliable at a big table. Leave the chef's talk out of now.
+- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context. Subjects only; don't credit things to particular people.
+- chef: restaurant staff (a chef or server) talking to the table. ids: every line id, in "Earlier lines" or "Lines to rewrite", where staff are speaking: dish introductions, and also longer stories from one voice aimed at the table about the food, the ingredients, the producers or the restaurant, which may be casual or in English. Include the whole run of that voice's lines, not only the polite closing (ございます, ありがとうございます). A guest thanking the staff is not the chef. gist: one short phrase, no names, saying what the chef is talking about ("Origin story of the sesame", "Grilled hamo with plum sauce"). dish: a short plain explanation of the Japanese food words and ingredients the chef mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; bainiku = pickled plum paste"), or "". Empty ids and "" when no staff spoke in these lines.`;
 }
 const REWRITE_SCHEMA = obj({
-  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, chef: { type: "boolean" }, dish: str })),
+  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str })),
   now: arr(obj({ topic: str, gist: str })),
+  chef: obj({ ids: arr({ type: "integer" }), gist: str, dish: str }),
   chime: arr(obj({ text: str })),
   summary: str,
 });
@@ -940,9 +950,9 @@ $("chimex").onclick = hideChime;
 // The 20 s pass came too late: lines had scrolled away. So each real sentence (not うん/はい) goes to Haiku in a small
 // batch about a second after its English arrives. The 20 s pass still does the summary strip and anything missed.
 const QUICK_MODEL = "claude-haiku-5-5";
-const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, chef: { type: "boolean" }, dish: str })) });
+const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str })) });
 // Furigana is the slowest part to write, so the quick pass skips it unless furigana is on (the 20 s pass fills it in later).
-const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, chef: { type: "boolean" }, dish: str })) });
+const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str })) });
 let quickTimer = null, quickBusy = 0; // up to 2 quick calls at once so a slow reply doesn't hold up the next lines
 const quickSystem = () => rewriteSystem().split("\nAlso return:")[0] + "\nReturn only rewrites, one per line under \"Lines to rewrite\".";
 function quickReady(c, i) {
@@ -972,7 +982,7 @@ async function runQuick() {
     const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
+      if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
     }
   } catch (e) { console.warn("quick rewrite failed", e); }
   finally { quickBusy--; scheduleRender(); queueQuick(); }
@@ -999,7 +1009,7 @@ async function runRewrite(all) {
   if (!S.ak || (demoMode && !S.ak)) { if (!rec) fakeRewrite(todo); return; }
   inFlight = true;
   const firstId = todo[0]?.id ?? Infinity;
-  const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(todo.length ? -10 : -25);
+  const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-30);
   const user = contextBlock([
     recentTopics().length && `Topics so far (most recent first): ${recentTopics().join(", ")}`,
     earlier.length && `Earlier lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
@@ -1011,9 +1021,16 @@ async function runRewrite(all) {
     const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length };
+      if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
+    // Chef/staff talk is judged here, with the conversation around it, not line by line (a real log flagged stray
+    // "えー" and missed a long story about the sesame). Lines it saw and didn't mark are not the chef.
+    const seenMax = Math.max(0, ...[...earlier, ...todo].map(c => c.id));
+    const ids = new Set((out.chef?.ids || []).filter(Number.isInteger));
+    for (const c of [...earlier, ...todo]) c.chefBy = ids.has(c.id);
+    T.chefSeen = Math.max(T.chefSeen || 0, seenMax);
+    if (ids.size) { const lastC = T.cards.find(c => c.id === Math.max(...ids)); if (lastC) { lastC.chefGist = (out.chef.gist || "").trim().slice(0, 80); lastC.chefDish = (out.chef.dish || "").trim().slice(0, 200); } }
     for (const ch of (out.chime || []).slice(0, 1)) if (ch.text?.trim()) chimeIn(ch.text.trim());
     if (out.now?.length) { T.now = out.now.slice(0, 3).map(n => ({ topic: (n.topic || "").trim().toLowerCase().slice(0, 24), gist: (n.gist || "").trim().slice(0, 90) })).filter(n => n.gist); T.nowAt = Date.now(); (T.nowLog = T.nowLog || []).push([T.nowAt, T.now]); if (T.nowLog.length > 40) T.nowLog.shift(); }
     if (running && rec) status("Listening.");
@@ -1265,7 +1282,7 @@ async function makeRecap() {
     T.recap = await askClaude(
       `You write a short end-of-dinner recap for an English speaker who was learning Japanese by listening to a family conversation. ${dialectLine()} The transcript comes from speech recognition with automatic speaker numbers, so allow for mistakes.
 - title: a short, warm title for the evening.
-- overview: 2 to 4 sentences on what happened.
+- overview: 2 to 4 sentences on what happened. Describe subjects, not who said what, and don't name people as speakers: voice separation at a big table is unreliable.
 - topics: the main things people talked about, each one line.
 - moments: up to 4 small things worth remembering (a joke, news, plans, something someone asked the listener).
 - phrases: 5 to 8 phrases from the conversation worth learning, exactly as said, with hiragana reading, English meaning, and a short note on use or dialect.
@@ -1376,7 +1393,7 @@ $("form").addEventListener("submit", () => {
   render();
 });
 $("gear").onclick = openSettings;
-$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.rw?.chef ? c.rw.dish || "chef" : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
+$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.chefBy ? (c.chefGist || "chef") : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
