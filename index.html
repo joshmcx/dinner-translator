@@ -143,6 +143,9 @@ textarea{min-height:70px;resize:vertical}
 .line{line-height:2.2}
 .wd{font:inherit;color:inherit;background:none;border:0;padding:0 1px;margin:0;border-bottom:2px dotted var(--line);border-radius:4px;cursor:pointer}
 .wd.sel{background:var(--note);border-bottom-color:var(--acc)}
+.wd.miss{border-bottom-style:dashed;border-bottom-color:var(--mute)}
+.pm2{margin-top:3px}.src{margin-top:8px;font-size:12px;color:var(--mute)}
+#linehint .btn{min-height:36px;margin-left:6px}
 .panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .pw{font-family:"Noto Sans JP",sans-serif;font-size:24px;font-weight:600}
@@ -1209,14 +1212,11 @@ async function runRewrite(all) {
   }
 }
 
-function segWords(ja, all) {
-  try {
-    const seg = new Intl.Segmenter("ja", { granularity: "word" });
-    return [...new Set([...seg.segment(ja)].filter(s => s.isWordLike && (all || !/^[\u3040-\u309f]$/.test(s.segment))).map(s => s.segment))];
-  } catch { return ja.split(/[、。？！\s]+/).filter(Boolean); }
-}
 // ---------- tap a line: words, kanji, explanation ----------
-// Words come from Claude (one call per line, cached on the card) because dialect forms are not in normal dictionaries.
+// Words are looked up on the phone, free: dict.js cuts the line into dictionary words (JMdict) and undoes verb and
+// adjective endings. It and its 2 MB word file are fetched the first time a line is tapped, never at page load, and
+// kept in the phone's cache so later lookups work with no connection. Claude is only asked when the reader taps
+// "Ask Claude about this line" (dialect forms, misheard words); its answer is saved on the card as c.words, as before.
 // Kanji come from kanjiapi.dev (KANJIDIC data), cached on the phone, with Claude as a fallback.
 const WORDS_SCHEMA = obj({ words: arr(obj({ surface: str, base: str, reading: str, meaning: str, pos: str, note: str })) });
 const EXPLAIN_SCHEMA = obj({ standard: str, literal: str, points: arr(obj({ form: str, explanation: str })) });
@@ -1224,11 +1224,49 @@ const KANJI_SCHEMA = obj({ meanings: arr(str), on_readings: arr(str), kun_readin
 const KANJI_ONE = new RegExp(KANJI);
 let K = load("dtt.kanji", {});
 let lineCard = null, selWord = -1, selKanji = "", tapIndex = -1, wordsBusy = false, kanjiBusy = false, kanjiErr = "";
+let DICT = null, dictState = "", dictTries = 0, askMsg = ""; // dictState: "" | "loading" | "ready" | "failed"
+const localWords = new Map(); // card id -> { ja, toks }. Not saved with the dinner: it takes a few ms to redo.
+const claudeWords = c => c.words && !c.words[0]?.rough ? c.words : null; // (.rough: the old no-key placeholder)
+const NEED_KEY = "Add your Anthropic key in Settings to ask Claude.";
+
+// dict.js is fetched on first use. A copy is kept next to the word files, so a lookup still works if the signal
+// has dropped since the page was opened (the browser's own copy goes stale after ten minutes).
+async function importDict() {
+  const url = new URL(`dict.js?v=${VERSION}${dictTries ? "&r=" + dictTries : ""}`, location.href).href;
+  try {
+    const m = await import(url);
+    caches.open("dtt-dict").then(async ch => { await ch.put("dict.js", await fetch(url)); }).catch(() => {});
+    return m;
+  } catch (e) {
+    const hit = await (await caches.open("dtt-dict")).match("dict.js"); if (!hit) throw e;
+    return import(URL.createObjectURL(new Blob([await hit.text()], { type: "text/javascript" })));
+  }
+}
+const dictHint = pct => `Getting the dictionary, ${DICT?.FILES.core.mb || 2.1} MB, one time…${pct ? ` ${pct}%` : ""}`;
+function analyzeLine(c) {
+  const ja = c.ja.trim(), dialect = S.dialect === "auto" ? "auto" : dialectName(); // the dialect setting lets that region's words win ties
+  localWords.set(c.id, { ja, dialect, toks: DICT.analyze(ja, { dialect }) });
+  if (localWords.size > 300) localWords.delete(localWords.keys().next().value);
+}
+// The second, bigger word file (rarer words). Not fetched while listening unless asked for: on a weak connection a
+// 5 MB download would compete with the audio going up.
+function getMore(asked) {
+  if (!DICT || DICT.has("more")) return;
+  const el = $("morebtn"); if (el) { el.disabled = true; el.textContent = "Getting it…"; }
+  DICT.load("more").then(() => {
+    const c = lineCard; if (!c || claudeWords(c) || !$("linedlg").open) return;
+    const old = localWords.get(c.id)?.toks[selWord]; analyzeLine(c);
+    selWord = old ? localWords.get(c.id).toks.findIndex(t => !t.gap && t.start <= old.start && old.start < t.start + t.text.length) : -1;
+    selKanji = ""; renderLine();
+  }).catch(() => { if (asked && $("morebtn")) { $("morebtn").disabled = false; $("morebtn").textContent = "Could not get it. Try again"; } });
+}
 
 // Lay the words over the line text so each one is tappable. Gaps (punctuation, misses) stay plain.
 function lineParts(c) {
   const ja = c.ja.trim(), parts = []; let pos = 0;
-  (c.words || []).forEach((w, i) => {
+  const cw = claudeWords(c), lw = localWords.get(c.id);
+  if (!cw) return lw && lw.ja === ja ? lw.toks.map((t, i) => t.gap ? { text: t.text } : { text: t.text, wi: i, start: t.start, miss: !!t.miss }) : [{ text: ja }];
+  cw.forEach((w, i) => {
     const at = w.surface ? ja.indexOf(w.surface, pos) : -1;
     if (at < 0 || at - pos > 12) return;
     if (at > pos) parts.push({ text: ja.slice(pos, at) });
@@ -1238,51 +1276,106 @@ function lineParts(c) {
   if (pos < ja.length) parts.push({ text: ja.slice(pos) });
   return parts;
 }
+function pickTapped(c) {
+  if (tapIndex < 0) return;
+  const p = lineParts(c).find(p => p.wi !== undefined && tapIndex >= p.start && tapIndex < p.start + p.text.length);
+  if (p) selWord = p.wi;
+}
 function fmtKun(r) { return r.replace(/^-|-$/g, "〜").replace(/\.(.+)$/, "($1)"); }
-function renderLine() {
-  const c = lineCard; if (!c) return;
-  const rough = c.en.trim(), ex = c.ex, w = c.words?.[selWord], k = selKanji ? K[selKanji] : null;
-  const parts = c.words ? lineParts(c) : [{ text: c.ja.trim() }];
-  const kanjiIn = w ? [...new Set([...(w.surface + w.base)].filter(ch => KANJI_ONE.test(ch)))] : [];
-  $("linebody").innerHTML = `
-    <div class="who" style="--c:${lineColor(c)}"><b>Line</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
-    <div class="big line" lang="ja">${parts.map(p => p.wi === undefined ? esc(p.text) : `<button type="button" class="wd${p.wi === selWord ? " sel" : ""}" data-wi="${p.wi}">${esc(p.text)}</button>`).join("")}</div>
-    <div class="hint">${c.words ? "Tap a word." : wordsBusy ? "Splitting into words…" : esc(c.wordsErr || "")}</div>
-    ${w ? `<div class="panel">
-      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base && w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja">${esc(w.base)}</b>` : ""}<div class="sub" lang="ja">${esc(w.reading)}${w.pos ? ` · ${esc(w.pos)}` : ""}</div></div></div>
-      <div class="pm">${esc(w.meaning)}</div>
-      ${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}
-      ${kanjiIn.length ? `<div class="sub" style="margin-top:10px">Tap a kanji</div><div class="ktiles">${kanjiIn.map(ch => `<button type="button" class="kt${ch === selKanji ? " sel" : ""}" data-k="${esc(ch)}" lang="ja">${esc(ch)}</button>`).join("")}</div>` : ""}
+const ASK_BTN = `<button type="button" class="btn" id="askwords">Ask Claude about this line</button>`;
+function kanjiHtml(text) {
+  const kanjiIn = [...new Set([...text].filter(ch => KANJI_ONE.test(ch)))], k = selKanji ? K[selKanji] : null;
+  return `${kanjiIn.length ? `<div class="sub" style="margin-top:10px">Tap a kanji</div><div class="ktiles">${kanjiIn.map(ch => `<button type="button" class="kt${ch === selKanji ? " sel" : ""}" data-k="${esc(ch)}" lang="ja">${esc(ch)}</button>`).join("")}</div>` : ""}
       ${selKanji ? `<div class="kpanel">${k ? `
         <div class="phead"><span class="kbig" lang="ja">${esc(selKanji)}</span><div class="pm" style="flex:1">${esc((k.meanings || []).join(", "))}</div></div>
         ${k.on_readings?.length ? `<div class="kr"><span>On</span><b lang="ja">${esc(k.on_readings.join("、"))}</b></div>` : ""}
         ${k.kun_readings?.length ? `<div class="kr"><span>Kun</span><b lang="ja">${esc(k.kun_readings.map(fmtKun).join("、"))}</b></div>` : ""}
         <div class="sub" style="margin-top:6px">${[k.stroke_count && `${k.stroke_count} strokes`, k.grade && `grade ${k.grade}`, k.jlpt && `JLPT N${k.jlpt}`].filter(Boolean).join(" · ")}</div>
         ${k.note ? `<div class="sub">${esc(k.note)}</div>` : ""}
-        <div class="sub" style="margin-top:6px;font-size:12px">${k.src === "claude" ? "From Claude." : "Kanji data: KANJIDIC (EDRDG, CC BY-SA) via kanjiapi.dev."}</div>`
-        : `<div class="spin">${kanjiBusy ? "Looking up…" : esc(kanjiErr)}</div>`}</div>` : ""}
-    </div>` : ""}
+        <div class="src">${k.src === "claude" ? "From Claude." : "Kanji data: KANJIDIC (EDRDG, CC BY-SA) via kanjiapi.dev."}</div>`
+        : `<div class="spin">${kanjiBusy ? "Looking up…" : esc(kanjiErr)}</div>`}</div>` : ""}`;
+}
+// One word from the phone's dictionary: as said, dictionary form, reading, kind of word, up to 3 meanings.
+function localPanel(t) {
+  if (t.miss) return `<div class="panel"><span class="pw" lang="ja">${esc(t.text)}</span>
+      <div class="pm">Not in the dictionary. It may be dialect or misheard.</div>
+      <div class="acts">${ASK_BTN}${DICT && !DICT.has("more") ? `<button type="button" class="btn" id="morebtn">Get the bigger dictionary, ${DICT.FILES.more.mb} MB, one time</button>` : ""}</div></div>`;
+  const w = t.w;
+  const alt = o => `<span lang="ja">${esc(o.kanji || o.base)}</span>${o.reading && o.reading !== (o.kanji || o.base) ? ` <span lang="ja">(${esc(o.reading)})</span>` : ""} ${esc(o.meanings[0] || "")}`;
+  const under = [w.reading && w.reading !== w.surface ? `<span lang="ja">${esc(w.reading)}</span>` : "", esc(w.pos), esc(w.why.join(", "))].filter(Boolean).join(" · ");
+  return `<div class="panel">
+      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja" class="pbase">${esc(w.base)}</b>` : ""}
+        <div class="sub">${under}</div></div></div>
+      ${w.meanings.length ? `<div class="pm">${esc(w.meanings[0])}</div>` : ""}
+      ${w.meanings.slice(1).map((m, i) => `<div class="sub pm2">${i + 2}. ${esc(m)}</div>`).join("")}
+      ${w.kanji ? `<div class="sub pm2">${w.written ? "Usually written" : "Also written"} <b lang="ja">${esc(w.kanji)}</b></div>` : ""}
+      ${w.tags.length ? `<div class="sub pm2">${esc(w.tags.join(", "))}</div>` : ""}
+      ${t.phrase ? `<div class="note">Part of <b lang="ja">${esc(t.phrase.base)}</b>: ${esc(t.phrase.meaning)}</div>` : ""}
+      ${t.others?.length ? `<div class="sub pm2">Could also be: ${t.others.map(alt).join(" · ")}</div>` : ""}
+      ${kanjiHtml(w.surface + w.base + (w.kanji || ""))}
+      <div class="src">Word data: JMdict (EDRDG, CC BY-SA 4.0).</div>
+    </div>`;
+}
+function renderLine() {
+  const c = lineCard; if (!c) return;
+  const rough = c.en.trim(), ex = c.ex, cw = claudeWords(c), lw = cw ? null : localWords.get(c.id);
+  const w = cw?.[selWord], t = lw?.toks[selWord];
+  const parts = lineParts(c);
+  const hint = wordsBusy ? "Asking Claude…" : cw ? "Words from Claude. Tap a word." : lw ? "Tap a word." : dictState === "loading" ? dictHint(0)
+    : dictState === "failed" ? `Could not get the dictionary. Check the connection. <button type="button" class="btn" id="dictretry">Try again</button>` : "";
+  $("linebody").innerHTML = `
+    <div class="who" style="--c:${lineColor(c)}"><b>Line</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
+    <div class="big line" lang="ja">${parts.map(p => p.wi === undefined ? esc(p.text) : `<button type="button" class="wd${p.wi === selWord ? " sel" : ""}${p.miss ? " miss" : ""}" data-wi="${p.wi}">${esc(p.text)}</button>`).join("")}</div>
+    <div class="hint" id="linehint">${hint}</div>
+    ${w ? `<div class="panel">
+      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base && w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja">${esc(w.base)}</b>` : ""}<div class="sub" lang="ja">${esc(w.reading)}${w.pos ? ` · ${esc(w.pos)}` : ""}</div></div></div>
+      <div class="pm">${esc(w.meaning)}</div>
+      ${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}
+      ${kanjiHtml(w.surface + w.base)}
+      <div class="src">From Claude.</div>
+    </div>` : t ? localPanel(t) : ""}
     ${c.rw ? `<div style="margin-top:12px">${esc(c.rw.en)}</div>` : ""}
     ${rough ? `<div class="sub">Rough: ${esc(rough)}</div>` : ""}
     ${c.rw?.note ? `<div class="note">${esc(plainNote(c.rw.note))}</div>` : ""}
     ${ex ? `
       ${ex.standard ? `<h3>In standard Japanese</h3><div class="box" lang="ja">${esc(ex.standard)}</div>` : ""}
       ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
-      ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}`
-    : `<div class="acts"><button type="button" class="btn" id="explainbtn">Explain the grammar</button></div><div id="explainmsg" class="spin"></div>`}`;
+      ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}` : ""}
+    <div class="acts">${cw || wordsBusy || t?.miss ? "" : ASK_BTN}${ex ? "" : `<button type="button" class="btn" id="explainbtn">Explain the grammar</button>`}</div>
+    <div id="explainmsg" class="spin">${esc(askMsg || c.wordsErr || "")}</div>
+    ${cw || ex ? "" : `<div class="src">Word meanings are free and work without a connection. Claude is only used when you tap a button here.</div>`}`;
 }
 function linesAround(c) {
   const idx = T.cards.indexOf(c);
   return T.cards.slice(Math.max(0, idx - 6), idx + 3).filter(k => !k.prov && k.ja.trim() && k !== c);
 }
+// Free lookup: get the dictionary if this is the first time, then cut the line into words.
 async function loadWords(c) {
-  if ((c.words && !c.words[0]?.rough) || wordsBusy) return;
-  if (!S.ak) {
-    c.words = segWords(c.ja.trim(), true).map(s => ({ surface: s, base: s, reading: "", meaning: "Add your Anthropic key in Settings to see meanings.", pos: "", note: "", rough: true }));
-    if (tapIndex >= 0) { const p = lineParts(c).find(p => p.wi !== undefined && tapIndex >= p.start && tapIndex < p.start + p.text.length); if (p) selWord = p.wi; tapIndex = -1; }
-    renderLine(); return;
+  if (claudeWords(c)) return;
+  const lw = localWords.get(c.id);
+  if (lw?.ja !== c.ja.trim() || lw.dialect !== (S.dialect === "auto" ? "auto" : dialectName())) {
+    if (dictState === "loading") return; // the first download is under way; it draws the open line when it lands
+    try {
+      if (!DICT || !DICT.has("core")) {
+        dictState = "loading"; renderLine();
+        if (!DICT) DICT = await importDict();
+        let last = 0;
+        await DICT.load("core", p => { const n = Math.round(p * 20) * 5; if (n !== last && $("linehint") && dictState === "loading") { last = n; $("linehint").textContent = dictHint(n); } });
+      }
+      dictState = "ready";
+    } catch (e) { console.warn("dictionary failed", e); dictState = "failed"; dictTries++; logEv("dict", "failed", String(e?.message || e).slice(0, 120)); renderLine(); return; }
+    if (!running) getMore(false);
+    c = lineCard; if (!c || claudeWords(c)) return; // the reader may have opened another line meanwhile
+    analyzeLine(c);
   }
-  wordsBusy = true; renderLine();
+  pickTapped(c); tapIndex = -1; renderLine();
+}
+// The Claude split (dialect aware, in context). Only on the reader's tap.
+async function askWords(c) {
+  if (claudeWords(c) || wordsBusy) return;
+  if (!S.ak) { askMsg = NEED_KEY; renderLine(); return; }
+  const sel = localWords.get(c.id)?.toks[selWord];
+  wordsBusy = true; askMsg = ""; c.wordsErr = ""; renderLine();
   try {
     const out = await askClaude(
       `You are a Japanese dictionary for an English-speaking learner listening to a family conversation. ${dialectLine()} Split one line into words, in order, as a learner's dictionary would.
@@ -1296,14 +1389,14 @@ The line comes from speech recognition. If a word looks misheard, define what wa
       contextBlock(`Nearby lines:\n${linesAround(c).map(lineFmt).join("\n")}\n\nSplit this line:\n${c.ja.trim()}`),
       WORDS_SCHEMA, 3000);
     c.words = (out.words || []).filter(w => w.surface);
-    c.wordsErr = "";
-    if (tapIndex >= 0) {
-      const p = lineParts(c).find(p => p.wi !== undefined && tapIndex >= p.start && tapIndex < p.start + p.text.length);
-      if (p) selWord = p.wi;
+    if (!c.words.length) { c.words = null; throw new Error("no words came back"); }
+    if (c === lineCard) { // stay on the word that was open
+      selWord = -1; selKanji = "";
+      if (sel) { tapIndex = sel.start; pickTapped(c); tapIndex = -1; }
     }
     persist();
-  } catch (e) { c.wordsErr = `Could not split the line: ${errText(e)}`; }
-  finally { wordsBusy = false; tapIndex = -1; renderLine(); }
+  } catch (e) { c.wordsErr = `Claude could not split the line: ${errText(e)}`; }
+  finally { wordsBusy = false; renderLine(); }
 }
 async function loadKanji(ch) {
   if (K[ch]) return;
@@ -1314,8 +1407,9 @@ async function loadKanji(ch) {
     const j = await r.json();
     K[ch] = { meanings: j.meanings, on_readings: j.on_readings, kun_readings: j.kun_readings, stroke_count: j.stroke_count, grade: j.grade, jlpt: j.jlpt };
   } catch (e) {
-    console.warn("kanjiapi failed, asking Claude", e);
-    try {
+    console.warn("kanjiapi failed", e);
+    if (!S.ak) kanjiErr = `Could not look up ${ch}. Check the connection.`;
+    else try {
       const out = await askClaude("You are a kanji dictionary. Give the standard dictionary data for one kanji: English meanings, on readings in katakana, kun readings in hiragana with a dot before okurigana (e.g. つめ.たい), stroke count, and a one-line note on how it is commonly used.", ch, KANJI_SCHEMA, 800);
       K[ch] = { ...out, src: "claude" };
     } catch (e2) { kanjiErr = `Could not look up ${ch}: ${errText(e2)}`; }
@@ -1339,21 +1433,23 @@ function tappedIndex(e, slip) {
   return -1;
 }
 function openLine(c, idx = -1) {
-  lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; tapIndex = idx;
-  if (c.words && idx >= 0) {
-    const p = lineParts(c).find(p => p.wi !== undefined && idx >= p.start && idx < p.start + p.text.length);
-    if (p) selWord = p.wi;
-    tapIndex = -1;
-  }
+  lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; askMsg = "";
+  // idx counts from the start of c.ja; the sheet shows the line without its leading space
+  tapIndex = idx >= 0 ? Math.max(0, idx - (c.ja.length - c.ja.trimStart().length)) : -1;
+  pickTapped(c); if (selWord >= 0) tapIndex = -1;
   renderLine(); $("linedlg").showModal(); loadWords(c);
 }
 $("linebody").addEventListener("click", async e => {
   const c = lineCard; if (!c) return;
   const wd = e.target.closest("[data-wi]");
-  if (wd) { const i = Number(wd.dataset.wi); selWord = selWord === i ? -1 : i; selKanji = ""; renderLine(); return; }
+  if (wd) { const i = Number(wd.dataset.wi); selWord = selWord === i ? -1 : i; selKanji = ""; askMsg = ""; renderLine(); return; }
   const kt = e.target.closest("[data-k]");
   if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
+  if (e.target.id === "askwords") { askWords(c); return; }
+  if (e.target.id === "morebtn") { getMore(true); return; }
+  if (e.target.id === "dictretry") { dictState = ""; loadWords(c); return; }
   if (e.target.id === "explainbtn") {
+    if (!S.ak) { askMsg = NEED_KEY; renderLine(); return; }
     e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
     try {
       c.ex = await askClaude(
