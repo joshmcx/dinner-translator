@@ -5,9 +5,9 @@
 // The dictionary stays as raw bytes and is binary-searched, so nothing is parsed up front and memory stays low.
 // index.html imports this file only when a line is first tapped. Data: JMdict (EDRDG, CC BY-SA 4.0), built by tools/build-dict.mjs.
 
-const VER = "1"; // bump when dict/*.gz are rebuilt, so phones fetch the new files
+const VER = "2"; // bump when dict/*.gz are rebuilt, so phones fetch the new files
 // core: everyday words, grammar words, casual, dialect and food words (about 39,000). more: the long tail (about 123,000).
-export const FILES = { core: { url: "dict/core.gz", mb: 2.1 }, more: { url: "dict/more.gz", mb: 5.1 } };
+export const FILES = { core: { url: "dict/core.gz", mb: 2.2 }, more: { url: "dict/more.gz", mb: 5.1 } };
 const CACHE = "dtt-dict"; // Cache API, apart from the dinner database, so it works offline after the first download
 const tiers = [], loading = {};
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -80,6 +80,8 @@ function posBits(pos) {
   return b;
 }
 const FN_POS = /^(prt|cop|aux|aux-v|aux-adj|conj|pn)$/; // the small grammar words that hold a sentence together
+const GRAM_POS = /^(prt|cop|aux)$/;   // particles and the like are written in kana, whatever old kanji JMdict lists (の: 乃, 之)
+const isAux = s => s.tags.some(t => t === "p:aux-v" || t === "p:aux-adj") && /-te form/.test(s.inf);
 const isDial = s => /dialect|western Japan/i.test(s.inf) || s.tags.some(t => t.startsWith("d:"));
 const form = x => { const m = /^([^~/:]*)(~?)(?:\/(\d))?(?::(\d+))?$/.exec(x); return { t: m[1], hid: !!m[2], sc: +m[3] || 0, ri: +m[4] || 0 }; };
 function entry(t, off) {
@@ -88,7 +90,11 @@ function entry(t, off) {
   e = { k: f[0] ? f[0].split(",").map(form) : [], r: f[1].split(",").map(form), pos: f[2] ? f[2].split(",") : [],
     s: (f[3] || "").split("\x02").map(x => { const [tags, g, inf] = x.split("\x01"); return { tags: tags ? tags.split(",") : [], g: g || "", inf: inf || "" }; }) };
   e.fn = e.pos.some(p => FN_POS.test(p)); e.dial = e.s.some(isDial);
-  e.bits = posBits(e.pos); e.uk = !e.k.length || e.s.some(x => x.tags.includes("uk")); e.rare = t.name !== "core";
+  e.bits = posBits(e.pos); e.uk = !e.k.length || e.s.some(x => x.tags.includes("uk") && !x.tags.includes("x")); e.rare = t.name !== "core";
+  e.lv = +f[4] || 0;                       // 5 or 4: a beginner's word (JLPT N5, N4), the likely one among words that sound alike
+  e.vis = e.k.some(x => !x.hid);           // has a kanji spelling people really use (行けない for いけない is search-only)
+  e.gram = e.pos.some(p => GRAM_POS.test(p));
+  e.aux = e.s.some(isAux);                 // a verb with a helper use after a て-form (みる, くる, おく, しまう...)
   if (t.memo.size > 4000) t.memo.clear();
   t.memo.set(off, e); return e;
 }
@@ -106,7 +112,7 @@ function rule(from, to, out, inn, why, flag = 0) {
   let a = RULES.get(from); if (!a) RULES.set(from, a = []);
   a.push({ from, to, out, inn, why, flag }); MAXSUF = Math.max(MAXSUF, from.length);
 }
-const STEM = 1, DIAL = 2, NEG_N = 4, FAVOR = 8;
+const STEM = 1, DIAL = 2, NEG_N = 4, FAVOR = 8, SURU = 16;
 {
   // after the て-form stem: [plain, voiced (after ん / い of ぐ), form type, reason]
   const TE_ENDS = [["て", "で", TE, "and / -ing"], ["た", "だ", 0, "past"], ["たら", "だら", 0, "if / when"], ["たり", "だり", 0, "doing things like"],
@@ -115,12 +121,13 @@ const STEM = 1, DIAL = 2, NEG_N = 4, FAVOR = 8;
     ["ちゃ", "じゃ", 0, "if (ては)"], ["てない", "でない", ADJ, "is not doing"], ["てます", "でます", MASU, "is doing"]];
   // after the ない stem
   const A_ENDS = [["ない", ADJ, "not"], ["ず", 0, "without / not"], ["ずに", 0, "without"], ["ぬ", 0, "not"], ["ん", 0, "not (casual or dialect)", NEG_N], ["へん", 0, "not (Kansai)", DIAL],
+    ["んかった", 0, "did not (casual or dialect)", NEG_N], ["へんかった", 0, "did not (Kansai)", DIAL], // the past of those two, said as one ending
     ["なきゃ", 0, "have to"], ["なくちゃ", 0, "have to"]];
   // after the ます stem
   const I_ENDS = [["ます", MASU, "polite"], ["たい", ADJ, "want to"], ["なさい", 0, "do it (soft command)"], ["ながら", 0, "while doing"], ["そう", 0, "looks like"],
     ["すぎる", V1, "too much"], ["やすい", ADJ, "easy to"], ["にくい", ADJ, "hard to"], ["", 0, "stem (the part before ます)", STEM]];
-  const add = (ends, stem, base, type) => { for (const [e, out, why, flag] of ends) rule(stem + e, base, out, type, why, flag); };
-  const addTe = (stem, base, type, voiced) => { for (const [p, v, out, why, flag] of TE_ENDS) rule(stem + (voiced ? v : p), base, out, type, why, flag); };
+  const add = (ends, stem, base, type, more = 0) => { for (const [e, out, why, flag] of ends) rule(stem + e, base, out, type, why, (flag || 0) | more); };
+  const addTe = (stem, base, type, voiced, more = 0) => { for (const [p, v, out, why, flag] of TE_ENDS) rule(stem + (voiced ? v : p), base, out, type, why, (flag || 0) | more); };
   // ichidan (食べる)
   add(A_ENDS, "", "る", V1); add(I_ENDS, "", "る", V1); addTe("", "る", V1, false);
   rule("られる", "る", V1, V1, "can / is done to"); rule("れる", "る", V1, V1, "can"); rule("させる", "る", V1, V1, "make or let");
@@ -132,10 +139,13 @@ const STEM = 1, DIAL = 2, NEG_N = 4, FAVOR = 8;
     rule(a + "れる", u, V1, V5, "is done to"); rule(a + "せる", u, V1, V5, "make or let");
     rule(e + "る", u, V1, V5, "can"); rule(e + "ば", u, 0, V5, "if"); rule(e, u, 0, V5, "command", STEM); rule(o + "う", u, 0, V5, "let's / will");
   }
+  // 言うた, 買うて, もろうとる: verbs in う keep the う before て/た in western Japan (standard: 言った, 買って)
+  for (const [p, , out, why] of TE_ENDS) rule("う" + p, "う", out, V5, why === "is doing (western Japan)" ? why : why + " (western Japan)", DIAL);
   for (const [p, , out, why] of TE_ENDS) { rule("行っ" + p, "行く", out, IKU, why, FAVOR); rule("いっ" + p, "いく", out, IKU, why); } // 行く is the one godan verb with って
   // する and 来る
-  add(A_ENDS.filter(e => e[0] === "ない" || e[0].startsWith("なく") || e[0] === "なきゃ"), "し", "する", VS); add([["ず", 0, "without / not"], ["ん", 0, "not (casual or dialect)", NEG_N], ["ぬ", 0, "not"]], "せ", "する", VS);
-  add(I_ENDS.filter(e => e[0]), "し", "する", VS); addTe("し", "する", VS, false);
+  // する is the most used verb there is. Its forms (して, した, しない) win over the rare nouns that sound the same (仕手, 下).
+  add(A_ENDS.filter(e => e[0] === "ない" || e[0].startsWith("なく") || e[0] === "なきゃ"), "し", "する", VS, SURU); add([["ず", 0, "without / not"], ["ん", 0, "not (casual or dialect)", NEG_N], ["ぬ", 0, "not"]], "せ", "する", VS);
+  add(I_ENDS.filter(e => e[0]), "し", "する", VS, SURU); addTe("し", "する", VS, false, SURU);
   rule("される", "する", V1, VS, "is done to"); rule("させる", "する", V1, VS, "make or let"); rule("すれば", "する", 0, VS, "if"); rule("しろ", "する", 0, VS, "command"); rule("しよう", "する", 0, VS, "let's / will");
   for (const [a, i, base] of [["こ", "き", "くる"], ["来", "来", "来る"]]) {
     add(A_ENDS, a, base, VK); add(I_ENDS.filter(e => e[0]), i, base, VK); addTe(i, base, VK, false);
@@ -151,6 +161,7 @@ const STEM = 1, DIAL = 2, NEG_N = 4, FAVOR = 8;
   rule("だった", "だ", 0, COP, "past"); rule("でした", "です", 0, COP, "past"); rule("だったら", "だ", 0, COP, "if");
 }
 const HAS_KANJI = /[㐀-䶿一-鿿々]/;
+const isVb = m => !!(m.cand.c || m.e.bits & (V1 | V5 | VS | VK | ADJ)); // a verb or adjective as said, in any form
 function deinflect(s, after) {
   const out = [{ t: s, c: 0, why: [], pen: 0 }], seen = new Set([s + "|0"]);
   for (let n = 0; n < out.length; n++) {
@@ -165,7 +176,8 @@ function deinflect(s, after) {
         if (r.flag & NEG_N && (cur.c || /^(さい|さっ|しゃ)/.test(after))) continue;
         const t = cur.t.slice(0, cur.t.length - len) + r.to, key = t + "|" + r.inn;
         if (seen.has(key)) continue; seen.add(key);
-        out.push({ t, c: r.inn, stem: !!(r.flag & STEM), why: [r.why, ...cur.why], pen: cur.pen + 1 + (r.flag & DIAL ? 4 : 0) + (r.flag & NEG_N ? 2.5 : r.flag & STEM ? 1 : 0) - (r.flag & FAVOR ? 2 : 0) });
+        // te: the text as said is a て-form (食べて, 飲んで), so a helper verb may follow it
+        out.push({ t, c: r.inn, stem: !!(r.flag & STEM), te: cur.c ? cur.te : r.out === TE, why: [r.why, ...cur.why], pen: cur.pen + 1 + (r.flag & DIAL ? 4 : 0) + (r.flag & NEG_N ? 2.5 : r.flag & STEM ? 1 : 0) - (r.flag & FAVOR ? 2 : 0) - (r.flag & SURU ? 4.5 : 0) });
       }
     }
   }
@@ -211,18 +223,22 @@ function matches(sub, after) {
       let cost = 10 + (9 - f.sc) * 0.45 + cand.pen + (f.hid ? 1 : 0) + (e.rare ? 2 : 0) - Math.min(sub.length, 6) * 0.4;
       // Kana standing in for a word that is normally written in kanji. Speech-to-text writes kanji where it can, so
       // this is weak evidence (じゃけん is not 邪険) unless it is a very basic word (ごはん, わたし).
-      const bySound = !kf && e.k.length > 0 && !e.uk && hira;
-      if (bySound) cost += sub.length <= 1 ? 30 : (f.sc >= 7 ? (sub.length === 2 ? 12 : 9) : 16) + (cand.c ? 4 : 0);
+      // (not the particles, and not the everyday pronouns, which are written in kana as often as not: なん, なに, だれ)
+      const bySound = !kf && e.vis && !e.uk && !e.gram && hira && !(f.sc >= 7 && e.pos[0] === "pn");
+      // Among words that sound alike, a beginner's word is the likely one at a dinner table (きのう: 昨日, not 機能).
+      // A short verb form matched only by sound (かった as 買った) is a guess: it has to cost more than "not known".
+      const snd = !bySound ? 0 : sub.length <= 1 ? 30 : (f.sc >= 7 ? (sub.length === 2 ? 12 : 9) : 16) + (cand.c ? (sub.length <= 3 ? 8 : 4) : 0) - (e.lv ? 5 : 0);
+      cost += snd;
       if (kf && e.uk && e.k.length) cost += 3.5;                         // a word normally in kana, met in kanji: 行けない is more likely 行く
       if (cand.c && hira) cost += 2 + (f.sc < 5 ? 5 : 0);              // a rare verb, inflected, all in kana: unlikely
-      if (e.fn && !cand.c) cost -= 3;                                   // grammar words are everywhere
+      if (e.fn && !cand.c && !(kf && !kf.sc)) cost -= 3;                // grammar words are everywhere (but not a rare kanji one: 降って "humbly" is not 降る)
       else if (hira && sub.length <= 2 && f.sc < 7 && !cand.c) cost += 4; // short kana nouns (さい, すね) turn up by accident
-      if (sub.length === 1 && hira) cost = cand.c ? Math.max(cost, 18) : e.pos.includes("prt") && ONE_KANA_PRT.includes(sub) ? 7 : (sub === "お" || sub === "ご") && e.pos.includes("pref") ? 10 : Math.max(cost, 18);
+      if (sub.length === 1 && hira) cost = cand.c ? Math.max(cost, 18) : e.pos.includes("prt") && ONE_KANA_PRT.includes(sub) ? 7 : e.pos.includes("cop") ? 8 : (sub === "お" || sub === "ご") && e.pos.includes("pref") ? 10 : Math.max(cost, 18); // (cop: だ, as in 好きだ)
       if (sub === "ん") cost = /^[よかやねのだでじな]/.test(after) ? 9 : 14;  // 来たんよ, なるんか: の cut short. Otherwise usually part of an ending
       if (dialRe && e.dial && e.s.some(ours)) cost -= 4;                // a word from the family's own dialect wins ties
       const parts = looseParts(key, e);
       if (parts) cost = Math.max(cost, 12 + 9 * (parts - 1));
-      out.push({ e, key, kf, rf, cand, cost, bySound, loose: !!parts, bound: !cand.c && e.pos.every(p => BOUND_POS.test(p)) });
+      out.push({ e, key, kf, rf, cand, cost, snd, bySound, loose: !!parts, bound: !cand.c && e.pos.every(p => BOUND_POS.test(p)) });
     }
   }
   out.sort((a, b) => a.cost - b.cost);
@@ -269,7 +285,7 @@ export function analyze(text, opts = {}) {
     // unknown text: a run of kana or katakana is one unknown word, kanji one at a time
     if (!KANA.test(ch)) relax(i, i + 1, 24, { miss: true });
     else { const re = ALL_KATA.test(ch) && ch !== "ー" ? ALL_KATA : ALL_HIRA; for (let j = i + 1; j <= n && j - i <= 4 && re.test(text[j - 1]); j++) relax(i, j, 18 + 4.5 * (j - i - 1), { miss: true }); }
-    const found = [];
+    const found = [], pm = back[i] && back[i].tok.ms && back[i].tok.ms[0], prevTe = !!(pm && pm.cand.te), prevVb = !!(pm && isVb(pm));
     for (let len = 1; len <= MAXLEN && i + len <= n; len++) {
       const c = text[i + len - 1]; if (PUNCT.test(c) || !WORDCH.test(c)) break;
       found[len] = matches(text.slice(i, i + len), text.slice(i + len));
@@ -277,19 +293,36 @@ export function analyze(text, opts = {}) {
     for (let len = 1; len < found.length; len++) {
       const ms = found[len]; if (!ms.length) continue;
       let cost = ms[0].cost;
+      // ん as の cut short only comes after a verb or adjective (来たんよ). Anywhere else a lone ん is unlikely.
+      if (len === 1 && text[i] === "ん" && back[i] && !back[i].tok.gap && !prevVb) cost += 6;
       // Don't cut a verb or adjective off from its ending: 開け|てもいい loses to 開けて|も|いい.
       if ((!ms[0].cand.c || ms[0].cand.stem) && HIRA.test(text[i + len] || "")) for (let k = len + 1; k <= len + 3 && k < found.length; k++) if (found[k][0] && found[k][0].cand.c && found[k][0].cost < 20) { cost += 12; break; }
       // Nothing to lean on at the start of a line or after an unknown word: はよ is not は + よ.
+      // A helper verb right after a て-form (食べてみて, 降ってきた, 買っておいた): in kana that is what it almost always is,
+      // so it is taken as that verb, and its helper meaning is shown first.
+      if (prevTe && ALL_HIRA.test(text.slice(i, i + len))) { const h = ms.find(m => m.e.aux && (m.cand.c || m.e.bits)); if (h) relax(i, i + len, h.cost - h.snd - 4, { ms: [h, ...ms.filter(m => m !== h)], aux: true }); }
       if (ms[0].bound && (!back[i] || back[i].tok.miss)) { const free = ms.filter(m => !m.bound); cost += 10; if (free.length && free[0].cost < cost) { relax(i, i + len, free[0].cost, { ms: [...free, ...ms.filter(m => m.bound)] }); continue; } }
       relax(i, i + len, cost, { ms });
     }
   }
   let toks = [];
   for (let j = n; j > 0; j = back[j].i) toks.unshift({ start: back[j].i, text: text.slice(back[j].i, j), ...back[j].tok });
+  // A leftover scrap of one or two kana beside an unknown stretch is almost never the rare word it happens to spell
+  // (さい "rhinoceros" in みてみんさい). It is shown as part of the unknown stretch. Everyday words and particles that
+  // have a known word to lean on stay.
+  const scrap = toks.map((t, k) => {
+    if (!t.ms || t.number || t.text.length > 2 || !(ALL_HIRA.test(t.text) || ALL_KATA.test(t.text))) return false;
+    const m = t.ms[0], L = toks[k - 1], R = toks[k + 1], gram = m.bound || m.e.pos.includes("prt");
+    if (!(L && L.miss) && !(R && R.miss)) return false;
+    if (gram) return !!(R && R.miss) && (!L || L.gap || L.miss);
+    return !m.cand.c && !m.e.fn && (m.bySound || !m.e.lv && (m.e.rare || (m.rf || m.kf).sc < 7));
+  });
+  toks = toks.map((t, k) => scrap[k] ? { start: t.start, text: t.text, miss: true } : t);
   // neighbours that are both unknown read as one unknown word
   const out = [];
   for (const t of toks) { const p = out[out.length - 1]; if (p && ((t.miss && p.miss) || (t.gap && p.gap))) p.text += t.text; else out.push(t); }
   toks = out.map(describe);
+  explain(toks, text);
   // お刺身, ご家族: the polite お/ご joins the noun it sits on
   for (let a = 0; a < toks.length - 1; a++) {
     const t = toks[a], nx = toks[a + 1];
@@ -308,7 +341,8 @@ export function analyze(text, opts = {}) {
       for (let k = a; k <= b; k++) {
         const t = toks[k]; if (t.phrase) continue; t.phrase = ph;
         // 雨が降りそう: the phrase says this 降り is 降る (to fall), not 降りる (to get down)
-        const alt = t.w && !ph.base.includes(t.w.base) && (t.others || []).find(o => ph.base.includes(o.base) && o.base.length > 1);
+        // (only another verb or adjective reading: 降って in 降ってくる must not turn into the letter-writer's adverb 降って)
+        const alt = t.w && !ph.base.includes(t.w.base) && (t.others || []).find(o => o.why.length && ph.base.includes(o.base) && o.base.length > 1);
         if (alt) { t.others = [t.w, ...t.others.filter(o => o !== alt)].slice(0, 3); t.w = alt; }
       }
       break;
@@ -329,7 +363,7 @@ const TAGS = { col: "casual", sl: "slang", hon: "respectful", hum: "humble", pol
 const sensePos = s => s.tags.filter(t => t.startsWith("p:")).map(t => t.slice(2));
 // JMdict's usage note rides along in brackets: for particles it is the real explanation, and it names dialects.
 const meaning = s => s.inf ? `${s.g} (${s.inf})` : s.g;
-function word(m, surface, want) {
+function word(m, surface, want, first) {
   const e = m.e, c = m.cand;
   const kanji = e.k.find(x => !x.hid) || e.k[0];
   const reading = m.kf ? (e.r[m.kf.ri] || e.r[0]).t : m.key;
@@ -337,6 +371,7 @@ function word(m, surface, want) {
   let ss = e.s; if (c.c) { const fit = ss.filter(s => posBits(sensePos(s)) & c.c); if (fit.length) ss = fit; }
   if (dialRe && e.dial && ss.length > 1) ss = [...ss.filter(ours), ...ss.filter(s => !ours(s))];
   if (want) { const fit = ss.filter(s => sensePos(s).includes(want)); if (fit.length) ss = fit; }
+  if (first) { const fit = ss.filter(first); if (fit.length) ss = [...fit, ...ss.filter(s => !fit.includes(s))]; }
   const sp = sensePos(ss[0]);
   const tags = [...new Set(ss.slice(0, 3).flatMap(s => s.tags).map(t => TAGS[t]).filter(Boolean))];
   return { surface, base: m.key, reading, written: !m.kf && kanji && !e.uk ? kanji.t : "", kanji: !m.kf && kanji ? kanji.t : "",
@@ -347,8 +382,47 @@ function describe(t) {
   if (t.gap) return { start: t.start, text: t.text, gap: true };
   if (t.miss) return { start: t.start, text: t.text, miss: true };
   if (!t.ms) return { start: t.start, text: t.text, number: t.number, w: { surface: t.text, base: t.text, reading: "", pos: "number", meanings: [], why: [], tags: [] } };
-  const w = word(t.ms[0], t.text, t.counter && "ctr"), seen = new Set([w.base + "|" + w.reading + "|" + w.meanings[0]]), others = [];
+  const m0 = t.aux ? { ...t.ms[0], bySound: false } : t.ms[0], w = word(m0, t.text, t.counter && "ctr", t.aux && isAux), seen = new Set([w.base + "|" + w.reading + "|" + w.meanings[0]]), others = [];
   for (const m of t.ms.slice(1)) { const o = word(m, t.text), k = o.base + "|" + o.reading + "|" + o.meanings[0]; if (seen.has(k)) continue; seen.add(k); others.push(o); if (others.length >= 3) break; }
   if (t.counter) { w.base = t.counter; w.pos = "number + counter"; w.meanings = w.meanings.slice(0, 2); w.why = [`${t.number} + ${t.counter}`]; }
-  return { start: t.start, text: t.text, w, others, number: t.number };
+  // Kana matched to a word by its sound alone is a guess unless it is clearly the everyday word for that sound.
+  // The same goes for a kana word with an everyday sound-alike close behind it (かえる: frog, or 帰る).
+  if (!t.number && !m0.e.gram && ALL_HIRA.test(t.text)) {
+    const rivals = t.ms.filter(m => m.e !== m0.e && m.cost < m0.cost + 5 && !m.e.gram && !(m.cand.c && !m0.cand.c));
+    w.unsure = m0.bySound ? rivals.some(m => !m0.e.lv || m.e.lv) : m0.e.vis && !m0.e.lv && !m0.cand.c && !m0.e.fn && rivals.some(m => m.e.lv);
+  }
+  // vb: a verb or adjective as said (any form), so the next word can tell it follows one
+  return { start: t.start, text: t.text, w, others, number: t.number, vb: isVb(m0), prt: t.text === "ん" ? word(m0, t.text, "prt") : null };
+}
+// ---------- small grammar words that depend on what comes before ----------
+// JMdict lists ん as "yes; yeah" and の as the possessive first. After a verb or adjective they are neither: they give
+// the sentence an explaining or asking tone (行くんよ, 食べたの？, 寒いんだ). These few notes are ours, not JMdict's.
+const EXPL = 'explaining or asking tone: "it\'s that ...", "you see"';
+const NAN_AFTER = /(そう|こう|ああ|どう)$/, NAN_REST = /^(だ|です|じゃ|や|よ|ね)/, SOFT_END = /^(よ|ね|か|さ|わ|だ|です|じゃ|や|かな|かね|け)/;
+function explain(toks, text) {
+  for (let a = 0; a < toks.length; a++) {
+    const t = toks[a], p = toks[a - 1], nx = toks[a + 1]; if (!t.w || !p || !p.w) continue;
+    const keep = [t.w, ...(t.others || [])].slice(0, 3);
+    if (t.text === "ん" && p.vb) {
+      t.others = keep; t.w = { surface: "ん", base: "の", reading: "", pos: "particle", meanings: [`${EXPL} (ん is short for の, as in んだ / のだ)`], why: ["after a verb or adjective"], tags: [], ours: true };
+    } else if (t.text === "ん") {
+      // not after a verb: the particle senses (short for の or に), not "yes"
+      if (t.prt && t.prt.pos === "particle" && t.w.pos !== "particle") { t.others = keep; t.w = t.prt; }
+    } else if (t.text === "の" && p.vb && t.w.pos === "particle") {
+      const nom = t.w.meanings.find(m => /nominaliz/.test(m)), end = !nx || nx.gap || (nx.w && SOFT_END.test(nx.text));
+      if (end) t.w = { ...t.w, meanings: [`${EXPL} (の after a verb or adjective, at the end of what is said)`, ...(nom ? [nom] : [])], why: ["after a verb or adjective"], ours: true };
+      else if (nom) t.w = { ...t.w, meanings: [nom, ...t.w.meanings.filter(m => m !== nom)] };
+    } else if (t.text.startsWith("なん") && !t.number && (t.text.length === 2 || NAN_REST.test(t.text.slice(2))) && /^(何|なん)/.test(t.w.kanji || t.w.base)) {
+      // そうなんじゃ, 好きなんよ, 休みなんだ: な + ん (the same explaining の), not 何 "what". After そう and after an
+      // adjective that takes な it is certain; after a plain noun it could be either, so that one is marked as a guess.
+      const sure = NAN_AFTER.test(p.text) || /takes な/.test(p.w.pos), maybe = p.w.pos === "noun" && !p.number;
+      if (!sure && !maybe) continue;
+      const rest = t.text.slice(2), rm = rest ? matches(rest, text.slice(t.start + t.text.length)).find(m => m.e.fn && !m.cand.c) : null;
+      if (rest && !rm) continue;
+      const w = { surface: "なん", base: "なの", reading: "", pos: "particle", meanings: [`${EXPL} (なん is short for なの: な, then the explaining の)`], why: [], tags: [], ours: true, unsure: !sure };
+      const nan = { start: t.start, text: "なん", w, others: keep.map(o => ({ ...o, surface: t.text })) };
+      if (!rest) toks[a] = nan;
+      else toks.splice(a, 1, nan, describe({ start: t.start + 2, text: rest, ms: [rm] }));
+    }
+  }
 }

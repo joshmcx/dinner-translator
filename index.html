@@ -182,7 +182,7 @@ textarea{min-height:70px;resize:vertical}
 .wd{font:inherit;color:inherit;background:none;border:0;padding:0 1px;margin:0;border-bottom:2px dotted var(--line);border-radius:4px;cursor:pointer}
 .wd.sel{background:var(--note);border-bottom-color:var(--acc)}
 .wd.miss{border-bottom-style:dashed;border-bottom-color:var(--mute)}
-.pm2{margin-top:3px}.src{margin-top:8px;font-size:12px;color:var(--mute)}
+.pm2{margin-top:3px}.unsure{color:var(--acc2)}.src{margin-top:8px;font-size:12px;color:var(--mute)}
 #linehint .btn{min-height:36px;margin-left:6px}
 .panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
@@ -1388,7 +1388,7 @@ async function importDict() {
     return import(URL.createObjectURL(new Blob([await hit.text()], { type: "text/javascript" })));
   }
 }
-const dictHint = pct => `Getting the dictionary, ${DICT?.FILES.core.mb || 2.1} MB, one time…${pct ? ` ${pct}%` : ""}`;
+const dictHint = pct => `Getting the dictionary, ${DICT?.FILES.core.mb || 2.2} MB, one time…${pct ? ` ${pct}%` : ""}`;
 function analyzeLine(c) {
   const ja = c.ja.trim(), dialect = S.dialect === "auto" ? "auto" : dialectName(); // the dialect setting lets that region's words win ties
   // If the word cutter ever trips on a line, the sheet must still say something: the whole line then shows as one
@@ -1459,12 +1459,13 @@ function localPanel(t) {
         <div class="sub">${under}</div></div></div>
       ${w.meanings.length ? `<div class="pm">${esc(w.meanings[0])}</div>` : ""}
       ${w.meanings.slice(1).map((m, i) => `<div class="sub pm2">${i + 2}. ${esc(m)}</div>`).join("")}
+      ${w.unsure ? `<div class="sub pm2 unsure">Matched by sound. It may be a different word.</div>` : ""}
       ${w.kanji ? `<div class="sub pm2">${w.written ? "Usually written" : "Also written"} <b lang="ja">${esc(w.kanji)}</b></div>` : ""}
       ${w.tags.length ? `<div class="sub pm2">${esc(w.tags.join(", "))}</div>` : ""}
       ${t.phrase ? `<div class="note">Part of <b lang="ja">${esc(t.phrase.base)}</b>: ${esc(t.phrase.meaning)}</div>` : ""}
       ${t.others?.length ? `<div class="sub pm2">Could also be: ${t.others.map(alt).join(" · ")}</div>` : ""}
       ${kanjiHtml(w.surface + w.base + (w.kanji || ""))}
-      <div class="src">Word data: JMdict (EDRDG, CC BY-SA 4.0).</div>
+      <div class="src">${w.ours ? "This grammar note is the app's own. Other word data" : "Word data"}: JMdict (EDRDG, CC BY-SA 4.0).</div>
     </div>`;
 }
 function renderLine() {

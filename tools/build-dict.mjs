@@ -12,10 +12,13 @@
 // so nothing is parsed up front and it costs little memory:
 //   line 1:  "DTT1 <index bytes> <entry count> <date> <licence notice>"
 //   index:   "key<TAB>offset offset ...\n", sorted by the bytes of key. offset is base 36, counted from the first entry.
-//   entries: "kanji<TAB>readings<TAB>parts of speech<TAB>senses\n"
+//   entries: "kanji<TAB>readings<TAB>parts of speech<TAB>senses<TAB>level\n"
 //     kanji:    forms joined by ",". Each is form[~][/score][:reading number]. "~" marks a search-only spelling.
 //     readings: joined by ",". Each is reading[~][/score].
-//     senses:   up to 4, joined by \x02. Each is "tags\x01gloss; gloss\x01usage note" (tags: uk, col, dialect codes...).
+//     senses:   up to 4, joined by \x02. Each is "tags\x01gloss; gloss\x01usage note" (tags: uk, col, dialect codes, p:<part of speech>, x...).
+//     level:    5 or 4 for a beginner's word (JLPT N5 or N4 in the snapshot's "bv" tags), else empty. JMdict's own
+//               priority tags come from newspapers, where 機能 (function) outranks 昨日 (yesterday). At a dinner table
+//               the beginner's word is the likelier one, so the page uses this to choose between words that sound alike.
 import fs from "fs"; import path from "path"; import zlib from "zlib"; import { fileURLToPath } from "url";
 const SRC = "https://raw.githubusercontent.com/birchill/10ten-ja-reader/main/data/words.ljson";
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dict");
@@ -58,6 +61,7 @@ for (const l of lines) {
   });
   const pos = [...new Set(e.s.flatMap(s => s.pos || []))];
   const best = Math.max(0, ...ks.map(x => x.sc), ...rs.map(x => x.sc));
+  let lv = 0; for (const m of [...km, ...rm]) for (const t of (m && m.p) || []) { const b = /^bv([45])$/.exec(t); if (b) lv = Math.max(lv, Number(b[1])); }
   // The small first file: everything with a priority tag, the grammar words, and the things a dinner table is full of
   // that newspapers are not: casual and slang words, dialect words, food.
   const TABLE = new Set(["col", "sl", "fam", "chn"]);
@@ -72,8 +76,13 @@ for (const l of lines) {
   // The first few senses, and always the counter sense if there is one (本 as "counter for long things" is sense 7).
   const all = e.s.filter(s => !s.lang || s.lang === "en"), top = all.slice(0, core ? 4 : 2), ctr = all.find(s => (s.pos || []).includes("ctr"));
   if (ctr && !top.includes(ctr)) top[top.length - 1] = ctr;
+  // The same for the helper sense of a verb (食べてみる "try eating": for 見る that is sense 5), so the page can show it
+  // when the verb follows a て-form.
+  // It gets the tag "x" (extra), so the page does not count its "usually in kana" mark for the word as a whole.
+  let aux = all.find(s => (s.pos || []).includes("aux-v") && /-te form/.test(s.inf || ""));
+  if (aux && !top.includes(aux)) top[Math.max(0, top.length - (top[top.length - 1] === ctr ? 2 : 1))] = aux; else aux = null;
   const senses = top.map(s => {
-    const tags = [...(s.misc || []).filter(m => KEEP_MISC.has(m)), ...(s.dial || []).map(d => "d:" + d), ...(core || s === ctr ? (s.pos || []).map(p => "p:" + p) : [])];
+    const tags = [...(s.misc || []).filter(m => KEEP_MISC.has(m)), ...(s.dial || []).map(d => "d:" + d), ...(core || s === ctr ? (s.pos || []).map(p => "p:" + p) : []), ...(s === aux ? ["x"] : [])];
     let g = []; let len = 0;
     for (const x of s.g) { if (g.length >= (core ? 4 : 3) || (g.length && len + x.length > (core ? 90 : 60))) break; g.push(clean(x)); len += x.length; }
     // "inf" is JMdict's usage note. For particles it is the real explanation, and it is where dialects are named.
@@ -81,7 +90,7 @@ for (const l of lines) {
     return tags.join(",") + "\x01" + g.join("; ") + (inf ? "\x01" + inf : "");
   });
   const f = (x, extra = "") => clean(x.t).replace(/[,~/:]/g, "") + (x.hid ? "~" : "") + (x.sc ? "/" + x.sc : "") + extra;
-  const line = [ks.map(x => f(x, x.ri ? ":" + x.ri : "")).join(","), rs.map(x => f(x)).join(","), pos.join(","), senses.join("\x02")].join("\t");
+  const line = [ks.map(x => f(x, x.ri ? ":" + x.ri : "")).join(","), rs.map(x => f(x)).join(","), pos.join(","), senses.join("\x02")].concat(lv ? [lv] : []).join("\t");
   // Everyday words can be found by any spelling. A rare word that is normally written in kanji is found by its kanji
   // only: looking it up by sound would mostly produce wrong matches for ordinary kana, and it halves the index.
   const uk = !k.length || e.s.some(s => (s.misc || []).includes("uk"));
