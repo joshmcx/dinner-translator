@@ -32,21 +32,20 @@ LAYOUT: top bar, scrolling slips, big thumb buttons at the bottom, sheets for ev
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
-header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 6px 4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ver{flex:none;font-size:11px;color:var(--mute);margin:0 4px 0 2px}
 @media(max-width:400px){header h1 .tw{display:none}}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
 .meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap;margin-right:4px}
-.icon{width:40px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
+.icon{width:40px;height:44px;margin:-4px 0;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
 .icon.on{background:var(--note);color:var(--acc2)}
 .icon:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:touch;overflow-anchor:none}
 .top{display:flex;gap:8px;align-items:flex-start}
 #status{flex:1;font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
 #updbtn{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
-#newtop{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--line);background:var(--slip);font-size:14px;cursor:pointer}
 #status.err{color:#d23c3c}
 .grp{content-visibility:auto;contain-intrinsic-size:auto 120px;font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:calc(10px * min(var(--fs,1),1)) 12px calc(11px * min(var(--fs,1),1));margin:0 0 calc(10px * min(var(--fs,1),1));cursor:pointer}
 .grp.prov,.slip.prov{opacity:.6}.grp.prov .slip.prov{opacity:1}
@@ -106,6 +105,15 @@ ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white
 .go{flex:1;height:46px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px #e0662f55;white-space:nowrap}
 .go.stop{background:#3a2e25;color:#fff;box-shadow:none}
 .ghost{height:46px;padding:0 13px;border-radius:14px;border:1px solid var(--line);background:var(--slip);cursor:pointer;white-space:nowrap}
+#hidebar{width:40px;padding:0;display:grid;place-items:center;color:var(--mute)}
+/* Bar hidden while listening: the lines get the whole screen, and a small round button in the corner brings the bar back. */
+body.barhid .bar{display:none}
+body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#barshow{position:fixed;right:4px;bottom:calc(env(safe-area-inset-bottom) + 2px);z-index:5;display:none;width:44px;height:44px;padding:0;border:0;background:none;place-items:center;cursor:pointer}
+#barshow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--slip) 80%,transparent);border:1px solid var(--line);color:var(--mute);box-shadow:0 2px 8px #0003}
+body.barhid #barshow{display:grid}
+body.barhid .jump{bottom:calc(env(safe-area-inset-bottom) + 10px)}
+body.barhid .toast{bottom:calc(env(safe-area-inset-bottom) + 54px)}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90dvh;background:var(--slip);color:var(--ink);overflow:hidden}
 dialog form{display:flex;flex-direction:column;max-height:90dvh}
 dialog::backdrop{background:#0008}
@@ -136,6 +144,7 @@ textarea{min-height:70px;resize:vertical}
 .savelist{display:grid;gap:10px;margin-top:12px}
 .savelist button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:56px}
 .savelist b{display:block;font-size:16px}.savelist span{font-size:13px;color:var(--mute)}
+.savelist button:disabled{opacity:.5;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .chip{font-family:"Noto Sans JP",sans-serif;font-size:17px;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .chip.saved{background:var(--note);border-color:var(--acc2);color:var(--acc2)}
@@ -187,7 +196,7 @@ textarea{min-height:70px;resize:vertical}
 <!-- Chime-ins sit under the summary strip, in the page flow, so they never cover the newest lines. -->
 <div id="chime" role="status" aria-live="polite"><span class="ic">💡</span><span id="chimetxt"></span><button type="button" id="chimex" aria-label="Dismiss">✕</button></div>
 <main id="main">
-  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">End dinner</button><button type="button" id="updbtn" style="display:none"></button></div>
+  <div class="top"><div id="status"></div><button type="button" id="updbtn" style="display:none"></button></div>
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
@@ -197,12 +206,21 @@ textarea{min-height:70px;resize:vertical}
   </div>
 </main>
 <div class="bar">
-  <button class="ghost" id="askbtn">Ask</button>
-  <button class="ghost" id="recapbtn" style="display:none">Recap</button>
-  <button class="ghost" id="savebtn" style="display:none">Save</button>
+  <button class="ghost" id="hidebar" aria-label="Hide these buttons" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button class="ghost" id="morebtn">More</button>
   <button class="ghost" id="pausebtn" style="display:none">Pause</button>
-  <button class="go" id="go">Start</button>
+  <button class="go" id="go">Start listening</button>
 </div>
+<button type="button" id="barshow" aria-label="Show the buttons"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+
+<dialog id="moredlg"><form method="dialog"><div class="sheet"><h2>More</h2>
+  <div class="savelist" id="morelist" style="margin-top:0">
+    <button type="button" id="askbtn"><b>Ask in Japanese</b><span>Type what you want to say in English and get a short Japanese line to say out loud.</span></button>
+    <button type="button" id="recapbtn"><b>Recap</b><span id="recapsub"></span></button>
+    <button type="button" id="savebtn"><b>Save or export</b><span id="savesub"></span></button>
+    <button type="button" id="newtop"><b>End dinner</b><span id="newsub"></span></button>
+  </div></div>
+  <div class="foot"><button value="close">Close</button></div></form></dialog>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -227,6 +245,8 @@ textarea{min-height:70px;resize:vertical}
       <option value="colors">Colors per voice, no names</option>
     </select>
     <div class="hint">Colors gives each voice its own colored edge, and a new box starts each time the voice changes, so you can see who is answering whom. It works with 2 to 4 people. At a big table the voices get mixed up, so Off is better there.</div>
+    <label class="chk"><input type="checkbox" id="barhide"> Hide the bottom buttons while listening</label>
+    <div class="hint">Gives the lines the whole screen while the phone listens. A small round button in the bottom corner brings Stop, Pause and More back. The buttons always show when the phone is not listening.</div>
 
     <h3 class="sec">Listening</h3>
     <div class="hint">What the phone listens for. Changes to the listening itself start with the next Start or Resume.</div>
@@ -394,7 +414,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors") S.spk = "off"; // v1.27: speaker naming removed, only Off or Colors
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
@@ -779,12 +799,21 @@ function render(recentOnly) {
 }
 function updateBar() {
   const has = T.cards.some(c => !c.prov && c.ja.trim());
-  if (!running) $("go").textContent = T.state === "paused" ? "Resume" : "Start";
+  if (!running) $("go").textContent = T.state === "paused" ? "Resume" : "Start listening";
   $("pausebtn").style.display = running && rec ? "" : "none";
-  $("savebtn").style.display = !running && has ? "" : "none";
-  $("recapbtn").style.display = !running && has ? "" : "none";
-  $("newtop").style.display = !running && has ? "" : "none";
+  $("hidebar").style.display = running ? "" : "none";
+  // The bar can only be hidden while listening. Stopped or paused it always shows, so Start is never out of reach,
+  // and while it is hidden the round corner button is always there to bring Stop back.
+  const hid = running && !!S.barhide;
+  if (document.body.classList.contains("barhid") !== hid) keepBottom(() => document.body.classList.toggle("barhid", hid));
+  // The More sheet lists the same four things every time; the ones that can't be used right now are greyed, with why.
+  const off = running ? " Pause or stop first." : has ? "" : " Nothing here yet.";
+  for (const id of ["recapbtn", "savebtn", "newtop"]) $(id).disabled = !!off;
+  $("recapsub").textContent = "A short summary of this dinner with phrases to learn, a timeline, and a way to send it all to your Claude app." + off;
+  $("savesub").textContent = "A text file of the transcript for Files, Notes or email, or for your Claude app." + off;
+  $("newsub").textContent = "Moves this dinner to Past dinners in Settings and clears the screen for the next one." + off;
 }
+function setBarHidden(h) { S.barhide = h; logEv("set", "barhide", h); save("dtt.settings", S); updateBar(); }
 // How far the English runs behind: time from a line's last Japanese word to its English sentence ending, median of recent lines.
 const lags = [];
 function noteLag(ms) { if (ms < 0 || ms > 60000 || demoMode) return; logEv("lag", Math.round(ms)); lags.push(ms); if (lags.length > 9) lags.shift(); }
@@ -986,7 +1015,7 @@ async function stopAll(pause) {
   const n = T.cards.filter(c => !c.prov && c.ja.trim()).length;
   if (T.state === "paused") { clearTimeout(micIdle); micIdle = setTimeout(releaseMic, 15 * 60e3); status("Paused. Tap Resume to keep going with the same dinner."); render(); demoMode = false; return; }
   releaseMic();
-  status(n ? "Stopped. Tap Recap for a summary or Save to keep the transcript." : "Stopped.");
+  status(n ? "Stopped. Tap More for a recap or to save the transcript." : "Stopped.");
   render();
   if (wasLive && n >= 4) openWrap();
   demoMode = false;
@@ -1431,6 +1460,11 @@ $("askform").addEventListener("submit", async e => {
   } catch (err) { $("askout").innerHTML = `<div class="spin err">${esc(errText(err))}</div>`; }
   finally { $("askgo").disabled = false; }
 });
+$("morebtn").onclick = () => { updateBar(); $("moredlg").showModal(); };
+// Picking anything in More closes it first, so the next sheet opens on its own.
+$("morelist").addEventListener("click", e => { if (e.target.closest("button")) $("moredlg").close(); }, true);
+$("hidebar").onclick = () => setBarHidden(true);
+$("barshow").onclick = () => setBarHidden(false);
 $("askbtn").onclick = () => {
   const d = dialectName();
   $("askdialbl").textContent = d ? `Say it in ${shortDialect()}` : "Say it in the family's dialect";
@@ -1626,13 +1660,13 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; renderSizes(); // the Reading part
+  $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk === "colors" ? "colors" : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact"];
+const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; return o; }
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
@@ -1656,6 +1690,7 @@ const saveDebug = msgEl => shareFile(debugJSON(), `dinner-debug-${new Date().toI
 $("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
 // The Reading part of Settings applies each change the moment it is tapped (no Save needed), so the effect shows at once.
 $("furi").addEventListener("change", () => { S.furi = $("furi").checked; logEv("set", "furi", S.furi); save("dtt.settings", S); estimate(); render(); queueQuick(); });
+$("barhide").addEventListener("change", () => setBarHidden($("barhide").checked));
 $("theme").addEventListener("change", () => { S.theme = $("theme").value; logEv("set", "theme", S.theme); save("dtt.settings", S); applyTheme(); });
 $("spkmode").addEventListener("change", () => { S.spk = $("spkmode").value; logEv("set", "spk", S.spk); save("dtt.settings", S); render(); });
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
