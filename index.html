@@ -52,6 +52,9 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 .slip.prov{opacity:.6}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
+.topic{margin-left:auto;color:var(--t);font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.topic:not(:empty)::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--t);margin-right:.35em;vertical-align:.05em}
+#topicbar{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--t);background:var(--slip);color:var(--t);font-size:14px;font-weight:600;cursor:pointer}
 .ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.6;word-break:break-word}
 .furi .ja{line-height:2.1}
 .compact .slip{padding:6px 10px 7px;margin-bottom:6px;border-left-width:4px;border-radius:8px}
@@ -146,7 +149,7 @@ textarea{min-height:70px;resize:vertical}
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="main">
-  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button></div>
+  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button><button type="button" id="topicbar" style="display:none"></button></div><style id="topicfilter"></style>
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
@@ -308,7 +311,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.15"; // bump on every push
+const VERSION = "1.16"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -505,7 +508,7 @@ function lineLabel(c) {
 }
 function hashColor(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % (COLORS.length - 1)]; }
 function lineColor(c) {
-  if (S.spk === "off") return "var(--line)";
+  if (S.spk === "off") return c.rw?.topic ? hashColor(c.rw.topic) : "var(--line)"; // speakers off: the edge shows the conversation
   if (S.spk === "context") { const w = c.whoUser || c.rw?.who; return w ? hashColor(w.replace(/\?$/, "")) : "var(--line)"; }
   return spkColor(c.spk);
 }
@@ -534,16 +537,19 @@ function render(recentOnly) {
     let el = nodes.get(c.id);
     if (!el) {
       el = document.createElement("div"); el.className = "slip fresh"; el.dataset.id = c.id;
-      el.innerHTML = '<div class="who"><b></b><span class="ts"></span></div><div class="ja" lang="ja"></div><div class="en"></div><div class="note"></div>';
+      el.innerHTML = '<div class="who"><b></b><span class="ts"></span><span class="topic"></span></div><div class="ja" lang="ja"></div><div class="en"></div><div class="note"></div>';
       list.appendChild(el); nodes.set(c.id, el);
     }
     const color = lineColor(c), label = lineLabel(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, color, label, c.t0 || c.ts, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.rewrites].join("\u0001");
+    const sig = [c.prov, color, label, c.t0 || c.ts, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, c.rw?.topic, S.furi, S.notes, S.rewrites].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig;
     el.classList.toggle("prov", c.prov);
     el.style.setProperty("--c", color);
     el.querySelector("b").textContent = label;
+    const topic = c.rw?.topic || "", tEl = el.querySelector(".topic");
+    tEl.textContent = topic; tEl.style.setProperty("--t", topic ? hashColor(topic) : "transparent");
+    if (topic) el.dataset.topic = topic; else delete el.dataset.topic;
     el.querySelector(".ts").textContent = new Date(c.t0 || c.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
     const en = el.querySelector(".en");
@@ -715,7 +721,8 @@ function fakeRewrite(cards) {
   for (const c of cards) {
     const i = DEMO.findIndex(d => d[1] === c.ja);
     const who = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
-    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], who: who[c.spk], sure: c.spk !== "3", len: c.ja.length };
+    const topics = ["the food", "weather", "the food", "the food", "baseball", "the food"];
+    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], who: who[c.spk], sure: c.spk !== "3", topic: topics[i], len: c.ja.length };
   }
   T.guesses = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
   render();
@@ -818,7 +825,8 @@ function contextBlock(extraLines) {
   ].filter(Boolean).join("\n\n");
 }
 const whoTag = c => { const w = S.spk === "context" ? knownWho(c) : T.names[c.spk]; return w ? ` (${w}${c.whoUser ? ", set by listener" : ""})` : ""; };
-const lineFmt = c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+const lineFmt = c => `[${c.id}] S${c.spk}${whoTag(c)}${c.rw?.topic ? ` {${c.rw.topic}}` : ""}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+function recentTopics() { const seen = []; for (const c of T.cards.slice(-60).reverse()) { const t = c.rw?.topic; if (t && !seen.includes(t)) seen.push(t); } return seen.slice(0, 8); }
 
 // ---------- rewrite (slow lane) ----------
 function rewriteSystem() {
@@ -832,13 +840,14 @@ For each line under "Lines to rewrite":
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
 - who: who most likely said this line, as a short name or role ("Grandma", "Dad", "Kenji", "older kid"). Work it out from the conversation itself: who was addressed just before, who answers a question, names and kinship words people use, what each person talks about, and names the listener set (those are facts). The speaker numbers come from voice separation, which gets unreliable with many people at the table, so treat them only as a weak hint. Use "" if you cannot tell.
 - sure: true only when the context makes the speaker clear, false for a reasonable guess.
+- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. Reuse an existing label from "Topics so far" exactly when the line continues that thread; make a new label only for a genuinely new subject. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
 
 Also return:
 - summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
 - speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
 }
 const REWRITE_SCHEMA = obj({
-  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" } })),
+  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" }, topic: str })),
   summary: str,
   speakers: arr(obj({ speaker: str, guess: str })),
 });
@@ -862,7 +871,8 @@ async function runRewrite(all) {
   const firstId = todo[0].id;
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-10);
   const user = contextBlock([
-    earlier.length && `Earlier lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
+    recentTopics().length && `Topics so far (most recent first): ${recentTopics().join(", ")}`,
+    earlier.length && `Earlier lines (context only, topic in braces):\n${earlier.map(lineFmt).join("\n")}`,
     `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length]));
@@ -870,7 +880,7 @@ async function runRewrite(all) {
     const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, len: lens.get(r.id) ?? c.ja.length };
+      if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, topic: (r.topic || "").trim().toLowerCase().slice(0, 24), len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
     for (const s of out.speakers || []) if (s.guess) T.guesses[s.speaker.replace(/^S/i, "")] = s.guess;
@@ -1439,10 +1449,22 @@ $("go").onclick = () => running ? stopAll() : startPressed();
 $("pausebtn").onclick = pauseAll;
 $("demo").onclick = () => { if (!running) startDemo(); };
 
+// Tap a topic tag to show only that conversation (lines Claude hasn't tagged yet stay visible). Tap the bar to show all.
+let topicFilter = "";
+function setTopicFilter(t) {
+  topicFilter = t;
+  $("topicfilter").textContent = t ? `#list .slip[data-topic]:not([data-topic="${CSS.escape(t)}"]){display:none}` : "";
+  const bar = $("topicbar");
+  bar.style.display = t ? "" : "none"; bar.textContent = t ? `Only: ${t}  ✕` : ""; bar.style.setProperty("--t", t ? hashColor(t) : "");
+  $("main").scrollTop = $("main").scrollHeight;
+}
+$("topicbar").onclick = () => setTopicFilter("");
 // tap a slip for the explanation sheet; tap a speaker name to rename
 let spkEditing = null, whoEditing = null;
 function openSpeaker(spk) { spkEditing = spk; $("spkh").textContent = "Name this speaker"; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
 $("list").addEventListener("click", e => {
+  const tp = e.target.closest(".topic");
+  if (tp && tp.textContent) { setTopicFilter(topicFilter === tp.textContent ? "" : tp.textContent); return; }
   const slip = e.target.closest(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
   if (e.target.tagName === "B" && S.spk === "voices") { openSpeaker(c.spk); return; }
