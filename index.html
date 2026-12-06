@@ -324,7 +324,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.28"; // bump on every push
+const VERSION = "1.29"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -343,7 +343,7 @@ const COLORS = ["#e0662f","#3d8bd4","#3fae5a","#b85cc9","#d9a227","#d2486a","#2f
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
   notes:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
@@ -407,10 +407,16 @@ function assign(tok, s, fin) {
   if (status === "translation") {
     // Soniox sends each burst of English right after the burst of speech it translates (same voice, tens of ms later,
     // checked against a real dinner log). So English goes to the line that got the speech since the last English.
+    // When two voices overlap, both bursts of speech can arrive before either English. So English takes only its own
+    // voice's waiting line and leaves the other voice's line waiting for its own English (v1.29; before, the second
+    // English was glued onto the first line and the other line stayed empty).
     if (s.seg.length) {
-      const segs = s.seg.map(id => T.cards.find(k => k.id === id)).filter(Boolean);
-      s.tId = (segs.filter(k => k.spk === tok.speaker).pop() || segs.pop())?.id ?? s.tId;
-      s.seg = [];
+      const segs = s.seg.map(id => T.cards.find(k => k.id === id)).filter(k => k && Date.now() - (k.oEnd || k.ts) < 15000);
+      const mine = tok.speaker ? segs.filter(k => k.spk === tok.speaker).pop() : segs[segs.length - 1];
+      const cur = s.tId != null && T.cards.find(k => k.id === s.tId);
+      if (mine) { s.tId = mine.id; s.seg = tok.speaker ? segs.filter(k => k.spk !== tok.speaker).map(k => k.id) : []; }
+      else if (segs.length && (!cur || cur.spk !== tok.speaker)) { s.tId = segs[segs.length - 1].id; s.seg = []; }
+      else s.seg = segs.map(k => k.id);
     }
     const paired = s.tId != null && T.cards.find(k => k.id === s.tId);
     if (paired) {
@@ -527,9 +533,19 @@ function topicColor(t) { T.tc = T.tc || {}; if (!T.tc[t]) T.tc[t] = COLORS[Objec
 function lineColor(c) { return S.spk === "colors" ? spkColor(c.spk) : "var(--line)"; }
 // Saving the whole transcript is a big JSON write, so do it at most every few seconds (and right away when the page hides).
 let saveSoon = null;
-function saveNow() { clearTimeout(saveSoon); saveSoon = null; save("dtt.transcript", { ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) }); }
+let saveFailed = false;
+function saveNow() {
+  clearTimeout(saveSoon); saveSoon = null;
+  const data = () => ({ ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) });
+  let ok = save("dtt.transcript", data());
+  // Phone storage for a web page is small (about 5 MB). The debug log is the first thing to go; past dinners are never deleted here.
+  if (!ok) { DBG.length = 0; try { localStorage.removeItem("dtt.debug"); } catch {} ok = save("dtt.transcript", data()); }
+  if (!ok && !saveFailed) status("Storage on this phone is full, so this dinner is not being saved. Save the transcript when you stop, then remove a past dinner.", "err");
+  saveFailed = !ok;
+}
 function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 15000 : 800); }
 let leaving = false; // a reload tears down the mic; that must not count as Stop
+addEventListener("pageshow", e => { if (e.persisted) leaving = false; }); // page came back from the back/forward cache: Stop must work again
 addEventListener("pagehide", () => { if (running && rec) { sessionStorage.setItem("dtt.resume", "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveSoon) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
@@ -690,6 +706,10 @@ function sonioxContext() {
   };
   if (S.bg.trim()) ctx.text = S.bg.trim().slice(0, 2000);
   if (terms.length) ctx.terms = terms;
+  // "ばあちゃん = Grandma (Kazuko)" also tells Soniox how to put that word into English (context.translation_terms).
+  const tt = lines.map(l => l.split("=")).filter(a => a.length === 2 && HAS_JA.test(a[0]) && a[1].trim())
+    .map(a => ({ source: a[0].trim(), target: a[1].replace(/\s*[(（].*$/, "").trim() })).filter(t => t.target).slice(0, 80);
+  if (tt.length) ctx.translation_terms = tt;
   return ctx;
 }
 async function mintKey() {
@@ -728,7 +748,7 @@ async function startLive() {
   status("Loading speech engine…"); dot("wait");
   let mod;
   try { mod = await import(SONIOX_URL); } catch (e) { status("Could not load the Soniox library. Check the connection.", "err"); dot("err"); return; }
-  newVoiceSession(); st.seg = []; st.tId = null; st.last = "translation"; st.merge = null;
+  newVoiceSession(); st.seg = []; st.tId = null; st.last = "translation"; st.merge = null; wasConnected = false;
   const client = new mod.SonioxClient({ config: async () => ({ api_key: await mintKey(), region: S.region || undefined }) });
   rec = client.realtime.record({
     model: STT_MODEL,
@@ -740,15 +760,28 @@ async function startLive() {
     translation: { type: "one_way", target_language: "en" },
     context: sonioxContext(),
     auto_reconnect: true,
+    max_reconnect_attempts: 8, // SDK default is 3 (about 7 s of trying), which a restaurant's wifi can outlast
   });
-  rec.on("connected", () => { status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
+  rec.on("connected", () => { wasConnected = true; dropTries = 0; status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
   rec.on("result", r => onTokens(r.tokens || []));
   rec.on("reconnecting", e => { status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
   rec.on("reconnected", () => { newVoiceSession(); st.cur = T.cards.length - 1; status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
   rec.on("error", e => { status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
   const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
-  rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) stopAll(); } });
+  rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) { if (new_state === "error" && wasConnected) connectionLost(); else stopAll(); } } });
   begin();
+}
+
+// The connection died for good mid-dinner (the SDK gave up retrying). That is not the end of the dinner: pause, with no
+// recap, and try to start again a few times before leaving it at "tap Resume".
+let wasConnected = false, dropTries = 0;
+async function connectionLost() {
+  await stopAll(true);
+  if (running || T.state !== "paused") return;
+  if (dropTries >= 5) { status("Connection lost. Tap Resume to keep going with the same dinner.", "err"); return; }
+  dropTries++;
+  status(`Connection lost. Trying again (${dropTries}/5)…`, "err"); dot("wait");
+  setTimeout(() => { if (!running && T.state === "paused" && !leaving) startLive(); }, 3000 * dropTries);
 }
 
 // ---------- demo ----------
@@ -863,7 +896,10 @@ function addClaudeCost(u, model) {
   updateMeta(); persist();
 }
 // One structured call. Sonnet and Opus get the server-side refusal fallback; Haiku has none.
-async function askClaude(system, user, schema, maxTokens = 4000, model = S.model) {
+// Haiku 5.5 thinks before answering unless told not to. A one-line translation doesn't need it, and the thinking is
+// the wait. The quick pass asks for no thinking; if the API ever refuses that, it goes back to the default for good.
+let quickNoThink = true;
+async function askClaude(system, user, schema, maxTokens = 4000, model = S.model, quick = false) {
   if (!S.ak) throw new Error("Add your Anthropic key in Settings.");
   const claude = await getClaude();
   const params = {
@@ -872,8 +908,9 @@ async function askClaude(system, user, schema, maxTokens = 4000, model = S.model
     messages: [{ role: "user", content: user }],
     output_config: { effort: model === S.model ? S.effort : "low", format: { type: "json_schema", schema } },
   };
+  const lean = quick && quickNoThink && model.includes("haiku");
   const resp = model.includes("haiku")
-    ? await claude.messages.create(params)
+    ? await (lean ? claude.messages.create({ ...params, thinking: { type: "disabled" } }).catch(e => { if (e?.status !== 400) throw e; quickNoThink = false; return claude.messages.create(params); }) : claude.messages.create(params))
     : await claude.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
   addClaudeCost(resp.usage, resp.model || model);
   if (resp.stop_reason === "refusal") throw new Error("the model declined this one");
@@ -979,7 +1016,7 @@ async function runQuick() {
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length])), t0 = Date.now();
   try {
-    const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL);
+    const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL, true);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
@@ -1496,7 +1533,7 @@ $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(exportText("full").text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
 };
-$("go").onclick = () => running ? stopAll() : startPressed();
+$("go").onclick = () => { dropTries = 0; running ? stopAll() : startPressed(); };
 $("pausebtn").onclick = pauseAll;
 $("demo").onclick = () => { if (!running) startDemo(); };
 

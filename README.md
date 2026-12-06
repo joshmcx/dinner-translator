@@ -11,7 +11,6 @@ It also has:
 - **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
 - **Furigana**: the あ button in the top bar.
 - **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
-- **Vocab**: star a word to save it, then export to Anki (tab-separated .txt, File > Import in Anki).
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
 - **Save**: the transcript as Markdown (everything, Japanese only, or English only) through the phone's share sheet.
@@ -29,9 +28,9 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 
 ## Stack (checked Dec 2026)
 
-- Soniox `stt-rt-v6` with speaker diarization, language ID, and one-way JA→EN translation, via `@soniox/client@2.6.0`. ($0.12/hr, translation included. `stt-rt-v5` is removed Dec 15, 2026.)
-- Claude rewrite every 60 s by default with `claude-sonnet-5-5` on low effort, via `@anthropic-ai/sdk@1.17.0` (`dangerouslyAllowBrowser`). Opus 5.5 and Haiku 5.5 are in Settings.
-- Estimated total cost is about $0.84 per hour of talking at the defaults. A running total shows in the top bar.
+- Soniox `stt-rt-v6` with speaker diarization, language ID, endpoint detection ("Faster English") and one-way JA→EN translation, via `@soniox/client@2.6.0`. Billed at $2 per million audio tokens plus $4 per million text tokens, which comes to about $0.14 to $0.17 an hour at a busy table.
+- Claude Haiku 5.5 (`claude-haiku-5-5`, $0.10 / $0.50 per million tokens) via `@anthropic-ai/sdk@1.17.0` (`dangerouslyAllowBrowser`): a quick better-English pass per sentence, and a summary pass every 20 s. Sonnet 5.5 and Opus 5.5 can be picked in Settings for the summary pass, Explain, Ask and Recap.
+- Total is roughly $0.50 an hour of talking at the defaults. A running total shows in the top bar.
 
 ## Versions
 
@@ -58,6 +57,7 @@ The version shows next to the title. It goes up with every push.
 - 1.26: flow boxes are a two-column table (Japanese left, English right, one row per line; English speech in the English column), back-channels small and grey, newest line bold, empty boxes hidden; rewrites much longer than the line are rejected (a real log had text borrowed from other lines); quick pass skips furigana unless on, runs 2 at a time
 - 1.27: cleanup. Removed per-line topic tags (summary strip stays), speaker naming (Speakers is now Off or Colors), the vocab star, book and Anki export, and the topic filter. Quick pass does each line; the 20 s pass only updates the summary strip and chime-ins, plus any line the quick pass missed. Short single lines use the two columns too. Settings: everyday options on top, API keys, model and debug log under "Claude, API keys and advanced". Chime-in cards stay 60 s.
 - 1.28: chef/staff talk is judged by the 20 s context pass (whole runs of the chef's lines, incl. long stories and English) and grouped live into one Chef box with a running gist and a food-words note; per-line chef flag removed. No names in the summary strip, chime-ins, chef card or recap. English speech rows full width, regular weight.
+- 1.29 (candidate, on a branch, not live): English no longer lands on the wrong line when two people talk at once; a dropped connection pauses and retries instead of ending the dinner with a recap; quick better English asks Haiku not to think first (faster); "word = English" entries in Family names also steer Soniox's English; a warning if the phone's storage fills up; Stop works again after coming back to the page with the back button
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
@@ -69,4 +69,4 @@ The version shows next to the title. It goes up with every push.
 ## Notes
 
 - The page first tries to mint a short-lived Soniox key. If the browser isn't allowed to (CORS), it falls back to the main key, which stays on the phone.
-- Endpoint detection is off because Soniox says it lowers diarization accuracy. Lines split on speaker changes and sentence ends.
+- Endpoint detection is on by default (Faster English). Soniox says it lowers speaker separation accuracy, which matters little now that lines are unnamed.
