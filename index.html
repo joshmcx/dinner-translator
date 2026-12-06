@@ -35,7 +35,9 @@ header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:now
 .icon.on{background:var(--note);color:var(--acc2)}
 .icon:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:touch}
-#status{font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
+.top{display:flex;gap:8px;align-items:flex-start}
+#status{flex:1;font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
+#newtop{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--line);background:var(--slip);font-size:14px;cursor:pointer}
 #status.err{color:#d23c3c}
 .slip{background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:10px 12px 11px;margin:0 0 10px;cursor:pointer}
 .slip.prov{opacity:.6}
@@ -91,6 +93,11 @@ textarea{min-height:70px;resize:vertical}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .spin{color:var(--mute);font-size:14px;margin-top:10px}
 .err{color:#d23c3c}
+.toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:6;display:none;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:#2a201a;color:#f3ece2;box-shadow:0 8px 24px #0006}
+.toast.show{display:flex}.toast span{flex:1;font-size:15px}
+.toast button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
+.danger{background:#c23b2a!important;border-color:#c23b2a!important;color:#fff!important;font-weight:600}
+.past{display:grid;gap:8px;margin-top:6px}
 @media (prefers-reduced-motion:no-preference){.slip.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
 </style>
 </head>
@@ -104,7 +111,7 @@ textarea{min-height:70px;resize:vertical}
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="main">
-  <div id="status"></div>
+  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button></div>
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
@@ -168,10 +175,13 @@ textarea{min-height:70px;resize:vertical}
     <textarea id="bg" placeholder="e.g. My wife's family. Grandma and Grandpa are in their 80s and speak strong dialect. The kids mix in English. I'm an intermediate learner."></textarea>
     <label class="chk"><input type="checkbox" id="notes" checked> Show dialect and learning notes</label>
     <label class="chk"><input type="checkbox" id="autorecap" checked> Make a recap when I stop</label>
+    <h3 style="margin-top:20px">Past dinners</h3>
+    <div class="hint">The last 3 cleared dinners are kept on this phone, so a clear can be undone later.</div>
+    <div class="past" id="pastlist"></div>
   </div>
   <div class="foot">
     <button type="button" id="copy">Copy text</button>
-    <button type="button" id="clear">Clear</button>
+    <button type="button" id="clear">New dinner</button>
     <button type="submit" class="pri">Save</button>
   </div>
   </form>
@@ -211,6 +221,16 @@ textarea{min-height:70px;resize:vertical}
   </form>
 </dialog>
 
+<dialog id="newdlg"><form method="dialog"><div class="sheet"><h2>Clear for a new dinner?</h2>
+  <p id="newinfo"></p><p class="hint">It moves to Past dinners in Settings, so you can bring it back if you change your mind. Your vocab list is not affected.</p></div>
+  <div class="foot"><button value="cancel">Cancel</button><button type="button" id="newsave">Save first</button><button type="button" id="newok" class="danger">Clear</button></div></form></dialog>
+
+<dialog id="startdlg"><form method="dialog"><div class="sheet"><h2>Pick up where you left off?</h2>
+  <p id="startinfo"></p></div>
+  <div class="foot"><button type="button" id="startnew">New dinner</button><button type="button" id="startcont" class="pri">Continue</button></div></form></dialog>
+
+<div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
+
 <dialog id="spkdlg">
   <form method="dialog">
   <div class="sheet"><h2>Name this speaker</h2>
@@ -241,6 +261,7 @@ const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low",
   notes:true, furi:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
+let A = load("dtt.archive", []);
 let st = { cur: T.cards.length - 1, last: "none", tIdx: Math.max(0, T.cards.length - 1) };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
 
@@ -359,6 +380,7 @@ function updateBar() {
   const has = T.cards.some(c => !c.prov && c.ja.trim());
   $("savebtn").style.display = !running && has ? "" : "none";
   $("recapbtn").style.display = !running && has ? "" : "none";
+  $("newtop").style.display = !running && has ? "" : "none";
   $("furi").classList.toggle("on", !!S.furi); $("furi").setAttribute("aria-pressed", String(!!S.furi));
 }
 function updateMeta() {
@@ -446,8 +468,8 @@ const DEMO_RW = [
 ];
 let demoMode = false;
 function startDemo() {
-  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; T.recap = null; st = { cur: -1, last: "none", tIdx: 0 };
-  nodes.forEach(n => n.remove()); nodes.clear();
+  if (archiveCurrent()) toast("Your dinner moved to Past dinners in Settings.", "", null);
+  loadDinner(null);
   demoMode = true;
   status(S.ak ? "Demo: fake speech, real Claude rewrites." : "Demo: fake speech and sample rewrites. Add an Anthropic key to try explanations, Ask and Recap.");
   dot("on"); rec = null; begin();
@@ -854,14 +876,15 @@ async function shareFile(text, name, type, msgEl, okNote) {
     if (navigator.canShare?.({ files: [file] })) {
       await navigator.share({ files: [file], title: name });
       msgEl.textContent = okNote || "Shared.";
-      return;
+      return true;
     }
-  } catch (e) { if (e?.name === "AbortError") return; }
+  } catch (e) { if (e?.name === "AbortError") return false; }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type }));
   a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   msgEl.textContent = `Downloaded ${name}. ${okNote || ""}`;
+  return true;
 }
 function exportText(kind) {
   const cards = T.cards.filter(c => !c.prov && c.ja.trim());
@@ -895,7 +918,17 @@ function exportText(kind) {
   return { text: out.join("\n"), name: `dinner-${stamp}-${kind}.md` };
 }
 $("savebtn").onclick = () => { $("savemsg").textContent = ""; $("savedlg").showModal(); };
-$("savedlg").querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { const { text, name } = exportText(b.dataset.kind); shareFile(text, name, "text/markdown", $("savemsg")); });
+$("savedlg").querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => {
+  const { text, name } = exportText(b.dataset.kind);
+  if (await shareFile(text, name, "text/markdown", $("savemsg"))) {
+    T.savedSig = sig(); persist();
+    if (!running) {
+      const nb = document.createElement("button"); nb.type = "button"; nb.className = "btn"; nb.style.marginTop = "10px";
+      nb.textContent = "Clear for a new dinner"; nb.onclick = () => { $("savedlg").close(); askNewDinner(); };
+      $("savemsg").append(document.createElement("br"), nb);
+    }
+  }
+});
 
 // ---------- settings ----------
 const FIELDS = ["sx","ak","model","effort","every","region","names","bg","dialect","dialectOther"];
@@ -909,7 +942,7 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; estimate(); syncOther();
+  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; estimate(); syncOther(); renderPast();
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
@@ -924,16 +957,88 @@ $("form").addEventListener("submit", () => {
 $("gear").onclick = openSettings;
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
-$("clear").onclick = () => {
-  if (running) { $("clear").textContent = "Stop first"; setTimeout(() => $("clear").textContent = "Clear", 1500); return; }
-  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; T.recap = null; T.spend = { soniox:0, claude:0 };
-  st = { cur: -1, last: "none", tIdx: 0 }; nodes.forEach(n => n.remove()); nodes.clear(); render(); $("dlg").close();
-};
+// ---------- new dinner / clear ----------
+// Clearing is for starting a new dinner. It never deletes outright: the old dinner goes to a 3-slot archive,
+// a toast offers Undo for 10 seconds, and Settings lists past dinners to restore later.
+const realCards = () => T.cards.filter(c => !c.prov && c.ja.trim());
+const sig = () => `${realCards().length}:${T.recap ? 1 : 0}`;
+const lastActivity = () => Math.max(0, ...realCards().map(c => c.ts || 0));
+function dinnerTitle(d) {
+  const first = d.cards[0]; const t = new Date(first?.t0 || first?.ts || d.at);
+  return `${d.recap?.title ? d.recap.title + ", " : ""}${t.toLocaleDateString([], { month: "short", day: "numeric" })} ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+}
+function snapshot() { return JSON.parse(JSON.stringify({ ...T, cards: realCards().map(c => ({ ...c, jaP: "", enP: "" })) })); }
+function loadDinner(d) {
+  for (const k of Object.keys(T)) delete T[k];
+  Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
+  st = { cur: T.cards.length - 1, last: "none", tIdx: Math.max(0, T.cards.length - 1) };
+  nodes.forEach(n => n.remove()); nodes.clear();
+  render();
+}
+function saveArchive() {
+  while (A.length > 3) A.pop();
+  for (;;) { try { localStorage.setItem("dtt.archive", JSON.stringify(A)); return; } catch { if (!A.length) return; A.pop(); } }
+}
+function archiveCurrent() {
+  if (!realCards().length) return false;
+  A.unshift({ at: Date.now(), data: snapshot() }); saveArchive(); return true;
+}
+let toastTimer = null;
+function toast(msg, btn, fn) {
+  $("toastmsg").textContent = msg; $("toastbtn").textContent = btn || ""; $("toastbtn").style.display = btn ? "" : "none";
+  $("toastbtn").onclick = () => { hideToast(); fn && fn(); };
+  $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 10000);
+}
+function hideToast() { $("toast").classList.remove("show"); }
+function newDinner(quiet) {
+  if (running) return;
+  const n = realCards().length;
+  const had = archiveCurrent();
+  loadDinner(null); status("");
+  if (had && !quiet) toast(`Cleared ${n} line${n === 1 ? "" : "s"}.`, "Undo", () => { const d = A.shift(); saveArchive(); if (d) loadDinner(d.data); status("Restored."); });
+}
+function askNewDinner() {
+  if (running) { status("Stop listening before starting a new dinner.", "err"); return; }
+  const n = realCards().length;
+  if (!n) { newDinner(true); return; }
+  const saved = T.savedSig && T.savedSig === sig();
+  $("newinfo").textContent = `This clears ${n} line${n === 1 ? "" : "s"}${T.recap ? " and the recap" : ""} from the screen. ` +
+    (saved ? "You already saved this one." : "You haven't saved this one yet.");
+  $("newsave").style.display = saved ? "none" : "";
+  $("newdlg").showModal();
+}
+$("newok").onclick = () => { $("newdlg").close(); newDinner(false); };
+$("newsave").onclick = () => { $("newdlg").close(); $("savemsg").textContent = ""; $("savedlg").showModal(); };
+$("clear").onclick = () => { $("dlg").close(); askNewDinner(); };
+$("newtop").onclick = askNewDinner;
+function renderPast() {
+  $("pastlist").innerHTML = A.length ? A.map((d, i) => `<div class="word"><div class="w">${esc(dinnerTitle(d.data))}<div class="sub">${d.data.cards.length} lines</div></div><button type="button" style="width:auto;padding:0 12px" data-restore="${i}">Restore</button></div>`).join("")
+    : '<p class="sub">None yet.</p>';
+}
+$("pastlist").addEventListener("click", e => {
+  const b = e.target.closest("[data-restore]"); if (!b) return;
+  if (running) { status("Stop listening before restoring.", "err"); return; }
+  const [d] = A.splice(Number(b.dataset.restore), 1);
+  archiveCurrent(); saveArchive();
+  loadDinner(d.data); $("dlg").close(); status("Restored a past dinner. The one that was on screen is now in Past dinners.");
+});
+// On Start, if the transcript on screen is from a while ago, ask whether this is the same dinner.
+function startPressed() {
+  const n = realCards().length;
+  if (n && Date.now() - lastActivity() > 30 * 60e3) {
+    const t = new Date(lastActivity());
+    $("startinfo").textContent = `There are ${n} lines on screen from ${t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Continue that conversation, or clear the screen for a new dinner? A new dinner moves the old one to Past dinners.`;
+    $("startdlg").showModal(); return;
+  }
+  startLive();
+}
+$("startcont").onclick = () => { $("startdlg").close(); startLive(); };
+$("startnew").onclick = () => { $("startdlg").close(); newDinner(false); startLive(); };
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(exportText("full").text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
 };
-$("go").onclick = () => running ? stopAll() : startLive();
+$("go").onclick = () => running ? stopAll() : startPressed();
 $("demo").onclick = () => { if (!running) startDemo(); };
 
 // tap a slip for the explanation sheet; tap a speaker name to rename
@@ -956,7 +1061,7 @@ $("spkdlg").addEventListener("close", () => {
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
 render();
-window.__dtt = { T, V: () => V, onTokens, runRewrite, exportText, st: () => st };
+window.__dtt = { T, A: () => A, V: () => V, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
 </body>
