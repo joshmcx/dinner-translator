@@ -42,7 +42,7 @@ header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:now
 .icon{width:40px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
 .icon.on{background:var(--note);color:var(--acc2)}
 .icon:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:touch}
+main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:touch;overflow-anchor:none}
 .top{display:flex;gap:8px;align-items:flex-start}
 #status{flex:1;font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
 #updbtn{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
@@ -335,7 +335,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.31"; // bump on every push
+const VERSION = "1.32"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -561,7 +561,21 @@ addEventListener("pagehide", () => { if (running && rec) { sessionStorage.setIte
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveSoon) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
 let drawSoon = null;
-function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(() => { drawSoon = null; render(true); }, 250); }
+function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(drawNow, 250); }
+// While the reader is scrolled up and still moving the list, wait: changing the page mid-flick fights iPhone momentum.
+function drawNow() { drawSoon = null; if (!atBottom() && (touching || Date.now() - lastScroll < 500)) { drawSoon = setTimeout(drawNow, 300); return; } render(true); }
+let lastScroll = 0;
+const atBottom = () => { const m = $("main"); return m.scrollHeight - m.scrollTop - m.clientHeight < 120; };
+// Reading earlier lines: pick the first line showing at the top of the list and keep it at the same spot on screen
+// after the page changes (better English landing, notes, boxes regrouping, the strip or chime row resizing).
+// iPhone Safari has no built-in scroll anchoring, so this does it by hand.
+function anchorNow() {
+  const m = $("main"), top = m.getBoundingClientRect().top;
+  for (const el of m.querySelectorAll(".slip > .ja")) { const r = el.getBoundingClientRect(); if (r.height && r.bottom > top + 4) return { el, y: r.top - top }; }
+  return null;
+}
+let ownScroll = -1; // anchor positions are relative to the list, which moves when the strip above it grows
+function restoreAnchor(a) { if (a && a.el.isConnected) { const d = a.el.getBoundingClientRect().top - $("main").getBoundingClientRect().top - a.y; if (Math.abs(d) >= 1) { const m = $("main"); m.scrollTop += d; ownScroll = m.scrollTop; } } }
 // Dense layout: quick short lines in a row flow into one box, each Japanese/English pair inline (ご飯。Rice. · うん。Yeah.).
 // A long sentence, a pause of a few seconds, or a new speaker/topic (when known) starts a new box. Each line stays its
 // own tap target and keeps its own English, so pairing is untouched: this only changes how lines are drawn.
@@ -580,8 +594,8 @@ function flowsOn(p, c, g) {
 const gnodes = new Map();
 function render(recentOnly) {
   const list = $("list"), main = $("main");
-  const nearBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120;
-  const before = main.scrollHeight;
+  const nearBottom = atBottom();
+  const before = main.scrollHeight, anchor = nearBottom ? null : anchorNow();
   $("empty").style.display = T.cards.length ? "none" : "";
   document.body.classList.toggle("furi", !!S.furi);
   const live = new Set(), liveG = new Set(), touched = new Set();
@@ -669,7 +683,7 @@ function render(recentOnly) {
   // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
   const busy = touching || document.querySelector("dialog[open]");
   if (nearBottom && !busy) { main.scrollTop = main.scrollHeight; $("jump").classList.remove("show"); }
-  else if (main.scrollHeight > before && !nearBottom) $("jump").classList.add("show");
+  else if (!nearBottom) { restoreAnchor(anchor); if (main.scrollHeight > before) $("jump").classList.add("show"); }
   persist();
   updateMeta(); updateBar();
 }
@@ -994,7 +1008,7 @@ function chimeIn(text) {
 }
 function hideChime() { keepBottom(() => $("chime").classList.remove("show")); }
 // The feed gets shorter or taller when the chime row comes and goes; stay pinned to the newest line if we were.
-function keepBottom(fn) { const m = $("main"), near = m.scrollHeight - m.scrollTop - m.clientHeight < 120; fn(); if (near) m.scrollTop = m.scrollHeight; }
+function keepBottom(fn) { const m = $("main"), near = atBottom(), a = near ? null : anchorNow(); fn(); if (near) m.scrollTop = m.scrollHeight; else restoreAnchor(a); }
 $("chimex").onclick = hideChime;
 // ---------- quick rewrite: each finished sentence within a few seconds ----------
 // The 20 s pass came too late: lines had scrolled away. So each real sentence (not うん/はい) goes to Haiku in a small
@@ -1005,7 +1019,10 @@ const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str,
 const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str })) });
 let quickTimer = null, quickBusy = 0; // up to 2 quick calls at once so a slow reply doesn't hold up the next lines
 const quickSystem = () => rewriteSystem().split("\nAlso return:")[0] + "\nReturn only rewrites, one per line under \"Lines to rewrite\".";
+const HAS_KANJI = /[\u3400-\u9fff々]/;
 function quickReady(c, i) {
+  // Furigana turned on after a line was done: fetch just its readings (lines from before were done without them).
+  if (S.furi && c.rw && !c.rw.ruby && !c.rubyTried && HAS_KANJI.test(c.ja) && i >= T.cards.length - 20) return true;
   if (c.prov || c.rw || c.qTried || !c.ja.trim() || isBack(c.ja) || enSource(c)) return false; // English speech needs no better English
   const done = i < T.cards.length - 1 || st.last === "translation"; // a newer line exists, or its English already came
   return done && (ENDS_JA.test(c.ja) || ENDS_EN.test(c.ja.trim())) && (!c.need || c.en.trim() || Date.now() - (c.oEnd || c.ts) > 2500);
@@ -1023,7 +1040,7 @@ async function runQuick() {
   const from = Math.max(0, T.cards.length - 20);
   const todo = T.cards.filter((c, i) => i >= from && quickReady(c, i)).slice(-6);
   if (!todo.length) return;
-  quickBusy++; todo.forEach(c => c.qTried = true);
+  quickBusy++; todo.forEach(c => { c.qTried = true; if (c.rw) c.rubyTried = true; });
   const firstId = todo[0].id;
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-8);
   const user = contextBlock([
@@ -1035,6 +1052,7 @@ async function runQuick() {
     const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL, true);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
+      if (c?.rw && !c.rw.ruby && r.ruby) { c.rw.ruby = r.ruby; continue; }
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
     }
   } catch (e) { console.warn("quick rewrite failed", e); }
@@ -1446,7 +1464,7 @@ $("form").addEventListener("submit", () => {
 });
 $("gear").onclick = openSettings;
 $("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, better: S.better, notes: S.notes, summary: S.summary, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.chefBy ? (c.chefGist || "chef") : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
-$("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
+$("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); queueQuick(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
   document.documentElement.style.setProperty("--fs", S.fs);
@@ -1460,6 +1478,7 @@ $("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs
 $("compact").addEventListener("change", () => { S.compact = $("compact").checked; save("dtt.settings", S); applyView(); });
 let touching = false;
 $("main").addEventListener("touchstart", () => { touching = true; }, { passive: true });
+$("main").addEventListener("scroll", e => { if (Math.abs(e.target.scrollTop - ownScroll) < 2) { ownScroll = -1; return; } lastScroll = Date.now(); }, { passive: true });
 $("main").addEventListener("touchend", () => { setTimeout(() => { touching = false; }, 800); }, { passive: true });
 $("main").addEventListener("scroll", () => { const m = $("main"); if (m.scrollHeight - m.scrollTop - m.clientHeight < 120) $("jump").classList.remove("show"); }, { passive: true });
 $("jump").onclick = () => { const m = $("main"); m.scrollTo({ top: m.scrollHeight, behavior: "smooth" }); $("jump").classList.remove("show"); };
