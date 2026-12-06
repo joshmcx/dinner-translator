@@ -83,6 +83,10 @@ The version shows next to the title. It goes up with every push.
 
 `node tools/build-dict.mjs` downloads the JMdict snapshot and writes `dict/core.gz` and `dict/more.gz`. Commit them, and bump `VER` at the top of `dict.js` so phones fetch the new files. Nothing is built on the server.
 
+The snapshot is pinned, so a rebuild gives the same words on any day. The files in `dict/` were built on Dec 6 2026 from `data/words.ljson` in the 10ten Japanese Reader repository (github.com/birchill/10ten-ja-reader) at commit `42e04e430c8d57d84368122d16f3834d61c66f69`, SHA-256 `81f42383373ac2d46687b2882a412504c33216d1fcdb390946f493d1c280858a`. The script stops with a clear message if the file it gets is a different one. EDRDG's licence asks that the data is kept up to date, so now and then: put a newer commit and its hash at the top of the script (run once with `--any` to see the hash), rebuild, commit, bump `VER`.
+
+Credit: the app names JMdict, KANJIDIC, EDRDG and the licence under every word and kanji panel, and in Settings under Credits (at the bottom), with links to the EDRDG project pages and licence. EDRDG's licence asks for that on a screen reached from the app's menu.
+
 ## Notes
 
 - The page first tries to mint a short-lived Soniox key. If the browser isn't allowed to (CORS), it falls back to the main key, which stays on the phone.

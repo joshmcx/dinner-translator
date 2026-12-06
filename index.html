@@ -184,6 +184,8 @@ textarea{min-height:70px;resize:vertical}
 .wd.miss{border-bottom-style:dashed;border-bottom-color:var(--mute)}
 .pm2{margin-top:3px}.unsure{color:var(--acc2)}.src{margin-top:8px;font-size:12px;color:var(--mute)}
 #linehint .btn{min-height:36px;margin-left:6px}
+#dictmore{white-space:normal;text-align:left;padding:8px 14px;line-height:1.3}
+.credits a{display:inline-block;min-height:44px;line-height:44px;margin-right:16px;color:var(--acc2)}
 .panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
 .phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .pw{font-family:"Noto Sans JP",sans-serif;font-size:24px;font-weight:600}
@@ -363,6 +365,9 @@ textarea{min-height:70px;resize:vertical}
     <h3 class="sec">Past dinners</h3>
     <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
     <div class="past" id="pastlist"></div>
+    <h3 class="sec">Credits</h3>
+    <div class="hint">The word meanings you get when you tap a word come from the JMdict dictionary. The kanji details come from KANJIDIC, through kanjiapi.dev. This app uses the JMdict and KANJIDIC dictionary files. These files are the property of the Electronic Dictionary Research and Development Group (EDRDG), and are used in conformance with the Group's licence, which is Creative Commons Attribution-ShareAlike 4.0. The word files this app downloads were made from JMdict and are shared under the same licence.</div>
+    <div class="credits"><a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a><a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC</a><a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a><a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a></div>
   </div>
   <div class="foot">
     <button type="button" id="copy">Copy text</button>

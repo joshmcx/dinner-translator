@@ -1,8 +1,9 @@
 // Builds the word dictionary files the page downloads for free word lookups (dict/core.gz and dict/more.gz).
 // Run by hand when you want fresher data; the output is committed, the server never runs this.
 //
-//   node tools/build-dict.mjs                 downloads the JMdict snapshot, writes dict/
+//   node tools/build-dict.mjs                 downloads the JMdict snapshot named below, writes dict/
 //   node tools/build-dict.mjs words.ljson     uses a file you already downloaded
+//   add --any to build from a file that is not the snapshot named below (when moving to newer data)
 //
 // Source: JMdict English (EDRDG, CC BY-SA 4.0), in the line-per-entry JSON snapshot that the 10ten Japanese Reader
 // project keeps in its repository (data/words.ljson). It has every JMdict entry with the priority tags
@@ -19,12 +20,27 @@
 //     level:    5 or 4 for a beginner's word (JLPT N5 or N4 in the snapshot's "bv" tags), else empty. JMdict's own
 //               priority tags come from newspapers, where 機能 (function) outranks 昨日 (yesterday). At a dinner table
 //               the beginner's word is the likelier one, so the page uses this to choose between words that sound alike.
-import fs from "fs"; import path from "path"; import zlib from "zlib"; import { fileURLToPath } from "url";
-const SRC = "https://raw.githubusercontent.com/birchill/10ten-ja-reader/main/data/words.ljson";
+import fs from "fs"; import path from "path"; import zlib from "zlib"; import crypto from "crypto"; import { fileURLToPath } from "url";
+// The exact snapshot the committed dict/*.gz were built from: one commit of the 10ten repository, and the SHA-256 of
+// the file, so a rebuild gives the same words on any day. (Checked Dec 6 2026: a build from this file matches the
+// committed files byte for byte apart from the date in the first line.)
+// To move to newer data (EDRDG's licence asks that the data is kept up to date): put the new commit here, run once
+// with --any, copy the hash it prints into SHA256, commit the new dict/ files and bump VER in dict.js.
+const COMMIT = "42e04e430c8d57d84368122d16f3834d61c66f69";
+const SHA256 = "81f42383373ac2d46687b2882a412504c33216d1fcdb390946f493d1c280858a";
+const SRC = `https://raw.githubusercontent.com/birchill/10ten-ja-reader/${COMMIT}/data/words.ljson`;
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dict");
-let text;
-if (process.argv[2]) text = fs.readFileSync(process.argv[2], "utf8");
-else { console.log("Downloading", SRC); const r = await fetch(SRC); if (!r.ok) throw new Error("HTTP " + r.status); text = await r.text(); }
+const args = process.argv.slice(2).filter(a => !a.startsWith("--")), anyFile = process.argv.includes("--any");
+let buf;
+if (args[0]) buf = fs.readFileSync(args[0]);
+else { console.log("Downloading", SRC); const r = await fetch(SRC); if (!r.ok) throw new Error("HTTP " + r.status); buf = Buffer.from(await r.arrayBuffer()); }
+const sha = crypto.createHash("sha256").update(buf).digest("hex");
+if (sha !== SHA256) {
+  const msg = `This is not the snapshot the script names.\n  expected SHA-256 ${SHA256}\n  this file     ${sha}`;
+  if (!anyFile) { console.error(msg + "\nNothing was written. To build from this file anyway, run again with --any, then update COMMIT and SHA256 at the top of this script."); process.exit(1); }
+  console.warn(msg + "\nBuilding from it because of --any. Update COMMIT and SHA256 at the top of this script to match.");
+}
+const text = buf.toString("utf8");
 const lines = text.split("\n").filter(Boolean);
 
 // 0 (unranked) to 9 (the most everyday words), from JMdict's priority tags.
