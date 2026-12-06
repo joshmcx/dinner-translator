@@ -158,6 +158,8 @@ textarea{min-height:70px;resize:vertical}
 .toast button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 .danger{background:#c23b2a!important;border-color:#c23b2a!important;color:#fff!important;font-weight:600}
 .past{display:grid;gap:8px;margin-top:6px}
+.past .word{flex-wrap:wrap}.past .acts2{display:flex;gap:6px;width:100%}.past .acts2 button{flex:1;width:auto;height:38px;font-size:14px}.past .acts2 .del{color:#c0392b}.past .acts2 .del.sure{background:#c0392b;color:#fff;border-color:#c0392b}
+.savelist button.done b::after{content:" ✓";color:var(--acc2)}
 #claudeopts.off{opacity:.45}
 .tl{padding-left:0;list-style:none}.tl li{margin:4px 0}
 .adv{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.adv summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
@@ -177,7 +179,7 @@ textarea{min-height:70px;resize:vertical}
 <!-- Chime-ins sit under the summary strip, in the page flow, so they never cover the newest lines. -->
 <div id="chime" role="status" aria-live="polite"><span class="ic">💡</span><span id="chimetxt"></span><button type="button" id="chimex" aria-label="Dismiss">✕</button></div>
 <main id="main">
-  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button></div>
+  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">End dinner</button><button type="button" id="updbtn" style="display:none"></button></div>
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
@@ -270,12 +272,12 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint" id="dbgmsg">The raw speech and translation stream from recent listening, so problems can be tuned with real data. No audio, no keys.</div>
     </details>
     <h3 style="margin-top:20px">Past dinners</h3>
-    <div class="hint">The last 3 cleared dinners are kept on this phone, so a clear can be undone later.</div>
+    <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
     <div class="past" id="pastlist"></div>
   </div>
   <div class="foot">
     <button type="button" id="copy">Copy text</button>
-    <button type="button" id="clear">New dinner</button>
+    <button type="button" id="clear">End dinner</button>
     <button type="submit" class="pri">Save</button>
   </div>
   </form>
@@ -302,8 +304,8 @@ textarea{min-height:70px;resize:vertical}
 
 <dialog id="savedlg">
   <form method="dialog">
-  <div class="sheet"><h2>Save transcript</h2>
-    <p class="hint" style="margin-top:0">Saves a text file you can send to Files, Notes, Drive or email. The transcript also stays on this page until you tap Clear in Settings.</p>
+  <div class="sheet"><h2 id="savetitle">Save transcript</h2>
+    <p class="hint" style="margin-top:0">Saves a text file you can send to Files, Notes, Drive or email. The transcript stays on this page until you end the dinner, and after that in Past dinners in Settings.</p>
     <div class="savelist">
       <button type="button" data-kind="full"><b>Everything</b><span>Recap, Japanese, better English, rough English and notes</span></button>
       <button type="button" data-kind="ja"><b>Japanese only</b><span>For study or rereading</span></button>
@@ -316,9 +318,19 @@ textarea{min-height:70px;resize:vertical}
   </form>
 </dialog>
 
-<dialog id="newdlg"><form method="dialog"><div class="sheet"><h2>Clear for a new dinner?</h2>
-  <p id="newinfo"></p><p class="hint">It moves to Past dinners in Settings, so you can bring it back if you change your mind.</p></div>
-  <div class="foot"><button value="cancel">Cancel</button><button type="button" id="newsave">Save first</button><button type="button" id="newok" class="danger">Clear</button></div></form></dialog>
+<dialog id="newdlg"><form method="dialog"><div class="sheet"><h2>End this dinner?</h2>
+  <p id="newinfo"></p><p class="hint">It moves to Past dinners in Settings, where you can open it again, export it or delete it. The screen starts clean for the next dinner.</p></div>
+  <div class="foot"><button value="cancel">Cancel</button><button type="button" id="newsave">Save first</button><button type="button" id="newok" class="pri">End dinner</button></div></form></dialog>
+
+<dialog id="wrapdlg"><form method="dialog"><div class="sheet"><h2>Dinner stopped</h2>
+  <p id="wrapinfo" style="margin-top:0"></p>
+  <div class="savelist">
+    <button type="button" id="wrapclaude"><b>Send to your Claude app</b><span>Whole transcript and timeline, with a request for a full recap and phrases to learn. Pick Claude in the share sheet. Runs on your plan.</span></button>
+    <button type="button" id="wraprecap"><b>Quick recap here</b><span id="wraprecapsub">A short recap on this phone, about a cent.</span></button>
+    <button type="button" id="wrapdbg"><b>Save the debug log</b><span>Timing, costs, lag and connection history, so problems can be tuned. Send it in the project chat.</span></button>
+  </div>
+  <div class="hint" id="wrapmsg"></div></div>
+  <div class="foot"><button value="close">Keep on screen</button><button type="button" id="wrapend">End dinner</button></div></form></dialog>
 
 <dialog id="startdlg"><form method="dialog"><div class="sheet"><h2>Pick up where you left off?</h2>
   <p id="startinfo"></p></div>
@@ -342,7 +354,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.34"; // bump on every push
+const VERSION = "1.35"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -368,7 +380,6 @@ const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", 
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors") S.spk = "off"; // v1.27: speaker naming removed, only Off or Colors
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
-let A = load("dtt.archive", []);
 let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
 
@@ -502,6 +513,14 @@ function transTarget(spk) {
   }
   return null;
 }
+// Per-dinner event log for the debug file: English lag, Claude calls (time, tokens, cost, failures), settings changes,
+// and the audio side (start, pause, drops, reconnects, screen lock, gaps with no speech coming back).
+// Each entry starts with the time. Kept with the dinner, so it goes to Past dinners with it.
+function logEv(kind, ...v) {
+  const L = T.log || (T.log = {}), a = L[kind] || (L[kind] = []);
+  a.push([Date.now(), ...v]); if (a.length > 5000) a.splice(0, a.length - 5000);
+}
+let lastTokAt = 0;
 // Last few thousand final tokens, kept so a real dinner's stream can be sent back for tuning (Settings, Send debug log).
 const DBG = load("dtt.debug", []);
 let dbgSoon = null;
@@ -512,6 +531,7 @@ function logTokens(tokens) {
   if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; save("dtt.debug", DBG); }, 5000);
 }
 function onTokens(tokens) {
+  if (rec && tokens.length) { const now = Date.now(); if (lastTokAt && now - lastTokAt > 15000) logEv("audio", "gap", Math.round((now - lastTokAt) / 1000)); lastTokAt = now; }
   if (rec) { logTokens(tokens); let n = 0; for (const t of tokens) if (t.is_final && t.text && t.text !== "<end>" && t.text !== "<fin>") n += t.text.length; T.spend.soniox += n * 0.3 * SONIOX_OUT_PER_TOKEN; }
   provIds = [];
   while (T.cards.length && T.cards[T.cards.length - 1].prov) provIds.unshift(T.cards.pop().id);
@@ -575,7 +595,7 @@ function saveNow() {
 function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 15000 : 800); }
 let leaving = false; // a reload tears down the mic; that must not count as Stop
 addEventListener("pageshow", e => { if (e.persisted) leaving = false; }); // page came back from the back/forward cache: Stop must work again
-addEventListener("pagehide", () => { if (running && rec) { sessionStorage.setItem("dtt.resume", "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
+addEventListener("pagehide", () => { if (running && rec) { logEv("audio", "pagehide"); sessionStorage.setItem("dtt.resume", "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveSoon) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
 let drawSoon = null;
@@ -716,7 +736,7 @@ function updateBar() {
 }
 // How far the English runs behind: time from a line's last Japanese word to its English sentence ending, median of recent lines.
 const lags = [];
-function noteLag(ms) { if (ms < 0 || ms > 60000 || demoMode) return; lags.push(ms); if (lags.length > 9) lags.shift(); }
+function noteLag(ms) { if (ms < 0 || ms > 60000 || demoMode) return; logEv("lag", Math.round(ms)); lags.push(ms); if (lags.length > 9) lags.shift(); }
 function lagText() { if (!running || !lags.length) return ""; const m = [...lags].sort((a, b) => a - b)[lags.length >> 1]; const q = qlags.length ? [...qlags].sort((a, b) => a - b)[qlags.length >> 1] : 0; return ` · EN ${(m / 1000).toFixed(1)}s`; }
 function quickText() { if (!running || !qlags.length) return ""; const q = [...qlags].sort((a, b) => a - b)[qlags.length >> 1]; return ` · ✓${(q / 1000).toFixed(0)}s`; }
 function updateMeta() {
@@ -805,13 +825,13 @@ async function startLive() {
     auto_reconnect: true,
     max_reconnect_attempts: 8, // SDK default is 3 (about 7 s of trying), which a restaurant's wifi can outlast
   });
-  rec.on("connected", () => { wasConnected = true; dropTries = 0; status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
+  rec.on("connected", () => { logEv("audio", "connected"); wasConnected = true; dropTries = 0; status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
   rec.on("result", r => onTokens(r.tokens || []));
-  rec.on("reconnecting", e => { status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
-  rec.on("reconnected", () => { newVoiceSession(); st.cur = T.cards.length - 1; status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
-  rec.on("error", e => { status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
+  rec.on("reconnecting", e => { logEv("audio", "reconnecting", e?.attempt, e?.max_attempts); status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
+  rec.on("reconnected", () => { logEv("audio", "reconnected"); newVoiceSession(); st.cur = T.cards.length - 1; status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
+  rec.on("error", e => { logEv("audio", "error", String(e?.message || e).slice(0, 200)); status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
   const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
-  rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) { if (new_state === "error" && wasConnected) connectionLost(); else stopAll(); } } });
+  rec.on("state_change", ({ new_state }) => { logEv("audio", "state", new_state); if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) { if (new_state === "error" && wasConnected) connectionLost(); else stopAll(); } } });
   begin();
 }
 
@@ -819,6 +839,7 @@ async function startLive() {
 // recap, and try to start again a few times before leaving it at "tap Resume".
 let wasConnected = false, dropTries = 0;
 async function connectionLost() {
+  logEv("audio", "lost", dropTries);
   await stopAll(true);
   if (running || T.state !== "paused") return;
   if (dropTries >= 5) { status("Connection lost. Tap Resume to keep going with the same dinner.", "err"); return; }
@@ -846,8 +867,6 @@ const DEMO_RW = [
 ];
 let demoMode = false;
 function startDemo() {
-  if (archiveCurrent()) toast("Your dinner moved to Past dinners in Settings.", "", null);
-  loadDinner(null);
   demoMode = true;
   status(S.ak ? "Demo: fake speech, real Claude rewrites." : "Demo: fake speech and sample rewrites. Add an Anthropic key to try explanations, Ask and Recap.");
   dot("on"); rec = null; begin();
@@ -882,12 +901,14 @@ function fakeRewrite(cards) {
 
 // ---------- session control ----------
 async function begin() {
-  running = true; startedAt = billAt = Date.now(); lags.length = 0;
+  running = true; startedAt = billAt = Date.now(); lags.length = 0; lastTokAt = 0;
+  logEv("audio", demoMode ? "demo" : "start", T.cards.length ? "resume" : "new");
+  logEv("set", "*", setSnap());
   if (!demoMode) { T.state = "live"; saveNow(); }
   $("go").textContent = "Stop"; $("go").classList.add("stop"); updateBar();
   tickTimer = setInterval(updateMeta, 1000);
   scheduleRewrite();
-  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+  try { wakeLock = await navigator.wakeLock?.request("screen"); wakeLock?.addEventListener?.("release", () => running && logEv("audio", "wakelock-released")); } catch (e) { logEv("audio", "no-wakelock", String(e?.message || e).slice(0, 100)); }
 }
 // Pause stops the mic and Soniox (no cost) but keeps the dinner going: no recap, no New dinner prompt on Resume.
 // A reload while listening also comes back as paused, so a new build can pick up the same conversation.
@@ -895,6 +916,7 @@ async function pauseAll() { if (running) await stopAll(true); }
 async function stopAll(pause) {
   if (leaving) return;
   const wasLive = !!rec;
+  logEv("audio", pause === true ? "pause" : "stop");
   T.state = pause === true && wasLive ? "paused" : ""; saveNow();
   running = false;
   clearInterval(tickTimer); clearInterval(demoTimer); demoTimer = null; clearTimeout(rewriteTimer);
@@ -914,10 +936,11 @@ async function stopAll(pause) {
   releaseMic();
   status(n ? "Stopped. Tap Recap for a summary or Save to keep the transcript." : "Stopped.");
   render();
-  if (wasLive && S.autorecap && S.ak && n >= 4) openRecap(true);
+  if (wasLive && n >= 4) openWrap();
   demoMode = false;
 }
 document.addEventListener("visibilitychange", async () => {
+  if (running || T.state === "paused") logEv("audio", document.visibilityState);
   if (document.visibilityState === "visible" && running && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
 });
 
@@ -935,14 +958,29 @@ function addClaudeCost(u, model) {
   if (!u) return;
   const key = Object.keys(PRICES).find(k => String(model).startsWith(k)) || S.model;
   const [pi, po, pw, pr] = PRICES[key] || PRICES[S.model];
-  T.spend.claude += ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po + (u.cache_creation_input_tokens || 0) * pw + (u.cache_read_input_tokens || 0) * pr) / 1e6;
+  const cost = ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po + (u.cache_creation_input_tokens || 0) * pw + (u.cache_read_input_tokens || 0) * pr) / 1e6;
+  T.spend.claude += cost;
   updateMeta(); persist();
+  return cost;
 }
 // One structured call. Sonnet and Opus get the server-side refusal fallback; Haiku has none.
 // Haiku 5.5 thinks before answering unless told not to. A one-line translation doesn't need it, and the thinking is
 // the wait. The quick pass asks for no thinking; if the API ever refuses that, it goes back to the default for good.
 let quickNoThink = true;
+const callKind = schema => schema === QUICK_SCHEMA || schema === QUICK_SCHEMA_NR ? "quick" : schema === REWRITE_SCHEMA ? "pass" : schema === RECAP_SCHEMA ? "recap" : schema === EXPLAIN_SCHEMA ? "explain" : schema === KANJI_SCHEMA ? "kanji" : schema === WORDS_SCHEMA ? "words" : schema === ASK_SCHEMA ? "ask" : "other";
+// Every call goes in the debug log: kind, model, ms, input, output, cache read, cache write, cost, and how it ended.
 async function askClaude(system, user, schema, maxTokens = 4000, model = S.model, quick = false) {
+  const t0 = Date.now(), kind = callKind(schema);
+  try {
+    const r = await askClaude1(system, user, schema, maxTokens, model, quick);
+    logEv("calls", kind, r.model.replace("claude-", ""), Date.now() - t0, r.u.input_tokens || 0, r.u.output_tokens || 0, r.u.cache_read_input_tokens || 0, r.u.cache_creation_input_tokens || 0, +r.cost.toFixed(5), "ok");
+    return r.out;
+  } catch (e) {
+    logEv("calls", kind, String(e?.model || model).replace("claude-", ""), Date.now() - t0, e?.u?.input_tokens || 0, e?.u?.output_tokens || 0, 0, 0, +(e?.cost || 0).toFixed(5), "fail: " + String(errText(e)).slice(0, 160));
+    throw e;
+  }
+}
+async function askClaude1(system, user, schema, maxTokens, model, quick) {
   if (!S.ak) throw new Error("Add your Anthropic key in Settings.");
   const claude = await getClaude();
   const params = {
@@ -955,10 +993,13 @@ async function askClaude(system, user, schema, maxTokens = 4000, model = S.model
   const resp = model.includes("haiku")
     ? await (lean ? claude.messages.create({ ...params, thinking: { type: "disabled" } }).catch(e => { if (e?.status !== 400) throw e; quickNoThink = false; return claude.messages.create(params); }) : claude.messages.create(params))
     : await claude.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
-  addClaudeCost(resp.usage, resp.model || model);
-  if (resp.stop_reason === "refusal") throw new Error("the model declined this one");
-  if (resp.stop_reason === "max_tokens") throw new Error("the reply was cut off");
-  return JSON.parse(resp.content.filter(b => b.type === "text").map(b => b.text).join(""));
+  const cost = addClaudeCost(resp.usage, resp.model || model) || 0;
+  const fail = msg => Object.assign(new Error(msg), { model: resp.model || model, u: resp.usage || {}, cost });
+  if (resp.stop_reason === "refusal") throw fail("the model declined this one");
+  if (resp.stop_reason === "max_tokens") throw fail("the reply was cut off");
+  let out;
+  try { out = JSON.parse(resp.content.filter(b => b.type === "text").map(b => b.text).join("")); } catch { throw fail("reply was not valid JSON"); }
+  return { out, model: resp.model || model, u: resp.usage || {}, cost };
 }
 function errText(e) {
   return e?.status === 401 ? "Anthropic key was rejected." : e?.status === 429 ? "Anthropic rate limit, try again in a moment." : (e?.message || String(e));
@@ -1082,10 +1123,10 @@ const qlags = [];
 // come back as "Yeah, the Marukio thing. Shin thought it was hilarious too.", text borrowed from other lines.
 function fitsLine(c, en) {
   const ok = en.trim().length <= Math.max(36, 2.5 * c.en.trim().length, 3 * c.ja.trim().length);
-  if (!ok) (T.rejects = T.rejects || []).push([c.id, en]);
+  if (!ok) (T.rejects = T.rejects || []).push([c.id, en, Date.now()]);
   return ok;
 }
-function noteQuick(ms) { if (ms > 0 && ms < 60000) { qlags.push(ms); if (qlags.length > 9) qlags.shift(); } }
+function noteQuick(ms) { if (ms > 0 && ms < 60000) { logEv("qlag", Math.round(ms)); qlags.push(ms); if (qlags.length > 9) qlags.shift(); } }
 async function runRewrite(all) {
   if (inFlight || !summaryOn()) return;
   // Oldest first, 30 at a time, so a fast stretch of short lines can't leave some lines never rewritten or tagged.
@@ -1363,9 +1404,11 @@ function renderRecap(msg) {
     ${r.dialect?.length ? `<h3>Dialect you heard</h3><ul>${r.dialect.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${msg ? `<div class="spin">${esc(msg)}</div>` : ""}`;
 }
+let recapBusy = false;
 async function makeRecap() {
   const cards = T.cards.filter(c => !c.prov && c.ja.trim());
-  if (!cards.length) return;
+  if (!cards.length || recapBusy) return;
+  recapBusy = true;
   T.recap = null; renderRecap("Writing the recap…"); $("recapagain").disabled = true;
   try {
     T.recap = await askClaude(
@@ -1380,16 +1423,16 @@ async function makeRecap() {
       RECAP_SCHEMA, 4000);
     persist(); renderRecap();
   } catch (e) { renderRecap(`Could not write the recap: ${errText(e)}`); }
-  finally { $("recapagain").disabled = false; }
+  finally { recapBusy = false; $("recapagain").disabled = false; }
 }
 // Timeline of the evening from the summary strip's history: each subject with when it was talked about. Free: no Claude call.
-function timeline() {
+function timeline(d = T) {
   const by = new Map();
-  for (const [t, now] of T.nowLog || []) for (const n of now) {
+  for (const [t, now] of d.nowLog || []) for (const n of now) {
     const k = n.topic || n.gist; if (!k) continue;
     const e = by.get(k) || { first: t, last: t, gist: n.gist }; e.last = t; e.gist = n.gist || e.gist; by.set(k, e);
   }
-  for (const c of T.cards) if (c.chefGist) by.set("chef:" + c.id, { first: c.t0 || c.ts, last: c.oEnd || c.ts, gist: "Chef: " + c.chefGist });
+  for (const c of d.cards) if (c.chefGist) by.set("chef:" + c.id, { first: c.t0 || c.ts, last: c.oEnd || c.ts, gist: "Chef: " + c.chefGist });
   return [...by.values()].sort((a, b) => a.first - b.first);
 }
 const hm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -1398,8 +1441,8 @@ function renderTimeline() {
   const tl = timeline();
   $("timeline").innerHTML = tl.length ? `<h3>Timeline</h3><ul class="tl">${tl.map(e => `<li><span class="sub">${esc(span(e))}</span> ${esc(e.gist)}</li>`).join("")}</ul>` : "";
 }
-function claudeExport() {
-  const cards = T.cards.filter(c => !c.prov && c.ja.trim());
+function claudeExport(D = T) {
+  const cards = D.cards.filter(c => !c.prov && c.ja.trim());
   const d0 = new Date(cards[0]?.t0 || cards[0]?.ts || Date.now()), d = dialectName();
   const out = [
     `Here is the transcript of a dinner I was just at, recorded on my phone. It's a casual conversation in Japanese${d ? ` (${d} and standard Japanese)` : ""} with some English. I'm an English speaker learning Japanese.`,
@@ -1413,9 +1456,9 @@ ${S.names.trim()}`,
 3. Learning notes: 8 to 12 useful phrases exactly as said, with readings, meanings and a note on use, plus the dialect features that came up.`,
     `\n# Dinner, ${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}`,
   ].filter(Boolean).join("\n\n").split("\n");
-  const tl = timeline();
+  const tl = timeline(D);
   if (tl.length) out.push("", "## Timeline from the live summaries", ...tl.map(e => `- ${span(e)}: ${e.gist}`));
-  if (T.summary) out.push("", "## Running summary at the end", T.summary);
+  if (D.summary) out.push("", "## Running summary at the end", D.summary);
   out.push("", "## Transcript (time, Japanese, English)");
   for (const c of cards) {
     const en = (c.rw && S.better !== false ? c.rw.en : c.en).trim();
@@ -1423,11 +1466,13 @@ ${S.names.trim()}`,
   }
   return out.join("\n");
 }
-$("saveclaude").onclick = () => $("toclaude").onclick($("savemsg"));
-$("toclaude").onclick = (msgEl) => {
-  const d = new Date(), name = `dinner-for-claude-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.md`;
-  shareFile(claudeExport(), name, "text/markdown", msgEl instanceof HTMLElement ? msgEl : $("claudemsg"), "In the share sheet, pick the Claude app, then send.");
-};
+function shareClaude(msgEl, D = T) {
+  const c0 = D.cards.find(c => !c.prov && c.ja.trim()), d = new Date(c0?.t0 || c0?.ts || Date.now());
+  const name = `dinner-for-claude-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.md`;
+  return shareFile(claudeExport(D), name, "text/markdown", msgEl, "In the share sheet, pick the Claude app, then send.");
+}
+$("saveclaude").onclick = () => shareClaude($("savemsg"), saveSrc || T);
+$("toclaude").onclick = () => shareClaude($("claudemsg"));
 $("copyclaude").onclick = async () => {
   try { await navigator.clipboard.writeText(claudeExport()); $("claudemsg").textContent = "Copied. Paste it into the new chat and send."; }
   catch { $("claudemsg").textContent = "Couldn't copy here. Use Share to Claude instead."; return; }
@@ -1436,6 +1481,7 @@ $("copyclaude").onclick = async () => {
 function openRecap(auto) {
   if (!$("recapdlg").open) $("recapdlg").showModal();
   renderTimeline(); $("claudemsg").textContent = "";
+  if (recapBusy) return;
   if (T.recap && !auto) { renderRecap(); return; }
   if (!S.ak) { renderRecap("Add your Anthropic key in Settings for a recap here, or send the whole dinner to your Claude app below."); return; }
   makeRecap();
@@ -1461,21 +1507,21 @@ async function shareFile(text, name, type, msgEl, okNote) {
   msgEl.textContent = `Downloaded ${name}. ${okNote || ""}`;
   return true;
 }
-function exportText(kind) {
-  const cards = T.cards.filter(c => !c.prov && c.ja.trim());
+function exportText(kind, D = T) {
+  const cards = D.cards.filter(c => !c.prov && c.ja.trim());
   const d0 = new Date(cards[0]?.t0 || cards[0]?.ts || Date.now());
   const tm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const title = { full: "Dinner table transcript", ja: "食卓の会話", en: "Dinner table transcript (English)" }[kind];
   const out = [`# ${title}`, `${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}, ${tm(d0)}`, ""];
-  const r = T.recap;
+  const r = D.recap;
   if (kind === "full" && r) {
     out.push(`## ${r.title || "Recap"}`, "", r.overview, "");
     if (r.topics?.length) out.push("Topics:", ...r.topics.map(t => `- ${t}`), "");
     if (r.moments?.length) out.push("Moments:", ...r.moments.map(t => `- ${t}`), "");
     if (r.phrases?.length) out.push("Phrases to learn:", ...r.phrases.map(p => `- ${p.ja} (${p.reading}): ${p.en}${p.note ? `. ${p.note}` : ""}`), "");
     if (r.dialect?.length) out.push("Dialect:", ...r.dialect.map(t => `- ${t}`), "");
-  } else if (kind === "en" && (r?.overview || T.summary)) out.push("Summary: " + (r?.overview || T.summary), "");
-  else if (kind === "full" && T.summary) out.push("Summary: " + T.summary, "");
+  } else if (kind === "en" && (r?.overview || D.summary)) out.push("Summary: " + (r?.overview || D.summary), "");
+  else if (kind === "full" && D.summary) out.push("Summary: " + D.summary, "");
   out.push("---", "");
   for (const c of cards) {
     const who = "·", en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
@@ -1490,14 +1536,20 @@ function exportText(kind) {
   const stamp = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}-${String(d0.getDate()).padStart(2, "0")}-${String(d0.getHours()).padStart(2, "0")}${String(d0.getMinutes()).padStart(2, "0")}`;
   return { text: out.join("\n"), name: `dinner-${stamp}-${kind}.md` };
 }
-$("savebtn").onclick = () => { $("savemsg").textContent = ""; $("savedlg").showModal(); };
+// The Save sheet exports the dinner on screen, or a past dinner when opened from Past dinners (saveSrc).
+let saveSrc = null;
+function openSave(src, title) {
+  saveSrc = src || null; $("savetitle").textContent = title ? `Export: ${title}` : "Save transcript";
+  $("savemsg").textContent = ""; $("savedlg").showModal();
+}
+$("savebtn").onclick = () => openSave();
 $("savedlg").querySelectorAll("[data-kind]").forEach(b => b.onclick = async () => {
-  const { text, name } = exportText(b.dataset.kind);
-  if (await shareFile(text, name, "text/markdown", $("savemsg"))) {
+  const { text, name } = exportText(b.dataset.kind, saveSrc || T);
+  if (await shareFile(text, name, "text/markdown", $("savemsg")) && !saveSrc) {
     T.savedSig = sig(); persist();
     if (!running) {
       const nb = document.createElement("button"); nb.type = "button"; nb.className = "btn"; nb.style.marginTop = "10px";
-      nb.textContent = "Clear for a new dinner"; nb.onclick = () => { $("savedlg").close(); askNewDinner(); };
+      nb.textContent = "End this dinner"; nb.onclick = () => { $("savedlg").close(); askNewDinner(); };
       $("savemsg").append(document.createElement("br"), nb);
     }
   }
@@ -1525,16 +1577,29 @@ function openSettings() {
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
+const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact"];
+function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; return o; }
+function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
+  const before = setSnap();
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme();
+  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme(); logSettings(before);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
 });
 $("gear").onclick = openSettings;
-$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, better: S.better, notes: S.notes, summary: S.summary, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.chefBy ? (c.chefGist || "chef") : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
-$("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); queueQuick(); };
+// log: lag [t, ms], qlag [t, ms] (sentence end to better English), calls [t, kind, model, ms, in, out, cacheRead, cacheWrite, $, result],
+// set [t, key, value] ("*" = all at start), audio [t, event, detail]; gap = seconds with no speech results while listening.
+function debugJSON() {
+  return JSON.stringify({ version: VERSION, at: Date.now(), app: matchMedia("(display-mode: standalone)").matches ? "home screen" : "browser", ua: navigator.userAgent.slice(0, 160),
+    settings: setSnap(), spend: T.spend, tokens: DBG,
+    lines: realCards().map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.chefBy ? (c.chefGist || "chef") : "", c.t0 || 0, c.oEnd || 0]),
+    now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [], log: T.log || {} });
+}
+const saveDebug = msgEl => shareFile(debugJSON(), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", msgEl, "Send it in the project chat.");
+$("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
+$("furi").onclick = () => { S.furi = !S.furi; logEv("set", "furi", S.furi); save("dtt.settings", S); render(); queueQuick(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
   document.documentElement.style.setProperty("--fs", S.fs);
@@ -1544,8 +1609,8 @@ function renderSizes() {
   $("sizes").innerHTML = SIZES.map(f => `<button type="button" data-fs="${f}" class="${f === S.fs ? "on" : ""}" style="font-size:${Math.round(18 * f)}px" aria-label="Text size ${Math.round(f * 100)}%">あA</button>`).join("");
 }
 $("sizebtn").onclick = () => { renderSizes(); $("compact").checked = !!S.compact; $("sizedlg").showModal(); };
-$("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; S.fs = Number(b.dataset.fs); save("dtt.settings", S); applyView(); renderSizes(); });
-$("compact").addEventListener("change", () => { S.compact = $("compact").checked; save("dtt.settings", S); applyView(); });
+$("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; S.fs = Number(b.dataset.fs); logEv("set", "fs", S.fs); save("dtt.settings", S); applyView(); renderSizes(); });
+$("compact").addEventListener("change", () => { S.compact = $("compact").checked; logEv("set", "compact", S.compact); save("dtt.settings", S); applyView(); });
 let touching = false;
 $("main").addEventListener("touchstart", () => { touching = true; }, { passive: true });
 $("main").addEventListener("scroll", e => { if (Math.abs(e.target.scrollTop - ownScroll) < 2) { ownScroll = -1; return; } lastScroll = Date.now(); }, { passive: true });
@@ -1565,21 +1630,76 @@ function dinnerTitle(d) {
   const first = d.cards[0]; const t = new Date(first?.t0 || first?.ts || d.at);
   return `${d.recap?.title ? d.recap.title + ", " : ""}${t.toLocaleDateString([], { month: "short", day: "numeric" })} ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
 }
-function snapshot() { return JSON.parse(JSON.stringify({ ...T, cards: realCards().map(c => ({ ...c, jaP: "", enP: "" })) })); }
+function snapshot() { return JSON.parse(JSON.stringify({ ...T, state: "", cards: realCards().map(c => ({ ...c, jaP: "", enP: "" })) })); }
 function loadDinner(d) {
   for (const k of Object.keys(T)) delete T[k];
   Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
   st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
   nodes.forEach(n => n.remove()); nodes.clear(); gnodes.forEach(n => n.remove()); gnodes.clear();
-  render();
+  render(); saveNow();
 }
-function saveArchive() {
-  while (A.length > 3) A.pop();
-  for (;;) { try { localStorage.setItem("dtt.archive", JSON.stringify(A)); return; } catch { if (!A.length) return; A.pop(); } }
+// ---------- past dinners ----------
+// One night can be over half a megabyte and a web page gets about 5 MB of localStorage, so ended dinners go to
+// IndexedDB: a small "meta" record each (for the list) and the dinner itself under the same id in "data".
+// If IndexedDB can't open, they fall back to localStorage, which only has room for a few.
+const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const txDone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error || new Error("storage failed")); });
+let pastDB = null, PL = [];
+function openPastDB() {
+  return pastDB || (pastDB = new Promise((res, rej) => {
+    if (!window.indexedDB) return rej(new Error("no IndexedDB"));
+    const r = indexedDB.open("dtt", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("meta", { keyPath: "id" }); r.result.createObjectStore("data"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("storage blocked"));
+  }).catch(e => { console.warn("IndexedDB unavailable, using localStorage", e); return null; }));
 }
-function archiveCurrent() {
-  if (!realCards().length) return false;
-  A.unshift({ at: Date.now(), data: snapshot() }); saveArchive(); return true;
+const lsPast = () => load("dtt.past", []);
+const pastMeta = (id, d) => {
+  const cs = d.cards, t0 = cs[0]?.t0 || cs[0]?.ts || id, t1 = cs.at(-1)?.ts || t0;
+  return { id, at: Date.now(), title: dinnerTitle(d), n: cs.length, mins: Math.round((t1 - t0) / 60000), cost: (d.spend?.soniox || 0) + (d.spend?.claude || 0) };
+};
+async function pastAdd(d) {
+  let id = Date.now(); while (PL.some(m => m.id === id)) id++;
+  const meta = pastMeta(id, d), db = await openPastDB();
+  if (db) {
+    const t = db.transaction(["meta", "data"], "readwrite");
+    t.objectStore("meta").put(meta); t.objectStore("data").put(d, id);
+    await txDone(t);
+  } else {
+    const a = lsPast(); a.unshift({ ...meta, data: d });
+    if (!save("dtt.past", a)) throw new Error("This phone's storage for the page is full. Delete a past dinner first.");
+  }
+  PL.unshift(meta); renderPast();
+  navigator.storage?.persist?.().catch(() => {});
+  return id;
+}
+async function pastGet(id) {
+  const db = await openPastDB();
+  if (db) return reqP(db.transaction("data").objectStore("data").get(id));
+  return lsPast().find(m => m.id === id)?.data;
+}
+async function pastDel(id) {
+  const db = await openPastDB();
+  if (db) { const t = db.transaction(["meta", "data"], "readwrite"); t.objectStore("meta").delete(id); t.objectStore("data").delete(id); await txDone(t); }
+  else save("dtt.past", lsPast().filter(m => m.id !== id));
+  PL = PL.filter(m => m.id !== id); renderPast();
+}
+async function pastInit() {
+  const db = await openPastDB();
+  PL = db ? await reqP(db.transaction("meta").objectStore("meta").getAll()) : lsPast().map(({ data, ...m }) => m);
+  // Before v1.35, cleared dinners were kept in localStorage (last 3). Move them over once IndexedDB has them.
+  const old = load("dtt.archive", []);
+  if (db && old.length) {
+    try { for (const o of old.slice().reverse()) if (o?.data?.cards?.length) await pastAdd({ ...o.data, state: "" }); localStorage.removeItem("dtt.archive"); }
+    catch (e) { console.warn("past dinner move failed", e); }
+  }
+  PL.sort((a, b) => b.id - a.id); renderPast();
+}
+// Ending a dinner: save it to Past dinners first, and only clear the screen once that worked.
+async function archiveCurrent() {
+  if (!realCards().length) return null;
+  try { return await pastAdd(snapshot()); }
+  catch (e) { status(`Couldn't move this dinner to Past dinners (${e?.message || e}). It's still on screen; save it before ending.`, "err"); throw e; }
 }
 let toastTimer = null;
 function toast(msg, btn, fn) {
@@ -1588,58 +1708,99 @@ function toast(msg, btn, fn) {
   $("toast").classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(hideToast, 10000);
 }
 function hideToast() { $("toast").classList.remove("show"); }
-function newDinner(quiet) {
-  if (running) return;
+async function newDinner(quiet) {
+  if (running) return false;
   const n = realCards().length;
-  const had = archiveCurrent();
+  let id;
+  try { id = await archiveCurrent(); } catch { return false; }
   loadDinner(null); status("");
-  if (had && !quiet) toast(`Cleared ${n} line${n === 1 ? "" : "s"}.`, "Undo", () => { const d = A.shift(); saveArchive(); if (d) loadDinner(d.data); status("Restored."); });
+  if (id && !quiet) toast(`Dinner ended. ${n} line${n === 1 ? "" : "s"} moved to Past dinners in Settings.`, "Undo", async () => {
+    if (running || realCards().length) return;
+    const d = await pastGet(id); if (!d) return;
+    await pastDel(id); loadDinner(d); status("Brought it back.");
+  });
+  return true;
 }
 function askNewDinner() {
-  if (running) { status("Stop listening before starting a new dinner.", "err"); return; }
+  if (running) { status("Stop listening before ending the dinner.", "err"); return; }
   const n = realCards().length;
   if (!n) { newDinner(true); return; }
   const saved = T.savedSig && T.savedSig === sig();
-  $("newinfo").textContent = `This clears ${n} line${n === 1 ? "" : "s"}${T.recap ? " and the recap" : ""} from the screen. ` +
-    (saved ? "You already saved this one." : "You haven't saved this one yet.");
+  $("newinfo").textContent = `${n} line${n === 1 ? "" : "s"}${T.recap ? " and the recap" : ""} on screen. ` +
+    (saved ? "You already saved this one." : "You haven't saved a copy yet, but it stays in Past dinners either way.");
   $("newsave").style.display = saved ? "none" : "";
   $("newdlg").showModal();
 }
 $("newok").onclick = () => { $("newdlg").close(); newDinner(false); };
-$("newsave").onclick = () => { $("newdlg").close(); $("savemsg").textContent = ""; $("savedlg").showModal(); };
+$("newsave").onclick = () => { $("newdlg").close(); openSave(); };
 $("clear").onclick = () => { $("dlg").close(); askNewDinner(); };
 $("newtop").onclick = askNewDinner;
 function renderPast() {
-  $("pastlist").innerHTML = A.length ? A.map((d, i) => `<div class="word"><div class="w">${esc(dinnerTitle(d.data))}<div class="sub">${d.data.cards.length} lines</div></div><button type="button" style="width:auto;padding:0 12px" data-restore="${i}">Restore</button></div>`).join("")
-    : '<p class="sub">None yet.</p>';
+  const fmtMins = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  $("pastlist").innerHTML = PL.length ? PL.map(m => `<div class="word" data-id="${m.id}"><div class="w">${esc(m.title)}<div class="sub">${m.n} lines${m.mins ? `, ${fmtMins(m.mins)}` : ""}${m.cost ? `, $${m.cost.toFixed(2)}` : ""}</div></div>
+    <div class="acts2"><button type="button" data-act="open">Open</button><button type="button" data-act="export">Export</button><button type="button" data-act="del" class="del">Delete</button></div></div>`).join("")
+    : '<p class="sub">None yet. When you end a dinner, it shows up here.</p>';
+  navigator.storage?.estimate?.().then(e => { if (e?.usage) $("pastuse").textContent = `Using ${(e.usage / 1e6).toFixed(1)} MB on this phone. Export anything you want to keep for good: Safari can clear a site's data if it isn't opened for a few weeks.`; }).catch(() => {});
 }
-$("pastlist").addEventListener("click", e => {
-  const b = e.target.closest("[data-restore]"); if (!b) return;
-  if (running) { status("Stop listening before restoring.", "err"); return; }
-  const [d] = A.splice(Number(b.dataset.restore), 1);
-  archiveCurrent(); saveArchive();
-  loadDinner(d.data); $("dlg").close(); status("Restored a past dinner. The one that was on screen is now in Past dinners.");
+$("pastlist").addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const id = Number(b.closest("[data-id]").dataset.id), m = PL.find(x => x.id === id); if (!m) return;
+  if (b.dataset.act === "del") {
+    if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Tap again to delete"; setTimeout(() => { b.classList.remove("sure"); b.textContent = "Delete"; }, 4000); return; }
+    await pastDel(id); return;
+  }
+  const d = await pastGet(id);
+  if (!d) { status("Couldn't read that dinner from this phone's storage.", "err"); return; }
+  if (b.dataset.act === "export") { openSave(d, m.title); return; }
+  if (running) { status("Stop listening before opening a past dinner.", "err"); return; }
+  try { await archiveCurrent(); } catch { return; }
+  await pastDel(id);
+  loadDinner({ ...d, state: "" }); $("dlg").close();
+  status("Opened a past dinner. Whatever was on screen before is now in Past dinners.");
 });
+// After Stop: the end-of-dinner jobs in one sheet. Each share needs its own tap on iPhone.
+function openWrap() {
+  const cs = realCards(), m = Math.round(((cs.at(-1)?.ts || 0) - (cs[0]?.t0 || cs[0]?.ts || 0)) / 60000);
+  $("wrapinfo").textContent = `${cs.length} lines${m > 0 ? ` over ${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}` : ""}, about $${(T.spend.soniox + T.spend.claude).toFixed(2)}. It all stays on screen until you end the dinner.`;
+  $("wrapmsg").textContent = "";
+  for (const id of ["wrapclaude", "wraprecap", "wrapdbg"]) $(id).classList.remove("done");
+  $("wraprecap").style.display = S.ak ? "" : "none";
+  $("wraprecapsub").textContent = "A short recap on this phone, about a cent.";
+  if (!$("wrapdlg").open) $("wrapdlg").showModal();
+  if (S.autorecap && S.ak && !T.recap) {
+    $("wraprecapsub").textContent = "Writing it now…";
+    makeRecap().then(() => { $("wraprecapsub").textContent = T.recap ? "Ready. Tap to read it." : "Couldn't write it. Tap to try again."; });
+  }
+}
+$("wrapclaude").onclick = async () => { if (await shareClaude($("wrapmsg"))) $("wrapclaude").classList.add("done"); };
+$("wrapdbg").onclick = async () => { if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
+$("wraprecap").onclick = () => { $("wraprecap").classList.add("done"); openRecap(false); };
+$("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false); };
 // On Start, if the transcript on screen is from a while ago, ask whether this is the same dinner.
 function startPressed() {
   const n = realCards().length;
   if (T.state === "paused" && Date.now() - lastActivity() < 6 * 3600e3) { startLive(); return; }
   if (n && Date.now() - lastActivity() > 30 * 60e3) {
     const t = new Date(lastActivity());
-    $("startinfo").textContent = `There are ${n} lines on screen from ${t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Continue that conversation, or clear the screen for a new dinner? A new dinner moves the old one to Past dinners.`;
+    $("startinfo").textContent = `There are ${n} lines on screen from ${t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Continue that conversation, or end it and start a new dinner? Ending moves it to Past dinners in Settings.`;
     $("startdlg").showModal(); return;
   }
   startLive();
 }
 $("startcont").onclick = () => { $("startdlg").close(); startLive(); };
-$("startnew").onclick = () => { $("startdlg").close(); newDinner(false); startLive(); };
+$("startnew").onclick = async () => { $("startdlg").close(); if (await newDinner(false)) startLive(); };
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(exportText("full").text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
 };
 $("go").onclick = () => { dropTries = 0; running ? stopAll() : startPressed(); };
 $("pausebtn").onclick = pauseAll;
-$("demo").onclick = () => { if (!running) startDemo(); };
+$("demo").onclick = async () => {
+  if (running) return;
+  if (realCards().length) { try { await archiveCurrent(); } catch { return; } toast("Your dinner moved to Past dinners in Settings.", "", null); }
+  loadDinner(null); startDemo();
+};
+pastInit();
 
 // Strip under the header: Claude's one-line gists of each conversation going on right now (hidden once 3 minutes old).
 function renderNow() {
@@ -1688,7 +1849,7 @@ if (T.state === "live") T.state = "paused";
 render();
 if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
 if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
-window.__dtt = { T, A: () => A, onTokens, runRewrite, exportText, st: () => st };
+window.__dtt = { T, PL: () => PL, debugJSON, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
 </body>
