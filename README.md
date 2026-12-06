@@ -54,6 +54,7 @@ The version shows next to the title. It goes up with every push.
 - 1.22: running one-line summaries of each live conversation at the top, topics named by real subject, no lines left without a rewrite after fast stretches, tap-to-filter removed for now
 - 1.23: broken build (script error), replaced by 1.24
 - 1.24: faded topic guesses removed (wrong 2 times in 3 in a real log); tags appear once Claude names them
+- 1.25: quick better English per line (Haiku, ~2-3 s), chime-in card, dense layout (short lines flow into one box, English speech shown once), chef/server announcements get their own card, cost counter bills Soniox as it goes (survives reloads) and counts its text output
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
