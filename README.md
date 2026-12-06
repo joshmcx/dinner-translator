@@ -9,10 +9,14 @@ A phone web page that listens to a family conversation in Japanese (casual, Hiro
 It also has:
 
 - **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
-- **Furigana**: the あ button in the top bar.
-- **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
+- **Furigana** and **text size**: in Settings (the gear), under Reading. They change right away.
+- **Tonight's table**: starting a new dinner asks how many people are there and whether it is at home or a restaurant, and sets speaker colors (with name labels at a table of 2 to 4), small replies, the summary timing and chef cards to fit. It shows what it sets, and can be skipped or switched off.
+- **Voice names you set** (Settings, Speakers, "Colors and names you set"): for 2 to 4 people. Each box shows "Voice 1", "Voice 2" in its color; tap the label and type who it is, or pick a name you used before. The app never guesses a name and makes no Claude call for this. Names show on the screen only: they are not in any Claude request, the summary, the recap, the saved files or the debug log. Soniox gives the voices new numbers after every pause, resume or reconnect, so a name lasts until the next pause and then has to be picked again (two taps).
+- **Small replies** that are only filler (うん, はい, そうそう, yeah) can be hidden in Settings. They stay in the saved transcript, and the export for the Claude app folds each run into one line that still lists them, like `(small replies: うん ×3, はい)`. A short reply that says something (ううん for no, いいね, すごい, no, sure) is never hidden or folded.
+- **Tap a word** in any line: its dictionary meaning right away, free, with no Claude call and no Anthropic key. It shows the word as said, the dictionary form (食べなかった comes from 食べる), the reading, the kind of word and up to three meanings. The dictionary (2.2 MB) downloads the first time you tap a line and stays on the phone, so it works without a connection after that. Dialect forms it does not know show "Not in the dictionary" with an **Ask Claude about this line** button, which gives the dialect-aware split in context as before. Then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap (Claude).
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
+- **Study cards** (More, and the sheet after Stop): a small deck of flash cards from the dinner on screen, made on the phone with no Claude call. It uses the recap's phrases first, then the lines that got a learning note, one card per word, the most repeated first, 20 at most. Tap a card to flip it, then **Got it** or **Again**; Again cards come back until they are done. Nothing is scheduled or kept for later. **Save cards** exports a tab-separated text file that Anki can import. It also works for a dinner opened from Past dinners.
 - **Save**: the transcript as Markdown (everything, Japanese only, or English only) through the phone's share sheet.
 
 There is no server. The page talks straight to Soniox and the Claude API from the browser.
@@ -31,6 +35,8 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 - Soniox `stt-rt-v6` with speaker diarization, language ID, endpoint detection ("Faster English") and one-way JA→EN translation, via `@soniox/client@2.6.0`. Billed at $2 per million audio tokens plus $4 per million text tokens, which comes to about $0.14 to $0.17 an hour at a busy table.
 - Claude Haiku 5.5 (`claude-haiku-5-5`, $0.10 / $0.50 per million tokens) via `@anthropic-ai/sdk@1.17.0` (`dangerouslyAllowBrowser`): a quick better-English pass per sentence, and a summary pass every 20 s. Sonnet 5.5 and Opus 5.5 can be picked in Settings for the summary pass, Explain, Ask and Recap.
 - Total is roughly $0.50 an hour of talking at the defaults. A running total shows in the top bar.
+- Word lookups run in the browser (`dict.js`), with no tokenizer: the line is cut into the fewest, most everyday dictionary words, and verb and adjective endings are undone by rule, the way Yomitan and 10ten do it. Checked Dec 2026: kuromoji forks need a 17 to 18 MB dictionary, lindera-wasm with IPADIC 13 to 18 MB, Sudachi wasm over 100 MB, and each still needs JMdict on top for English. This way needs 2.2 MB.
+- Word data: JMdict, from the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). The files in `dict/` are made from it by `tools/build-dict.mjs` and are under the same licence. `dict/core.gz` (2.2 MB, about 39,000 entries) has every word with a JMdict priority tag, the grammar words, and casual, dialect and food words. `dict/more.gz` (5.1 MB, about 123,000 entries) has the rest, less old-text words, technical jargon, species names and very long compounds; it is fetched in the background when the page is not listening, or from a button on a missed word.
 
 ## Versions
 
@@ -65,6 +71,7 @@ The version shows next to the title. It goes up with every push.
 - 1.34: whole-dinner summary: the Recap sheet shows a free timeline of the evening from the summary strip history (now kept all night), and "Share to Claude" / "Copy and open claude.ai" (also in Save as "For your Claude app") send the full transcript, timeline and a ready-made recap request to the Claude app, on the Claude plan instead of the API
 - 1.35: "End dinner" moves the dinner to Past dinners (now in IndexedDB, no 3-dinner limit; old ones moved over), each with Open, Export and Delete; a wrap-up sheet after Stop (send to Claude app, quick recap, debug log, end dinner); the debug log adds English lag over time, every Claude call (time, tokens, cost, failures), settings changes, and connection events, screen lock and gaps with no speech
 - 1.36: the dinner on screen is saved in IndexedDB (much more room; a 4-hour, 10,600-line dinner had nearly filled localStorage), with a quick localStorage copy while it is small; update waits for the save; the debug log records storage estimates, a full quick copy, and any failed save
+- 1.37: built for smaller tables. Starting a new dinner asks how many people and whether it is at home or a restaurant, then sets speakers, small replies, summary timing and chef cards to fit (it shows what it sets and never undoes hand changes quietly); Settings in sections with a plain explanation under every setting, furigana and text size moved in; bottom bar is More + Pause + Start/Stop and can be hidden while listening; small replies (うん, はい, yeah) can be hidden and are folded in the Claude app export; tapping a word gives a free dictionary meaning on the phone (JMdict, 2.2 MB once), Claude only when asked; voices can be given names by hand; study cards after dinner from the notes and recap, with a file for Anki; a chef cards switch
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
@@ -73,7 +80,17 @@ The version shows next to the title. It goes up with every push.
 - 1.2: dialect setting, furigana, explanations, vocab and Anki, Ask, recap, transcript save
 - 1.1: first live version
 
+## Rebuilding the dictionary
+
+`node tools/build-dict.mjs` downloads the JMdict snapshot and writes `dict/core.gz` and `dict/more.gz`. Commit them, and bump `VER` at the top of `dict.js` so phones fetch the new files. Nothing is built on the server.
+
+The snapshot is pinned, so a rebuild gives the same words on any day. The files in `dict/` were built on Dec 6 2026 from `data/words.ljson` in the 10ten Japanese Reader repository (github.com/birchill/10ten-ja-reader) at commit `42e04e430c8d57d84368122d16f3834d61c66f69`, SHA-256 `81f42383373ac2d46687b2882a412504c33216d1fcdb390946f493d1c280858a`. The script stops with a clear message if the file it gets is a different one. EDRDG's licence asks that the data is kept up to date, so now and then: put a newer commit and its hash at the top of the script (run once with `--any` to see the hash), rebuild, commit, bump `VER`.
+
+Credit: the app names JMdict, KANJIDIC, EDRDG and the licence under every word and kanji panel, and in Settings under Credits (at the bottom), with links to the EDRDG project pages and licence. EDRDG's licence asks for that on a screen reached from the app's menu.
+
 ## Notes
 
 - The page first tries to mint a short-lived Soniox key. If the browser isn't allowed to (CORS), it falls back to the main key, which stays on the phone.
 - Endpoint detection is on by default (Faster English). Soniox says it lowers speaker separation accuracy, which matters little now that lines are unnamed.
+- Word lookups pick the most likely dictionary word without knowing the sentence, so a word with several readings or meanings can come up wrong ("Could also be" lists the others). Kana that could be more than one everyday word (はし: bridge, chopsticks) says "Matched by sound. It may be a different word." Among words that sound alike the beginner's word wins (きのう is 昨日, not 機能). A scrap of one or two kana next to a stretch the dictionary does not know is shown as part of that stretch, not as whatever rare word it spells. The notes on ん and の after a verb ("explaining or asking tone") and on なん after そう or a な-adjective are the app's own, since JMdict lists other meanings first. Furigana still comes only from Claude for the same reason: a wrong reading is worse than none.
+- The dictionary sits in the browser's cache storage. Safari can clear that for a site that has not been opened for a few weeks, unless the page is on the home screen. It downloads again on the next tap.
