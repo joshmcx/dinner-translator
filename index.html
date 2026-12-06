@@ -158,6 +158,8 @@ textarea{min-height:70px;resize:vertical}
   <form method="dialog" id="form">
   <div class="sheet">
     <h2>Settings</h2>
+    <label class="chk" style="margin-top:0;font-weight:600"><input type="checkbox" id="rwon"> Claude rewrites</label>
+    <div class="hint" id="rwhint"></div>
     <label for="sx">Soniox API key</label>
     <input type="password" id="sx" autocomplete="off" spellcheck="false">
     <div class="hint">From console.soniox.com. Stays on this phone only.</div>
@@ -278,7 +280,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.6"; // bump on every push
+const VERSION = "1.7"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -294,7 +296,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low", every:"60", region:"", names:"", bg:"",
-  notes:true, furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, rewrites:true, furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
@@ -402,7 +404,7 @@ function render() {
       en.textContent = c.rw.en;
     } else {
       en.className = "en rough";
-      en.innerHTML = rough ? esc(rough) + '<span class="tag">rough</span>' : "";
+      en.innerHTML = rough ? esc(rough) + (S.rewrites ? '<span class="tag">rough</span>' : "") : "";
     }
     const note = el.querySelector(".note");
     const n = S.notes && c.rw && c.rw.note ? c.rw.note : "";
@@ -480,10 +482,10 @@ async function startLive() {
     context: sonioxContext(),
     auto_reconnect: true,
   });
-  rec.on("connected", () => { status("Listening."); dot("on"); });
+  rec.on("connected", () => { status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
   rec.on("result", r => onTokens(r.tokens || []));
   rec.on("reconnecting", e => { status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
-  rec.on("reconnected", () => { status("Listening."); dot("on"); });
+  rec.on("reconnected", () => { status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
   rec.on("error", e => { status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
   rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running) stopAll(); } });
   begin();
@@ -652,6 +654,7 @@ const REWRITE_SCHEMA = obj({
 function scheduleRewrite() {
   clearTimeout(rewriteTimer);
   if (!running) return;
+  if (!S.rewrites) return;
   rewriteTimer = setTimeout(async () => { await runRewrite(false); scheduleRewrite(); }, Number(S.every) * 1000);
 }
 function needsRewrite(c, i, all) {
@@ -660,7 +663,7 @@ function needsRewrite(c, i, all) {
   return all || i < st.cur || Date.now() - c.ts > 4000;
 }
 async function runRewrite(all) {
-  if (inFlight) return;
+  if (inFlight || !S.rewrites) return;
   const todo = T.cards.filter((c, i) => needsRewrite(c, i, all)).slice(-25);
   if (!todo.length) return;
   if (!S.ak || (demoMode && !S.ak)) { if (!rec) fakeRewrite(todo); return; }
@@ -1071,6 +1074,12 @@ $("savedlg").querySelectorAll("[data-kind]").forEach(b => b.onclick = async () =
 // ---------- settings ----------
 const FIELDS = ["sx","ak","model","effort","every","region","names","bg","dialect","dialectOther"];
 function estimate() {
+  const on = $("rwon").checked;
+  $("every").disabled = !on;
+  $("rwhint").textContent = on
+    ? "Every so often Claude rewrites the rough lines using the whole conversation, adds dialect notes, furigana and speaker guesses."
+    : "Off: Soniox only. You get the Japanese and Soniox's rough English, with no notes, furigana or speaker guesses. Tapping words, Explain, Ask and Recap still work and cost about a cent each when you use them.";
+  if (!on) { $("est").textContent = `Rough cost: about $${SONIOX_PER_HOUR.toFixed(2)} per hour of talking (Soniox only), plus any taps. The real running total shows at the top.`; return; }
   const [pi, po] = PRICES[$("model").value];
   const calls = 3600 / Number($("every").value);
   const claude = calls * (2500 * pi + 900 * po) / 1e6;
@@ -1080,14 +1089,14 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; estimate(); syncOther(); renderPast();
+  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; estimate(); syncOther(); renderPast();
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
-$("model").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
+$("model").addEventListener("change", estimate); $("rwon").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
 $("form").addEventListener("submit", () => {
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; save("dtt.settings", S);
+  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; save("dtt.settings", S);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
