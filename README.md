@@ -49,6 +49,7 @@ The version shows next to the title. It goes up with every push.
 - 1.17: compact bottom bar with no empty gap, only pure back-channels (うん, はい, yeah) merge, real sentences get their own slip
 - 1.18: faded topic guess on new lines until Claude tags them, 'Now:' strip of active conversations (tap to filter), distinct topic colors
 - 1.19: a real sentence never gets stuck onto a back-channel slip (same or other voice)
+- 1.20: debug log also includes Claude's rewrites and topic tags for recent lines
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
