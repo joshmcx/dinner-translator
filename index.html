@@ -354,7 +354,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.35"; // bump on every push
+const VERSION = "1.36"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -523,12 +523,12 @@ function logEv(kind, ...v) {
 let lastTokAt = 0;
 // Last few thousand final tokens, kept so a real dinner's stream can be sent back for tuning (Settings, Send debug log).
 const DBG = load("dtt.debug", []);
-let dbgSoon = null;
+let dbgSoon = null, dbgWarned = false;
 function logTokens(tokens) {
   const t = Date.now();
   for (const k of tokens) if (k.is_final) DBG.push([t, k.translation_status || "", k.speaker || "", k.language || k.source_language || "", k.text]);
   if (DBG.length > 4000) DBG.splice(0, DBG.length - 4000);
-  if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; save("dtt.debug", DBG); }, 5000);
+  if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; if (!save("dtt.debug", DBG) && !dbgWarned) { dbgWarned = true; logEv("storage", "debug-stream-full", DBG.length); } }, 5000);
 }
 function onTokens(tokens) {
   if (rec && tokens.length) { const now = Date.now(); if (lastTokAt && now - lastTokAt > 15000) logEv("audio", "gap", Math.round((now - lastTokAt) / 1000)); lastTokAt = now; }
@@ -580,23 +580,57 @@ function newVoiceSession() {
 // Topics get colors in order of appearance so two live conversations never share one.
 function topicColor(t) { T.tc = T.tc || {}; if (!T.tc[t]) T.tc[t] = COLORS[Object.keys(T.tc).length % (COLORS.length - 1)]; return T.tc[t]; }
 function lineColor(c) { return S.spk === "colors" ? spkColor(c.spk) : "var(--line)"; }
-// Saving the whole transcript is a big JSON write, so do it at most every few seconds (and right away when the page hides).
-let saveSoon = null;
-let saveFailed = false;
+// Saving the dinner on screen. A 4-hour dinner (Dec 6: 10,600 lines) nearly filled localStorage (about 5 MB for a page),
+// so from v1.36 the dinner lives in IndexedDB (key "live" in the data store, next to Past dinners), which has far more room. While it is small it is also
+// copied to localStorage, which writes instantly, so even a sudden reload can't lose the last few seconds.
+// Saves wait until startup has picked the newest copy (liveReady), so an old copy can never overwrite a newer one.
+let saveSoon = null, saveFailed = false, liveReady = false, lsTooBig = false, lsWarned = false;
+const LS_MAX = 1500000; // characters; past this the localStorage copy is dropped and IndexedDB alone holds the dinner
 function saveNow() {
   clearTimeout(saveSoon); saveSoon = null;
-  const data = () => ({ ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) });
-  let ok = save("dtt.transcript", data());
-  // Phone storage for a web page is small (about 5 MB). The debug log is the first thing to go; past dinners are never deleted here.
-  if (!ok) { DBG.length = 0; try { localStorage.removeItem("dtt.debug"); } catch {} ok = save("dtt.transcript", data()); }
-  if (!ok && !saveFailed) status("Storage on this phone is full, so this dinner is not being saved. Save the transcript when you stop, then remove a past dinner.", "err");
-  saveFailed = !ok;
+  if (!liveReady) return Promise.resolve();
+  const d = { ...T, savedAt: Date.now(), cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) };
+  let lsOk = false;
+  if (!lsTooBig) {
+    let json = ""; try { json = JSON.stringify(d); } catch {}
+    if (json.length > LS_MAX) { lsTooBig = true; logEv("storage", "too-big-for-quick-copy", json.length); }
+    else { try { localStorage.setItem("dtt.transcript", json); lsOk = true; } catch { if (!lsWarned) logEv("storage", "quick-copy-full", json.length); lsWarned = true; } }
+  }
+  return livePut(d).then(() => {
+    if (!lsOk) { try { localStorage.removeItem("dtt.transcript"); } catch {} } // a stale copy would only take up room
+    if (saveFailed) status(""); saveFailed = false;
+  }).catch(e => {
+    logEv("storage", "save-failed", String(e?.message || e).slice(0, 160));
+    // No IndexedDB at all: the old way, where the raw debug stream makes room first.
+    if (!lsOk && !pastDB_ok) { DBG.length = 0; try { localStorage.removeItem("dtt.debug"); } catch {} lsOk = save("dtt.transcript", d); }
+    if (!lsOk && !saveFailed) status("This phone's storage is full, so this dinner is not being saved. Save the transcript when you stop, then delete a past dinner.", "err");
+    saveFailed = !lsOk;
+  });
+}
+async function livePut(d) {
+  const db = await openPastDB(); if (!db) throw new Error("no IndexedDB");
+  const t = db.transaction("data", "readwrite"); t.objectStore("data").put(d, "live"); await txDone(t);
+}
+// Startup: use whichever copy is newer, localStorage (already on screen) or IndexedDB.
+async function liveInit() {
+  try {
+    const db = await openPastDB();
+    const d = db && await reqP(db.transaction("data").objectStore("data").get("live"));
+    if (d && !running && (d.savedAt || 0) > (T.savedAt || 0) && d.cards?.length >= 0) {
+      for (const k of Object.keys(T)) delete T[k];
+      Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0 }, d);
+      st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
+      nodes.forEach(n => n.remove()); nodes.clear(); gnodes.forEach(n => n.remove()); gnodes.clear();
+    }
+  } catch (e) { console.warn("live dinner read failed", e); }
+  liveReady = true;
 }
 function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 15000 : 800); }
 let leaving = false; // a reload tears down the mic; that must not count as Stop
 addEventListener("pageshow", e => { if (e.persisted) leaving = false; }); // page came back from the back/forward cache: Stop must work again
 addEventListener("pagehide", () => { if (running && rec) { logEv("audio", "pagehide"); sessionStorage.setItem("dtt.resume", "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveSoon) saveNow(); });
+// Hiding comes before pagehide and gives an IndexedDB write time to finish, so save then whenever there is anything new.
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && (saveSoon || running)) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
 let drawSoon = null;
 function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(drawNow, 250); }
@@ -904,6 +938,7 @@ async function begin() {
   running = true; startedAt = billAt = Date.now(); lags.length = 0; lastTokAt = 0;
   logEv("audio", demoMode ? "demo" : "start", T.cards.length ? "resume" : "new");
   logEv("set", "*", setSnap());
+  navigator.storage?.estimate?.().then(e => logEv("storage", "estimate", e?.usage || 0, e?.quota || 0)).catch(() => {});
   if (!demoMode) { T.state = "live"; saveNow(); }
   $("go").textContent = "Stop"; $("go").classList.add("stop"); updateBar();
   tickTimer = setInterval(updateMeta, 1000);
@@ -1636,7 +1671,7 @@ function loadDinner(d) {
   Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
   st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
   nodes.forEach(n => n.remove()); nodes.clear(); gnodes.forEach(n => n.remove()); gnodes.clear();
-  render(); saveNow();
+  lsTooBig = false; render(); saveNow();
 }
 // ---------- past dinners ----------
 // One night can be over half a megabyte and a web page gets about 5 MB of localStorage, so ended dinners go to
@@ -1644,13 +1679,13 @@ function loadDinner(d) {
 // If IndexedDB can't open, they fall back to localStorage, which only has room for a few.
 const reqP = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 const txDone = t => new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = t.onabort = () => rej(t.error || new Error("storage failed")); });
-let pastDB = null, PL = [];
+let pastDB = null, pastDB_ok = false, PL = [];
 function openPastDB() {
   return pastDB || (pastDB = new Promise((res, rej) => {
     if (!window.indexedDB) return rej(new Error("no IndexedDB"));
     const r = indexedDB.open("dtt", 1);
     r.onupgradeneeded = () => { r.result.createObjectStore("meta", { keyPath: "id" }); r.result.createObjectStore("data"); };
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("storage blocked"));
+    r.onsuccess = () => { pastDB_ok = true; res(r.result); }; r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("storage blocked"));
   }).catch(e => { console.warn("IndexedDB unavailable, using localStorage", e); return null; }));
 }
 const lsPast = () => load("dtt.past", []);
@@ -1838,18 +1873,21 @@ async function checkUpdate() {
 async function updateNow() {
   $("upddlg").close();
   if (running && rec) { sessionStorage.setItem("dtt.resume", "1"); status("Updating…"); await stopAll(true); }
-  saveNow(); location.reload();
+  await saveNow(); location.reload();
 }
 $("updbtn").onclick = () => { $("updtxt").textContent = `Version ${$("updbtn").dataset.v} is ready.` + (running && rec ? " It will pause, reload, and keep listening to the same dinner." : " Your dinner stays as it is."); $("upddlg").showModal(); };
 $("updgo").onclick = updateNow;
 setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 5 * 60e3);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 applyTheme();
-if (T.state === "live") T.state = "paused";
 render();
-if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
-if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
-window.__dtt = { T, PL: () => PL, debugJSON, onTokens, runRewrite, exportText, st: () => st };
+liveInit().then(() => {
+  if (T.state === "live") T.state = "paused";
+  render(); saveNow();
+  if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
+  if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
+});
+window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
 </body>
