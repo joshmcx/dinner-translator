@@ -46,6 +46,7 @@ The version shows next to the title. It goes up with every push.
 - 1.14: English paired with the speech burst right before it (checked against a real log), update popup that pauses, reloads and keeps listening, lighter live redraws and saves
 - 1.15: quick back-and-forth (うん, Yeah, そう) joins one slip, repeats show as ×N, mic stays open while paused so Resume doesn't re-ask
 - 1.16: side conversations: Claude tags each line with a topic, colored tag on each slip (and slip edge with speakers off), tap a tag to show only that conversation
+- 1.17: compact bottom bar with no empty gap, only pure back-channels (うん, はい, yeah) merge, real sentences get their own slip
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
