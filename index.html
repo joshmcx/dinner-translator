@@ -317,7 +317,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.18"; // bump on every push
+const VERSION = "1.19"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -422,11 +422,12 @@ function assign(tok, s, fin) {
   if (burstStart) {
     if (fin) unmergeIfLong(s);
     const cc = T.cards[s.cur];
-    needNew = !cc || spk !== cc.spk || (s.last === "translation" && ENDS_JA.test(cc.ja + cc.jaP));
+    needNew = !cc || spk !== cc.spk || (s.bSpk != null && spk !== s.bSpk) || (s.last === "translation" && ENDS_JA.test(cc.ja + cc.jaP));
     // Quick back-and-forth (うん。 Yeah. そう。) stays on one slip instead of a slip each. With "Name by voice" only the
     // same voice is merged, since there each slip's name comes from its voice. If the burst turns out long, it is split
     // back out onto its own slip at the next burst.
-    if (needNew && cc && !cc.prov && (spk === cc.spk || S.spk !== "voices") && isBack(cc.ja + cc.jaP) && Date.now() - (cc.oEnd || cc.ts) < 6000) {
+    // Any burst that joins a pure back-channel slip is on probation, even from the same voice, so "Yeah. ただ…" splits.
+    if (cc && !cc.prov && (spk === cc.spk || S.spk !== "voices") && isBack(cc.ja + cc.jaP) && Date.now() - (cc.oEnd || cc.ts) < 6000) {
       needNew = false;
       if (fin) s.merge = { id: cc.id, ja: cc.ja.length, en: null, spk, need: false };
     } else if (fin) s.merge = null;
