@@ -1391,7 +1391,12 @@ async function importDict() {
 const dictHint = pct => `Getting the dictionary, ${DICT?.FILES.core.mb || 2.1} MB, one time…${pct ? ` ${pct}%` : ""}`;
 function analyzeLine(c) {
   const ja = c.ja.trim(), dialect = S.dialect === "auto" ? "auto" : dialectName(); // the dialect setting lets that region's words win ties
-  localWords.set(c.id, { ja, dialect, toks: DICT.analyze(ja, { dialect }) });
+  // If the word cutter ever trips on a line, the sheet must still say something: the whole line then shows as one
+  // stretch that is "not in the dictionary", with the Ask Claude button under it.
+  let toks, failed = false;
+  try { toks = DICT.analyze(ja, { dialect }); if (!Array.isArray(toks)) throw new Error("no words"); }
+  catch (e) { console.warn("word lookup failed on this line", e); logEv("dict", "line-failed", String(e?.message || e).slice(0, 120)); toks = [{ start: 0, text: ja, miss: true }]; failed = true; }
+  localWords.set(c.id, { ja, dialect, toks, failed });
   if (localWords.size > 300) localWords.delete(localWords.keys().next().value);
 }
 // The second, bigger word file (rarer words). Not fetched while listening unless asked for: on a weak connection a
@@ -1514,7 +1519,9 @@ async function loadWords(c) {
     c = lineCard; if (!c || claudeWords(c)) return; // the reader may have opened another line meanwhile
     analyzeLine(c);
   }
-  pickTapped(c); tapIndex = -1; renderLine();
+  pickTapped(c); tapIndex = -1;
+  if (localWords.get(c.id)?.failed) selWord = 0; // open on the "not in the dictionary" panel, so the button is right there
+  renderLine();
 }
 // The Claude split (dialect aware, in context). Only on the reader's tap.
 async function askWords(c) {

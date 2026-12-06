@@ -231,6 +231,9 @@ function matches(sub, after) {
 
 // ---------- cutting a line into words ----------
 const PUNCT = /[\s、。？！?!.,…・「」『』（）()〜~\-—:;"'”“]/, DIGIT = /[0-9０-９]/, LATIN = /[A-Za-zＡ-Ｚａ-ｚ]/, HIRA = /[぀-ゟ]/;
+// What a Japanese word can be made of: kana, kanji, and the few marks that stand in for kanji (々, 〆, 〇). Anything else
+// in a line (%, ¥, &, +, =, ♪, an emoji, half-width katakana...) is not looked up: it is a gap, like punctuation.
+const WORDCH = /[぀-ヿ㐀-䶿一-鿿々〆〇]/, KANA = /[぀-ヿ]/;
 const KNUM = "〇一二三四五六七八九";
 function kanjiNumber(n) { // 1 to 9999, the way JMdict spells counters (二十歳, 三人)
   if (!(n >= 0 && n < 10000) || !Number.isInteger(n)) return ""; if (n === 0) return "〇";
@@ -262,12 +265,13 @@ export function analyze(text, opts = {}) {
       }
       continue;
     }
+    if (!WORDCH.test(ch)) { relax(i, i + 1, 0, { gap: true }); continue; }
     // unknown text: a run of kana or katakana is one unknown word, kanji one at a time
-    if (HAS_KANJI.test(ch)) relax(i, i + 1, 24, { miss: true });
+    if (!KANA.test(ch)) relax(i, i + 1, 24, { miss: true });
     else { const re = ALL_KATA.test(ch) && ch !== "ー" ? ALL_KATA : ALL_HIRA; for (let j = i + 1; j <= n && j - i <= 4 && re.test(text[j - 1]); j++) relax(i, j, 18 + 4.5 * (j - i - 1), { miss: true }); }
     const found = [];
     for (let len = 1; len <= MAXLEN && i + len <= n; len++) {
-      const c = text[i + len - 1]; if (PUNCT.test(c) || DIGIT.test(c) || LATIN.test(c)) break;
+      const c = text[i + len - 1]; if (PUNCT.test(c) || !WORDCH.test(c)) break;
       found[len] = matches(text.slice(i, i + len), text.slice(i + len));
     }
     for (let len = 1; len < found.length; len++) {
