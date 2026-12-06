@@ -282,6 +282,9 @@ textarea{min-height:70px;resize:vertical}
   <p id="startinfo"></p></div>
   <div class="foot"><button type="button" id="startnew">New dinner</button><button type="button" id="startcont" class="pri">Continue</button></div></form></dialog>
 
+<dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
+  <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
+
 <button type="button" class="jump" id="jump">↓ New lines</button>
 
 <dialog id="sizedlg"><form method="dialog"><div class="sheet"><h2>Text size</h2>
@@ -304,7 +307,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.13"; // bump on every push
+const VERSION = "1.14"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -325,7 +328,7 @@ if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v1
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
-let st = { cur: T.cards.length - 1, last: "none", tIdx: Math.max(0, T.cards.length - 1) };
+let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
 
 // The dialect is a setting so nothing below assumes Hiroshima.
@@ -352,6 +355,20 @@ function assign(tok, s, fin) {
   const text = tok.text; if (!text) return;
   const status = tok.translation_status || "none";
   if (status === "translation") {
+    // Soniox sends each burst of English right after the burst of speech it translates (same voice, tens of ms later,
+    // checked against a real dinner log). So English goes to the line that got the speech since the last English.
+    if (s.seg.length) {
+      const segs = s.seg.map(id => T.cards.find(k => k.id === id)).filter(Boolean);
+      s.tId = (segs.filter(k => k.spk === tok.speaker).pop() || segs.pop())?.id ?? s.tId;
+      s.seg = [];
+    }
+    const paired = s.tId != null && T.cards.find(k => k.id === s.tId);
+    if (paired) {
+      if (/^[\s.。…・,、]+$/.test(text) && (!(paired.en + paired.enP).trim() || /[.?!…"]$/.test((paired.en + paired.enP).trim()))) return;
+      if (fin) { paired.en += text; if (paired.oEnd && ENDS_EN.test(paired.en.trim())) noteLag(Date.now() - paired.oEnd); } else paired.enP += text;
+      s.last = "translation";
+      return;
+    }
     if (/^[\s.。…・,、]+$/.test(text)) { const h = transTarget(tok.speaker), e = h ? (h.en + h.enP).trim() : ""; if (!e || /[.?!…"]$/.test(e)) return; } // drop stray ".." chunks
     const tc = transTarget(tok.speaker);
     if (!tc) return;
@@ -364,7 +381,7 @@ function assign(tok, s, fin) {
   const needNew = !c || spk !== c.spk || (s.last === "translation" && ENDS_JA.test(c.ja + c.jaP));
   if (needNew) { s.cur = newCard(spk, !fin); }
   const k = T.cards[s.cur];
-  if (status === "original") k.need = true; // English or untranslated speech ("none") never waits for a translation
+  if (status === "original") { k.need = true; if (!s.seg.includes(k.id)) s.seg.push(k.id); } // English or untranslated speech ("none") never waits for a translation
   if (fin) { k.ja += text; k.ts = k.oEnd = Date.now(); if (k.prov) k.prov = false; } else k.jaP += text;
   s.last = status;
 }
@@ -392,21 +409,6 @@ function transTarget(spk) {
   }
   return null;
 }
-// Sometimes Soniox gives a short line (不思議。) no English of its own, and the next line's English lands on it.
-// Tell by length: a 3-character line doesn't get a 40-letter sentence. If the next waiting line from that voice has
-// no English yet and the English fits it, move it there.
-const jaLen = c => c.ja.replace(/[\s。、？！?!.,…]/g, "").length;
-function rebalance() {
-  const recent = T.cards.slice(-40).filter(c => c.need && !c.prov);
-  const bySpk = new Map();
-  for (const c of recent) { const k = S.spk !== "off" ? c.spk : "*"; if (!bySpk.has(k)) bySpk.set(k, []); bySpk.get(k).push(c); }
-  for (const q of bySpk.values()) for (let i = 0; i < q.length - 1; i++) {
-    const a = q[i], b = q[i + 1], en = a.en.trim();
-    if (!ENDS_EN.test(en) || b.en.trim() || !jaLen(a) || !jaLen(b) || a.rw) continue;
-    const ra = en.length / jaLen(a), rb = en.length / jaLen(b);
-    if (ra > 7 && en.length > 18 && rb >= 0.7 && rb <= 5) { b.en = a.en; a.en = ""; a.tdone = true; }
-  }
-}
 // Last few thousand final tokens, kept so a real dinner's stream can be sent back for tuning (Settings, Send debug log).
 const DBG = load("dtt.debug", []);
 let dbgSoon = null;
@@ -425,9 +427,8 @@ function onTokens(tokens) {
   // Soniox restarts voice numbers each session, so tag them per session (2, then 2b, 2c…) to keep old names from sticking to new voices.
   if (T.spkTag) tokens = tokens.map(t => t.speaker ? { ...t, speaker: t.speaker + T.spkTag } : t);
   for (const t of tokens) if (t.is_final && t.text !== "<end>" && t.text !== "<fin>") assign(t, st, true);
-  const tmp = { ...st };
+  const tmp = { ...st, seg: [...st.seg] };
   for (const t of tokens) if (!t.is_final) assign(t, tmp, false);
-  rebalance();
   scheduleRender();
 }
 
@@ -470,22 +471,25 @@ function lineColor(c) {
 // Saving the whole transcript is a big JSON write, so do it at most every few seconds (and right away when the page hides).
 let saveSoon = null;
 function saveNow() { clearTimeout(saveSoon); saveSoon = null; save("dtt.transcript", { ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) }); }
-function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 5000 : 800); }
+function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 15000 : 800); }
 let leaving = false; // a reload tears down the mic; that must not count as Stop
-addEventListener("pagehide", () => { leaving = true; if (saveSoon) saveNow(); });
+addEventListener("pagehide", () => { if (running && rec) sessionStorage.setItem("dtt.resume", "1"); leaving = true; if (saveSoon) saveNow(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && saveSoon) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
 let drawSoon = null;
-function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(() => { drawSoon = null; render(); }, 250); }
-function render() {
+function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(() => { drawSoon = null; render(true); }, 250); }
+function render(recentOnly) {
   const list = $("list"), main = $("main");
   const nearBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120;
   const before = main.scrollHeight;
   $("empty").style.display = T.cards.length ? "none" : "";
   document.body.classList.toggle("furi", !!S.furi);
   const live = new Set();
-  for (const c of T.cards) {
+  const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
+  for (let i = 0; i < T.cards.length; i++) {
+    const c = T.cards[i];
     live.add(c.id);
+    if (i < from && nodes.has(c.id)) continue;
     let el = nodes.get(c.id);
     if (!el) {
       el = document.createElement("div"); el.className = "slip fresh"; el.dataset.id = c.id;
@@ -588,7 +592,7 @@ async function startLive() {
   status("Loading speech engine…"); dot("wait");
   let mod;
   try { mod = await import(SONIOX_URL); } catch (e) { status("Could not load the Soniox library. Check the connection.", "err"); dot("err"); return; }
-  newVoiceSession();
+  newVoiceSession(); st.seg = []; st.tId = null; st.last = "translation";
   const client = new mod.SonioxClient({ config: async () => ({ api_key: await mintKey(), region: S.region || undefined }) });
   rec = client.realtime.record({
     model: STT_MODEL,
@@ -1308,7 +1312,7 @@ function snapshot() { return JSON.parse(JSON.stringify({ ...T, cards: realCards(
 function loadDinner(d) {
   for (const k of Object.keys(T)) delete T[k];
   Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
-  st = { cur: T.cards.length - 1, last: "none", tIdx: Math.max(0, T.cards.length - 1) };
+  st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null };
   nodes.forEach(n => n.remove()); nodes.clear();
   render();
 }
@@ -1407,16 +1411,27 @@ async function checkUpdate() {
   try {
     const html = await (await fetch(`${location.pathname}?check=${Date.now()}`, { cache: "no-store" })).text();
     const v = html.match(/const VERSION = "([^"]+)"/)?.[1];
-    if (v && v !== VERSION) { $("updbtn").textContent = `Update to v${v}`; $("updbtn").style.display = ""; }
+    if (v && v !== VERSION && $("updbtn").dataset.v !== v) {
+      $("updbtn").dataset.v = v; $("updbtn").textContent = `Update to v${v}`; $("updbtn").style.display = "";
+      if (!document.querySelector("dialog[open]")) $("updbtn").click();
+    }
   } catch {}
 }
-$("updbtn").onclick = () => location.reload();
+// Update: pause (saves the dinner), reload, and pick the same dinner back up without a tap.
+async function updateNow() {
+  $("upddlg").close();
+  if (running && rec) { sessionStorage.setItem("dtt.resume", "1"); status("Updating…"); await stopAll(true); }
+  saveNow(); location.reload();
+}
+$("updbtn").onclick = () => { $("updtxt").textContent = `Version ${$("updbtn").dataset.v} is ready.` + (running && rec ? " It will pause, reload, and keep listening to the same dinner." : " Your dinner stays as it is."); $("upddlg").showModal(); };
+$("updgo").onclick = updateNow;
 setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 5 * 60e3);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 applyTheme();
 if (T.state === "live") T.state = "paused";
 render();
 if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
+if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 window.__dtt = { T, A: () => A, V: () => V, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>

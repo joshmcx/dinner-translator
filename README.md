@@ -43,6 +43,7 @@ The version shows next to the title. It goes up with every push.
 - 1.11: rough English matched to its own line (per-voice queue, sentence counts, skips lines whose translation never came, English speech left alone)
 - 1.12: Faster English switch (Soniox endpoint settings) with EN lag readout, rewrites every 20 s on Haiku by default, home screen app (manifest, icon, update button), Light/Dark setting
 - 1.13: English that clearly belongs to the next line gets moved there, stray '..' dropped, shorter speaker labels, Send debug log in Settings
+- 1.14: English paired with the speech burst right before it (checked against a real log), update popup that pauses, reloads and keeps listening, lighter live redraws and saves
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
