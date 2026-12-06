@@ -322,7 +322,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.23"; // bump on every push
+const VERSION = "1.24"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -575,7 +575,8 @@ function render(recentOnly) {
     el.classList.toggle("prov", c.prov);
     el.style.setProperty("--c", color);
     el.querySelector("b").textContent = label;
-    const topic = c.rw?.topic || "", tEl // the faded guess was right only 31% of the time in a real log (v1.22), so it's no longer shown = el.querySelector(".topic");
+    // The faded guess was right only 31% of the time in a real log (v1.22), so only Claude's tag is shown.
+    const topic = c.rw?.topic || "", tEl = el.querySelector(".topic");
     tEl.textContent = topic; tEl.dataset.t = topic; tEl.classList.toggle("guess", !c.rw?.topic && !!topic);
     tEl.style.setProperty("--t", topic ? topicColor(topic) : "transparent");
     if (topic) el.dataset.topic = topic; else delete el.dataset.topic;
