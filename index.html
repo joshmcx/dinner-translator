@@ -317,7 +317,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.20"; // bump on every push
+const VERSION = "1.21"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -453,7 +453,7 @@ function transSatisfied(c) {
 }
 function transTarget(spk) {
   const recent = T.cards.slice(-40).filter(c => c.need && !c.tdone && !c.prov);
-  let q = spk && S.spk !== "off" ? recent.filter(c => c.spk === spk) : recent;
+  let q = spk ? recent.filter(c => c.spk === spk) : recent;
   if (!q.length) q = recent;
   for (let i = 0; i < q.length; i++) {
     const c = q[i], newer = i < q.length - 1;
@@ -551,8 +551,11 @@ function render(recentOnly) {
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
     live.add(c.id);
-    const guess = c.rw?.topic ? "" : (S.spk === "voices" ? lastBySpk[c.spk] : lastTopic) || "";
-    if (c.rw?.topic) { lastTopic = c.rw.topic; lastBySpk[c.spk] = c.rw.topic; }
+    // Guess: what this voice was last talking about (if within a minute), else the latest topic at the table.
+    const mine = lastBySpk[c.spk];
+    const guess = c.rw?.topic ? "" : (mine && (c.ts || 0) - mine.t < 60000 ? mine.topic : lastTopic) || "";
+    if (guess && c.tg === undefined && !c.prov) c.tg = guess; // first guess shown, kept for the debug log
+    if (c.rw?.topic) { lastTopic = c.rw.topic; lastBySpk[c.spk] = { topic: c.rw.topic, t: c.ts || 0 }; }
     if (i < from && nodes.has(c.id)) continue;
     let el = nodes.get(c.id);
     if (!el) {
@@ -680,7 +683,7 @@ async function startLive() {
     model: STT_MODEL,
     language_hints: ["ja", "en"],
     enable_language_identification: true,
-    enable_speaker_diarization: S.spk !== "off",
+    enable_speaker_diarization: true, // even with Speakers off: voice numbers stay hidden but help Claude and the topic guess follow threads
     // Faster English: Soniox's suggested low-latency endpoint settings (docs: level 2, sensitivity 0.3, max 1500 ms).
     ...(S.fast !== false ? { enable_endpoint_detection: true, endpoint_latency_adjustment_level: 2, endpoint_sensitivity: 0.3, max_endpoint_delay_ms: 1500 } : {}),
     translation: { type: "one_way", target_language: "en" },
@@ -862,7 +865,7 @@ For each line under "Lines to rewrite":
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
 - who: who most likely said this line, as a short name or role ("Grandma", "Dad", "Kenji", "older kid"). Work it out from the conversation itself: who was addressed just before, who answers a question, names and kinship words people use, what each person talks about, and names the listener set (those are facts). The speaker numbers come from voice separation, which gets unreliable with many people at the table, so treat them only as a weak hint. Use "" if you cannot tell.
 - sure: true only when the context makes the speaker clear, false for a reasonable guess.
-- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. Reuse an existing label from "Topics so far" exactly when the line continues that thread; make a new label only for a genuinely new subject. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
+- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. The speaker numbers help a little: people usually stay in their own conversation for a while. Reuse an existing label from "Topics so far" exactly when the line continues that thread; make a new label only for a genuinely new subject. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
 
 Also return:
 - summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
@@ -1363,7 +1366,7 @@ $("form").addEventListener("submit", () => {
   render();
 });
 $("gear").onclick = openSettings;
-$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", c.rw?.topic || "", c.rw?.who || ""]) }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
+$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", c.rw?.topic || "", c.tg || "", c.rw?.who || "", c.spk]) }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
