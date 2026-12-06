@@ -10,8 +10,8 @@ It also has:
 
 - **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
 - **Furigana**: the あ button in the top bar.
-- **Tap a slip**: opens a full explanation (standard Japanese, word-for-word gloss, grammar and dialect points, word list).
-- **Vocab**: tap words to save them, then export to Anki (tab-separated .txt, File > Import in Anki).
+- **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
+- **Vocab**: star a word to save it, then export to Anki (tab-separated .txt, File > Import in Anki).
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
 - **Save**: the transcript as Markdown (everything, Japanese only, or English only) through the phone's share sheet.
@@ -37,6 +37,7 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 
 The version shows next to the title. It goes up with every push.
 
+- 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
 - 1.4: version number in the header
 - 1.3: New dinner (confirm, undo, past dinners, prompt on Start)
 - 1.2: dialect setting, furigana, explanations, vocab and Anki, Ask, recap, transcript save

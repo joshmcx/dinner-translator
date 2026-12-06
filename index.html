@@ -94,6 +94,21 @@ textarea{min-height:70px;resize:vertical}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .spin{color:var(--mute);font-size:14px;margin-top:10px}
 .err{color:#d23c3c}
+.line{line-height:2.2}
+.wd{font:inherit;color:inherit;background:none;border:0;padding:0 1px;margin:0;border-bottom:2px dotted var(--line);border-radius:4px;cursor:pointer}
+.wd.sel{background:var(--note);border-bottom-color:var(--acc)}
+.panel{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+.pw{font-family:"Noto Sans JP",sans-serif;font-size:24px;font-weight:600}
+.pm{font-size:17px;margin-top:4px}
+.star{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--slip);font-size:22px;cursor:pointer;color:var(--mute)}
+.star.on{color:var(--acc2);border-color:var(--acc2)}
+.ktiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.kt{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:var(--slip);font-family:"Noto Sans JP",sans-serif;font-size:30px;cursor:pointer}
+.kt.sel{border-color:var(--acc);background:var(--note)}
+.kpanel{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.kbig{font-family:"Noto Sans JP",sans-serif;font-size:52px;line-height:1}
+.kr{display:flex;gap:10px;margin-top:6px}.kr span{width:3em;color:var(--mute);font-size:14px;flex:none}.kr b{font-family:"Noto Sans JP",sans-serif;font-weight:400;font-size:17px}
 .toast{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 84px);z-index:6;display:none;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:14px;background:#2a201a;color:#f3ece2;box-shadow:0 8px 24px #0006}
 .toast.show{display:flex}.toast span{flex:1;font-size:15px}
 .toast button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
@@ -116,7 +131,7 @@ textarea{min-height:70px;resize:vertical}
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
-    <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap a slip for a full explanation.</p>
+    <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap any word to look it up.</p>
     <p id="needkeys">Add your Soniox and Anthropic keys in Settings first, or try the demo.</p>
     <button id="demo">Play demo</button>
   </div>
@@ -192,7 +207,7 @@ textarea{min-height:70px;resize:vertical}
   <div class="foot"><button value="close">Close</button></div></form></dialog>
 
 <dialog id="vocabdlg"><form method="dialog"><div class="sheet"><h2>Vocab</h2>
-  <div class="hint" style="margin-top:0">Words you saved from the conversation. Tap a slip, then tap a word to add it.</div>
+  <div class="hint" style="margin-top:0">Words you starred. Tap a word in any line, then tap ☆ to save it.</div>
   <div class="words" id="vocablist"></div><div id="vocabmsg" class="spin"></div></div>
   <div class="foot"><button type="button" id="ankibtn" class="pri">Export to Anki</button><button value="close">Close</button></div></form></dialog>
 
@@ -244,7 +259,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.4"; // bump on every push
+const VERSION = "1.5"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -664,10 +679,10 @@ function addWord(w, extra = {}, card) {
     added: Date.now() });
   saveVocab(); return true;
 }
-function segWords(ja) {
+function segWords(ja, all) {
   try {
     const seg = new Intl.Segmenter("ja", { granularity: "word" });
-    return [...new Set([...seg.segment(ja)].filter(s => s.isWordLike && !/^[\u3040-\u309f]$/.test(s.segment)).map(s => s.segment))];
+    return [...new Set([...seg.segment(ja)].filter(s => s.isWordLike && (all || !/^[\u3040-\u309f]$/.test(s.segment))).map(s => s.segment))];
   } catch { return ja.split(/[、。？！\s]+/).filter(Boolean); }
 }
 function renderVocab() {
@@ -711,60 +726,164 @@ $("ankibtn").onclick = async () => {
     "In Anki: File, Import, pick this file. Fields map in order.");
 };
 
-// ---------- tap a line: explanation ----------
-const EXPLAIN_SCHEMA = obj({
-  standard: str, literal: str,
-  points: arr(obj({ form: str, explanation: str })),
-  words: arr(WORD),
-});
-let lineCard = null;
+// ---------- tap a line: words, kanji, explanation ----------
+// Words come from Claude (one call per line, cached on the card) because dialect forms are not in normal dictionaries.
+// Kanji come from kanjiapi.dev (KANJIDIC data), cached on the phone, with Claude as a fallback.
+const WORDS_SCHEMA = obj({ words: arr(obj({ surface: str, base: str, reading: str, meaning: str, pos: str, note: str })) });
+const EXPLAIN_SCHEMA = obj({ standard: str, literal: str, points: arr(obj({ form: str, explanation: str })) });
+const KANJI_SCHEMA = obj({ meanings: arr(str), on_readings: arr(str), kun_readings: arr(str), stroke_count: { type: "integer" }, note: str });
+const KANJI_ONE = new RegExp(KANJI);
+let K = load("dtt.kanji", {});
+let lineCard = null, selWord = -1, selKanji = "", tapIndex = -1, wordsBusy = false, kanjiBusy = false, kanjiErr = "";
+
+// Lay the words over the line text so each one is tappable. Gaps (punctuation, misses) stay plain.
+function lineParts(c) {
+  const ja = c.ja.trim(), parts = []; let pos = 0;
+  (c.words || []).forEach((w, i) => {
+    const at = w.surface ? ja.indexOf(w.surface, pos) : -1;
+    if (at < 0 || at - pos > 12) return;
+    if (at > pos) parts.push({ text: ja.slice(pos, at) });
+    parts.push({ text: w.surface, wi: i, start: at });
+    pos = at + w.surface.length;
+  });
+  if (pos < ja.length) parts.push({ text: ja.slice(pos) });
+  return parts;
+}
+function fmtKun(r) { return r.replace(/^-|-$/g, "〜").replace(/\.(.+)$/, "($1)"); }
 function renderLine() {
   const c = lineCard; if (!c) return;
-  const rough = c.en.trim(), ex = c.ex;
-  const words = segWords(c.ja);
+  const rough = c.en.trim(), ex = c.ex, w = c.words?.[selWord], k = selKanji ? K[selKanji] : null;
+  const parts = c.words ? lineParts(c) : [{ text: c.ja.trim() }];
+  const kanjiIn = w ? [...new Set([...(w.surface + w.base)].filter(ch => KANJI_ONE.test(ch)))] : [];
+  const starred = w && hasWord(w.base || w.surface);
   $("linebody").innerHTML = `
     <div class="who" style="--c:${spkColor(c.spk)}"><b>${esc(spkLabel(c.spk))}</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
-    <div class="big" lang="ja">${c.rw && c.rw.ruby && plain(c.rw.ruby) === c.ja.replace(/\s+/g, "") ? rubyHtml(c.rw.ruby) : esc(c.ja)}</div>
-    ${c.rw ? `<div>${esc(c.rw.en)}</div>` : ""}
+    <div class="big line" lang="ja">${parts.map(p => p.wi === undefined ? esc(p.text) : `<button type="button" class="wd${p.wi === selWord ? " sel" : ""}" data-wi="${p.wi}">${esc(p.text)}</button>`).join("")}</div>
+    <div class="hint">${c.words ? "Tap a word." : wordsBusy ? "Splitting into words…" : esc(c.wordsErr || "")}</div>
+    ${w ? `<div class="panel">
+      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base && w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja">${esc(w.base)}</b>` : ""}<div class="sub" lang="ja">${esc(w.reading)}${w.pos ? ` · ${esc(w.pos)}` : ""}</div></div>
+        <button type="button" class="star${starred ? " on" : ""}" id="starbtn" aria-label="${starred ? "Remove from vocab" : "Save to vocab"}">${starred ? "★" : "☆"}</button></div>
+      <div class="pm">${esc(w.meaning)}</div>
+      ${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}
+      ${kanjiIn.length ? `<div class="sub" style="margin-top:10px">Tap a kanji</div><div class="ktiles">${kanjiIn.map(ch => `<button type="button" class="kt${ch === selKanji ? " sel" : ""}" data-k="${esc(ch)}" lang="ja">${esc(ch)}</button>`).join("")}</div>` : ""}
+      ${selKanji ? `<div class="kpanel">${k ? `
+        <div class="phead"><span class="kbig" lang="ja">${esc(selKanji)}</span><div class="pm" style="flex:1">${esc((k.meanings || []).join(", "))}</div></div>
+        ${k.on_readings?.length ? `<div class="kr"><span>On</span><b lang="ja">${esc(k.on_readings.join("、"))}</b></div>` : ""}
+        ${k.kun_readings?.length ? `<div class="kr"><span>Kun</span><b lang="ja">${esc(k.kun_readings.map(fmtKun).join("、"))}</b></div>` : ""}
+        <div class="sub" style="margin-top:6px">${[k.stroke_count && `${k.stroke_count} strokes`, k.grade && `grade ${k.grade}`, k.jlpt && `JLPT N${k.jlpt}`].filter(Boolean).join(" · ")}</div>
+        ${k.note ? `<div class="sub">${esc(k.note)}</div>` : ""}
+        <div class="sub" style="margin-top:6px;font-size:12px">${k.src === "claude" ? "From Claude." : "Kanji data: KANJIDIC (EDRDG, CC BY-SA) via kanjiapi.dev."}</div>`
+        : `<div class="spin">${kanjiBusy ? "Looking up…" : esc(kanjiErr)}</div>`}</div>` : ""}
+    </div>` : ""}
+    ${c.rw ? `<div style="margin-top:12px">${esc(c.rw.en)}</div>` : ""}
     ${rough ? `<div class="sub">Rough: ${esc(rough)}</div>` : ""}
     ${c.rw?.note ? `<div class="note">${esc(c.rw.note)}</div>` : ""}
-    ${ex ? "" : `<h3>Tap a word to save it</h3><div class="hint">Quick split, can be rough on dialect. Explain gives cleaner words.</div>
-    <div class="chips">${words.map(w => `<button type="button" class="chip${hasWord(w) ? " saved" : ""}" data-w="${esc(w)}" lang="ja">${esc(w)}</button>`).join("")}</div>`}
     ${ex ? `
       ${ex.standard ? `<h3>In standard Japanese</h3><div class="box" lang="ja">${esc(ex.standard)}</div>` : ""}
       ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
-      ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}
-      ${ex.words?.length ? `<h3>Words</h3><div class="words">${ex.words.map(w => `<div class="word"><div class="w"><b lang="ja">${esc(w.word)}</b> <span class="sub">${esc(w.reading)}</span><div>${esc(w.meaning)}</div></div><button type="button" class="${hasWord(w.word) ? "saved" : ""}" data-add="${esc(w.word)}" aria-label="Save word">${hasWord(w.word) ? "✓" : "+"}</button></div>`).join("")}</div>` : ""}`
-    : `<div class="acts"><button type="button" class="btn pri" id="explainbtn">Explain this line</button></div><div id="explainmsg" class="spin"></div>`}
+      ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}`
+    : `<div class="acts"><button type="button" class="btn" id="explainbtn">Explain the grammar</button></div><div id="explainmsg" class="spin"></div>`}
     <div class="acts"><button type="button" class="btn" id="renamebtn">Rename speaker</button></div>`;
 }
-function openLine(c) { lineCard = c; renderLine(); $("linedlg").showModal(); }
+function linesAround(c) {
+  const idx = T.cards.indexOf(c);
+  return T.cards.slice(Math.max(0, idx - 6), idx + 3).filter(k => !k.prov && k.ja.trim() && k !== c);
+}
+async function loadWords(c) {
+  if ((c.words && !c.words[0]?.rough) || wordsBusy) return;
+  if (!S.ak) {
+    c.words = segWords(c.ja.trim(), true).map(s => ({ surface: s, base: s, reading: "", meaning: "Add your Anthropic key in Settings to see meanings.", pos: "", note: "", rough: true }));
+    if (tapIndex >= 0) { const p = lineParts(c).find(p => p.wi !== undefined && tapIndex >= p.start && tapIndex < p.start + p.text.length); if (p) selWord = p.wi; tapIndex = -1; }
+    renderLine(); return;
+  }
+  wordsBusy = true; renderLine();
+  try {
+    const out = await askClaude(
+      `You are a Japanese dictionary for an English-speaking learner listening to a family conversation. ${dialectLine()} Split one line into words, in order, as a learner's dictionary would.
+- surface: the word exactly as it appears in the line, copied character for character. Keep an inflected verb or adjective together with its endings (食べんさい is one word). Particles are their own words. Skip punctuation.
+- base: the dictionary form (same as surface if not inflected). For a dialect form, give the dialect dictionary form.
+- reading: hiragana reading of the surface.
+- meaning: a short English definition that fits this sentence (under 12 words).
+- pos: part of speech in plain English (noun, verb, particle, ending...).
+- note: for a dialect form, contraction or inflection, a short explanation including the standard Japanese, e.g. "んさい = なさい, soft command (dialect)". Otherwise "".
+The line comes from speech recognition. If a word looks misheard, define what was probably said and mention it in note.`,
+      contextBlock(`Nearby lines:\n${linesAround(c).map(lineFmt).join("\n")}\n\nSplit this line:\n${c.ja.trim()}`),
+      WORDS_SCHEMA, 3000);
+    c.words = (out.words || []).filter(w => w.surface);
+    c.wordsErr = "";
+    if (tapIndex >= 0) {
+      const p = lineParts(c).find(p => p.wi !== undefined && tapIndex >= p.start && tapIndex < p.start + p.text.length);
+      if (p) selWord = p.wi;
+    }
+    persist();
+  } catch (e) { c.wordsErr = `Could not split the line: ${errText(e)}`; }
+  finally { wordsBusy = false; tapIndex = -1; renderLine(); }
+}
+async function loadKanji(ch) {
+  if (K[ch]) return;
+  kanjiBusy = true; kanjiErr = ""; renderLine();
+  try {
+    const r = await fetch(`https://kanjiapi.dev/v1/kanji/${encodeURIComponent(ch)}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    K[ch] = { meanings: j.meanings, on_readings: j.on_readings, kun_readings: j.kun_readings, stroke_count: j.stroke_count, grade: j.grade, jlpt: j.jlpt };
+  } catch (e) {
+    console.warn("kanjiapi failed, asking Claude", e);
+    try {
+      const out = await askClaude("You are a kanji dictionary. Give the standard dictionary data for one kanji: English meanings, on readings in katakana, kun readings in hiragana with a dot before okurigana (e.g. つめ.たい), stroke count, and a one-line note on how it is commonly used.", ch, KANJI_SCHEMA, 800);
+      K[ch] = { ...out, src: "claude" };
+    } catch (e2) { kanjiErr = `Could not look up ${ch}: ${errText(e2)}`; }
+  }
+  try { localStorage.setItem("dtt.kanji", JSON.stringify(K)); } catch {}
+  kanjiBusy = false; renderLine();
+}
+// Find which character of the line was tapped on a slip, so the sheet can open on that word.
+function tappedIndex(e, slip) {
+  const jaEl = slip.querySelector(".ja"); if (!jaEl || !jaEl.contains(e.target)) return -1;
+  let node = null, off = 0;
+  if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(e.clientX, e.clientY); if (r) { node = r.startContainer; off = r.startOffset; } }
+  else if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(e.clientX, e.clientY); if (p) { node = p.offsetNode; off = p.offset; } }
+  if (!node || !jaEl.contains(node) || node.parentElement?.closest("rt, .p")) return -1;
+  let idx = 0; const walk = document.createTreeWalker(jaEl, NodeFilter.SHOW_TEXT);
+  for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+    if (t.parentElement.closest("rt, .p")) continue;
+    if (t === node) return idx + off;
+    idx += t.textContent.length;
+  }
+  return -1;
+}
+function openLine(c, idx = -1) {
+  lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; tapIndex = idx;
+  if (c.words && idx >= 0) {
+    const p = lineParts(c).find(p => p.wi !== undefined && idx >= p.start && idx < p.start + p.text.length);
+    if (p) selWord = p.wi;
+    tapIndex = -1;
+  }
+  renderLine(); $("linedlg").showModal(); loadWords(c);
+}
 $("linebody").addEventListener("click", async e => {
   const c = lineCard; if (!c) return;
-  const chip = e.target.closest("[data-w]");
-  if (chip) { const w = chip.dataset.w; addWord(w, c.ex?.words?.find(x => x.word === w) || {}, c); renderLine(); return; }
-  const add = e.target.closest("[data-add]");
-  if (add) { const w = add.dataset.add; addWord(w, c.ex?.words?.find(x => x.word === w) || {}, c); renderLine(); return; }
+  const wd = e.target.closest("[data-wi]");
+  if (wd) { const i = Number(wd.dataset.wi); selWord = selWord === i ? -1 : i; selKanji = ""; renderLine(); return; }
+  const kt = e.target.closest("[data-k]");
+  if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
+  if (e.target.id === "starbtn") { const w = c.words[selWord]; addWord(w.base || w.surface, { reading: w.reading, meaning: w.meaning }, c); renderLine(); return; }
   if (e.target.id === "renamebtn") { $("linedlg").close(); openSpeaker(c.spk); return; }
   if (e.target.id === "explainbtn") {
     e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
-    const idx = T.cards.indexOf(c);
-    const around = T.cards.slice(Math.max(0, idx - 8), idx + 3).filter(k => !k.prov && k.ja.trim() && k !== c);
     try {
       c.ex = await askClaude(
-        `You are a friendly Japanese tutor for an English speaker who is learning by listening to a family conversation. ${dialectLine()} Explain one line clearly and briefly.
+        `You are a friendly Japanese tutor for an English speaker who is learning by listening to a family conversation. ${dialectLine()} Explain the grammar of one line clearly and briefly.
 - standard: the line rewritten in standard Japanese (same as the original if it already is).
 - literal: a word-for-word English gloss.
 - points: 2 to 5 grammar points, dialect forms, contractions or nuances, each with the form as it appears and a plain-English explanation under 35 words. Say which forms are dialect and what they are in standard Japanese.
-- words: the useful content words in the line (not particles), dictionary form, hiragana reading, short meaning.
 The transcript comes from speech recognition and may contain errors; if something looks misheard, say what was probably said.`,
-        contextBlock(`Nearby lines for context:\n${around.map(lineFmt).join("\n")}\n\nExplain this line:\n${lineFmt(c)}`),
+        contextBlock(`Nearby lines for context:\n${linesAround(c).map(lineFmt).join("\n")}\n\nExplain this line:\n${lineFmt(c)}`),
         EXPLAIN_SCHEMA, 3000);
       persist(); renderLine();
     } catch (err) { $("explainmsg").textContent = `Could not explain: ${errText(err)}`; e.target.disabled = false; }
   }
 });
-
 // ---------- ask in Japanese ----------
 const ASK_SCHEMA = obj({ ja: str, ruby: str, reading: str, romaji: str, back: str, tip: str });
 let lastAsk = null;
@@ -775,7 +894,7 @@ function renderAsk() {
     <div class="sub" lang="ja">${esc(a.reading)}</div><div class="sub">${esc(a.romaji)}</div>
     <div style="margin-top:6px">Means: ${esc(a.back)}</div>
     ${a.tip ? `<div class="note">${esc(a.tip)}</div>` : ""}
-    <div class="acts"><button type="button" class="btn" id="playbtn">Play</button><button type="button" class="btn" id="slowbtn">Play slowly</button><button type="button" class="btn" id="askvocab">${hasWord(a.ja) ? "Saved" : "Save phrase"}</button></div>`;
+    <div class="acts"><button type="button" class="btn" id="playbtn">Play</button><button type="button" class="btn" id="slowbtn">Play slowly</button></div>`;
 }
 function speak(text, rate) {
   try {
@@ -788,7 +907,6 @@ $("askout").addEventListener("click", e => {
   if (!lastAsk) return;
   if (e.target.id === "playbtn") speak(lastAsk.ja, 0.95);
   if (e.target.id === "slowbtn") speak(lastAsk.ja, 0.6);
-  if (e.target.id === "askvocab" && !hasWord(lastAsk.ja)) { addWord(lastAsk.ja, { reading: lastAsk.reading, meaning: lastAsk.back, sentence: lastAsk.ja, sentenceEn: lastAsk.en }); renderAsk(); }
 });
 $("askform").addEventListener("submit", async e => {
   e.preventDefault();
@@ -833,7 +951,7 @@ function renderRecap(msg) {
   $("recapbody").innerHTML = `<h2>${esc(r.title || "Recap")}</h2><p>${esc(r.overview)}</p>
     ${r.topics?.length ? `<h3>What people talked about</h3><ul>${r.topics.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${r.moments?.length ? `<h3>Moments worth remembering</h3><ul>${r.moments.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
-    ${r.phrases?.length ? `<h3>Phrases to learn</h3><div class="words">${r.phrases.map(p => `<div class="word"><div class="w"><b lang="ja">${esc(p.ja)}</b> <span class="sub">${esc(p.reading)}</span><div>${esc(p.en)}</div>${p.note ? `<div class="sub">${esc(p.note)}</div>` : ""}</div><button type="button" class="${hasWord(p.ja) ? "saved" : ""}" data-p="${esc(p.ja)}" aria-label="Save phrase">${hasWord(p.ja) ? "✓" : "+"}</button></div>`).join("")}</div>` : ""}
+    ${r.phrases?.length ? `<h3>Phrases to learn</h3><div class="words">${r.phrases.map(p => `<div class="word"><div class="w"><b lang="ja">${esc(p.ja)}</b> <span class="sub">${esc(p.reading)}</span><div>${esc(p.en)}</div>${p.note ? `<div class="sub">${esc(p.note)}</div>` : ""}</div></div>`).join("")}</div>` : ""}
     ${r.dialect?.length ? `<h3>Dialect you heard</h3><ul>${r.dialect.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     ${msg ? `<div class="spin">${esc(msg)}</div>` : ""}`;
 }
@@ -864,11 +982,6 @@ function openRecap(auto) {
 }
 $("recapbtn").onclick = () => openRecap(false);
 $("recapagain").onclick = () => S.ak && makeRecap();
-$("recapbody").addEventListener("click", e => {
-  const b = e.target.closest("[data-p]"); if (!b || !T.recap) return;
-  const p = T.recap.phrases.find(x => x.ja === b.dataset.p); if (!p) return;
-  addWord(p.ja, { reading: p.reading, meaning: p.en, sentence: p.ja, sentenceEn: p.en }); renderRecap();
-});
 
 // ---------- save / export ----------
 async function shareFile(text, name, type, msgEl, okNote) {
@@ -1050,7 +1163,7 @@ $("list").addEventListener("click", e => {
   const slip = e.target.closest(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
   if (e.target.tagName === "B") { openSpeaker(c.spk); return; }
-  openLine(c);
+  openLine(c, tappedIndex(e, slip));
 });
 $("spkdlg").addEventListener("close", () => {
   if ($("spkdlg").returnValue === "ok" && spkEditing) {
