@@ -33,6 +33,15 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 - Claude rewrite every 60 s by default with `claude-sonnet-5-5` on low effort, via `@anthropic-ai/sdk@1.17.0` (`dangerouslyAllowBrowser`). Opus 5.5 and Haiku 5.5 are in Settings.
 - Estimated total cost is about $0.84 per hour of talking at the defaults. A running total shows in the top bar.
 
+## Versions
+
+The version shows next to the title. It goes up with every push.
+
+- 1.4: version number in the header
+- 1.3: New dinner (confirm, undo, past dinners, prompt on Start)
+- 1.2: dialect setting, furigana, explanations, vocab and Anki, Ask, recap, transcript save
+- 1.1: first live version
+
 ## Notes
 
 - The page first tries to mint a short-lived Soniox key. If the browser isn't allowed to (CORS), it falls back to the main key, which stays on the phone.

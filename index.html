@@ -28,6 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sa
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ver{font-size:11px;font-weight:400;color:var(--mute);vertical-align:2px;margin-left:2px}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
 .meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap;margin-right:4px}
@@ -104,7 +105,7 @@ textarea{min-height:70px;resize:vertical}
 <body>
 <header>
   <span class="dot" id="dot"></span>
-  <h1>Dinner table</h1>
+  <h1>Dinner table <span class="ver" id="ver"></span></h1>
   <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
   <button class="icon" id="furi" aria-label="Furigana" aria-pressed="false">あ</button>
   <button class="icon" id="vocabbtn" aria-label="Vocab list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
@@ -243,6 +244,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
+const VERSION = "1.4"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -1060,6 +1062,7 @@ $("spkdlg").addEventListener("close", () => {
 });
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
+$("ver").textContent = `v${VERSION}`;
 render();
 window.__dtt = { T, A: () => A, V: () => V, onTokens, runRewrite, exportText, st: () => st };
 }
