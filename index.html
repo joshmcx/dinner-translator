@@ -166,6 +166,14 @@ textarea{min-height:70px;resize:vertical}
     <label for="ak">Anthropic API key</label>
     <input type="password" id="ak" autocomplete="off" spellcheck="false">
     <div class="hint">From platform.claude.com. Stays on this phone only.</div>
+    <label for="spkmode">Speakers</label>
+    <select id="spkmode">
+      <option value="context">Name each line from context (best for big groups)</option>
+      <option value="voices">Name by voice (fine for 2 to 4 people)</option>
+      <option value="colors">Colors only, no names</option>
+      <option value="off">Off, no speaker separation</option>
+    </select>
+    <div class="hint" id="spkhint"></div>
     <label for="dialect">Dialect or region</label>
     <select id="dialect">
       <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
@@ -270,7 +278,7 @@ textarea{min-height:70px;resize:vertical}
 
 <dialog id="spkdlg">
   <form method="dialog">
-  <div class="sheet"><h2>Name this speaker</h2>
+  <div class="sheet"><h2 id="spkh">Name this speaker</h2>
     <input type="text" id="spkname" placeholder="e.g. Grandma"><div class="hint">The recognizer numbers voices. It can mix people up early on.</div></div>
   <div class="foot"><button value="cancel">Cancel</button><button class="pri" value="ok">Save</button></div>
   </form>
@@ -280,7 +288,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.7"; // bump on every push
+const VERSION = "1.8"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -296,7 +304,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low", every:"60", region:"", names:"", bg:"",
-  notes:true, rewrites:true, furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, rewrites:true, spk:"context", furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
@@ -372,6 +380,22 @@ function jaHtml(c) {
 const nodes = new Map();
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
 function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${s}`); }
+// Who said a line. With many people the recognizer's voice numbers drift, so "context" mode names each line
+// on its own (from the listener's pick, or Claude reading the conversation) instead of trusting voice numbers.
+function knownWho(c) { return c.whoUser || (c.rw?.who && c.rw.sure ? c.rw.who : ""); }
+function lineLabel(c) {
+  if (S.spk === "off" || S.spk === "colors") return "";
+  if (S.spk === "voices") return spkLabel(c.spk);
+  if (c.whoUser) return c.whoUser;
+  if (c.rw?.who) return c.rw.who + (c.rw.sure ? "" : "?");
+  return S.rewrites ? "" : spkLabel(c.spk);
+}
+function hashColor(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % (COLORS.length - 1)]; }
+function lineColor(c) {
+  if (S.spk === "off") return "var(--line)";
+  if (S.spk === "context") { const w = c.whoUser || c.rw?.who; return w ? hashColor(w.replace(/\?$/, "")) : "var(--line)"; }
+  return spkColor(c.spk);
+}
 let saveSoon = null;
 function persist() {
   clearTimeout(saveSoon);
@@ -393,8 +417,8 @@ function render() {
       list.appendChild(el); nodes.set(c.id, el);
     }
     el.classList.toggle("prov", c.prov);
-    el.style.setProperty("--c", spkColor(c.spk));
-    el.querySelector("b").textContent = spkLabel(c.spk);
+    el.style.setProperty("--c", lineColor(c));
+    el.querySelector("b").textContent = lineLabel(c);
     el.querySelector(".ts").textContent = new Date(c.t0 || c.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
     const en = el.querySelector(".en");
@@ -477,7 +501,7 @@ async function startLive() {
     model: STT_MODEL,
     language_hints: ["ja", "en"],
     enable_language_identification: true,
-    enable_speaker_diarization: true,
+    enable_speaker_diarization: S.spk !== "off",
     translation: { type: "one_way", target_language: "en" },
     context: sonioxContext(),
     auto_reconnect: true,
@@ -536,7 +560,8 @@ function startDemo() {
 function fakeRewrite(cards) {
   for (const c of cards) {
     const i = DEMO.findIndex(d => d[1] === c.ja);
-    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], len: c.ja.length };
+    const who = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
+    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], who: who[c.spk], sure: c.spk !== "3", len: c.ja.length };
   }
   T.guesses = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
   render();
@@ -629,7 +654,8 @@ function contextBlock(extraLines) {
     extraLines,
   ].filter(Boolean).join("\n\n");
 }
-const lineFmt = c => `[${c.id}] S${c.spk}${T.names[c.spk] ? ` (${T.names[c.spk]})` : ""}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+const whoTag = c => { const w = S.spk === "context" ? knownWho(c) : T.names[c.spk]; return w ? ` (${w}${c.whoUser ? ", set by listener" : ""})` : ""; };
+const lineFmt = c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
 
 // ---------- rewrite (slow lane) ----------
 function rewriteSystem() {
@@ -641,13 +667,15 @@ For each line under "Lines to rewrite":
 - en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: who is talking to whom, what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". If the line is already English, return it cleaned up.
 - note: when the line has a dialect form, a casual contraction, or an expression worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
+- who: who most likely said this line, as a short name or role ("Grandma", "Dad", "Kenji", "older kid"). Work it out from the conversation itself: who was addressed just before, who answers a question, names and kinship words people use, what each person talks about, and names the listener set (those are facts). The speaker numbers come from voice separation, which gets unreliable with many people at the table, so treat them only as a weak hint. Use "" if you cannot tell.
+- sure: true only when the context makes the speaker clear, false for a reasonable guess.
 
 Also return:
 - summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
 - speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
 }
 const REWRITE_SCHEMA = obj({
-  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str })),
+  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" } })),
   summary: str,
   speakers: arr(obj({ speaker: str, guess: str })),
 });
@@ -672,14 +700,14 @@ async function runRewrite(all) {
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-15);
   const user = contextBlock([
     earlier.length && `Earlier lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
-    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${T.names[c.spk] ? ` (${T.names[c.spk]})` : ""}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
+    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length]));
   try {
     const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length };
+      if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
     for (const s of out.speakers || []) if (s.guess) T.guesses[s.speaker.replace(/^S/i, "")] = s.guess;
@@ -783,7 +811,7 @@ function renderLine() {
   const kanjiIn = w ? [...new Set([...(w.surface + w.base)].filter(ch => KANJI_ONE.test(ch)))] : [];
   const starred = w && hasWord(w.base || w.surface);
   $("linebody").innerHTML = `
-    <div class="who" style="--c:${spkColor(c.spk)}"><b>${esc(spkLabel(c.spk))}</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
+    <div class="who" style="--c:${lineColor(c)}"><b>${esc(lineLabel(c) || "Line")}</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
     <div class="big line" lang="ja">${parts.map(p => p.wi === undefined ? esc(p.text) : `<button type="button" class="wd${p.wi === selWord ? " sel" : ""}" data-wi="${p.wi}">${esc(p.text)}</button>`).join("")}</div>
     <div class="hint">${c.words ? "Tap a word." : wordsBusy ? "Splitting into words…" : esc(c.wordsErr || "")}</div>
     ${w ? `<div class="panel">
@@ -809,7 +837,16 @@ function renderLine() {
       ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
       ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}`
     : `<div class="acts"><button type="button" class="btn" id="explainbtn">Explain the grammar</button></div><div id="explainmsg" class="spin"></div>`}
-    <div class="acts"><button type="button" class="btn" id="renamebtn">Rename speaker</button></div>`;
+    ${S.spk === "context" ? `<h3>Who said this?</h3><div class="chips">${whoChoices(c).map(n => `<button type="button" class="chip${c.whoUser === n ? " saved" : ""}" data-who="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-who="__other">Someone else…</button>${c.whoUser ? `<button type="button" class="chip" data-who="__clear">Not sure</button>` : ""}</div>`
+      : S.spk === "voices" ? `<div class="acts"><button type="button" class="btn" id="renamebtn">Rename this voice</button></div>` : ""}`;
+}
+function whoChoices(c) {
+  const seen = new Map();
+  const add = n => { n = String(n || "").replace(/\?$/, "").trim(); if (n && !seen.has(n)) seen.set(n, 1); };
+  Object.values(T.names).forEach(add);
+  for (const k of T.cards.slice().reverse()) { add(k.whoUser); if (k.rw?.who) add(k.rw.who); if (seen.size >= 10) break; }
+  if (c.rw?.who) add(c.rw.who);
+  return [...seen.keys()].slice(0, 10);
 }
 function linesAround(c) {
   const idx = T.cards.indexOf(c);
@@ -895,6 +932,12 @@ $("linebody").addEventListener("click", async e => {
   if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
   if (e.target.id === "starbtn") { const w = c.words[selWord]; addWord(w.base || w.surface, { reading: w.reading, meaning: w.meaning }, c); renderLine(); return; }
   if (e.target.id === "renamebtn") { $("linedlg").close(); openSpeaker(c.spk); return; }
+  const wb = e.target.closest("[data-who]");
+  if (wb) {
+    const v = wb.dataset.who;
+    if (v === "__other") { $("linedlg").close(); whoEditing = c; $("spkh").textContent = "Who said this line?"; $("spkname").value = ""; $("spkdlg").showModal(); return; }
+    c.whoUser = v === "__clear" ? "" : v; persist(); renderLine(); render(); return;
+  }
   if (e.target.id === "explainbtn") {
     e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
     try {
@@ -1034,7 +1077,8 @@ function exportText(kind) {
   const title = { full: "Dinner table transcript", ja: "食卓の会話", en: "Dinner table transcript (English)" }[kind];
   const out = [`# ${title}`, `${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}, ${tm(d0)}`, ""];
   const spks = [...new Set(cards.map(c => c.spk))];
-  if (kind !== "ja") out.push("Speakers: " + spks.map(s => `${spkLabel(s)}${T.names[s] ? "" : ` (S${s})`}`).join(", "), "");
+  const people = S.spk === "voices" ? spks.map(s => `${spkLabel(s)}${T.names[s] ? "" : ` (S${s})`}`) : [...new Set(cards.map(lineLabel).filter(Boolean).map(x => x.replace(/\?$/, "")))];
+  if (kind !== "ja" && people.length) out.push("Speakers: " + people.join(", "), "");
   const r = T.recap;
   if (kind === "full" && r) {
     out.push(`## ${r.title || "Recap"}`, "", r.overview, "");
@@ -1046,7 +1090,7 @@ function exportText(kind) {
   else if (kind === "full" && T.summary) out.push("Summary: " + T.summary, "");
   out.push("---", "");
   for (const c of cards) {
-    const who = spkLabel(c.spk), en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
+    const who = lineLabel(c) || "·", en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
     if (kind === "ja") { out.push(`${who}: ${c.ja.trim()}`, ""); continue; }
     if (kind === "en") { out.push(`${who}: ${en}`, ""); continue; }
     out.push(`**${who}** · ${tm(c.t0 || c.ts)}`, c.ja.trim());
@@ -1085,18 +1129,28 @@ function estimate() {
   const claude = calls * (2500 * pi + 900 * po) / 1e6;
   $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech + about $${claude.toFixed(2)} rewrites). Explanations, Ask and Recap cost about a cent each. The real running total shows at the top.`;
 }
+function spkHint() {
+  const m = $("spkmode").value;
+  $("spkhint").textContent = {
+    context: "Claude names each line from what people say (names, who answers whom). Tap a line to fix it. Needs Claude rewrites on; with them off it falls back to voice numbers.",
+    voices: "Trusts the voice numbers from the recognizer. Works with a few clear voices, drifts with a crowd.",
+    colors: "Keeps the colored bars per voice, no names, so nothing is labeled wrong.",
+    off: "One plain list, no speaker guessing at all. Takes effect next time you press Start.",
+  }[m];
+}
+$("spkmode").addEventListener("change", spkHint);
 function syncOther() { $("dialectOther").style.display = $("dialect").value === "other" ? "" : "none"; }
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; estimate(); syncOther(); renderPast();
+  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk || "context"; spkHint(); estimate(); syncOther(); renderPast();
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); $("rwon").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
 $("form").addEventListener("submit", () => {
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; save("dtt.settings", S);
+  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; save("dtt.settings", S);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
@@ -1208,15 +1262,17 @@ $("go").onclick = () => running ? stopAll() : startPressed();
 $("demo").onclick = () => { if (!running) startDemo(); };
 
 // tap a slip for the explanation sheet; tap a speaker name to rename
-let spkEditing = null;
-function openSpeaker(spk) { spkEditing = spk; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
+let spkEditing = null, whoEditing = null;
+function openSpeaker(spk) { spkEditing = spk; $("spkh").textContent = "Name this speaker"; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
 $("list").addEventListener("click", e => {
   const slip = e.target.closest(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
-  if (e.target.tagName === "B") { openSpeaker(c.spk); return; }
+  if (e.target.tagName === "B" && S.spk === "voices") { openSpeaker(c.spk); return; }
   openLine(c, tappedIndex(e, slip));
 });
 $("spkdlg").addEventListener("close", () => {
+  if ($("spkdlg").returnValue === "ok" && whoEditing) { const v = $("spkname").value.trim(); if (v) whoEditing.whoUser = v; persist(); render(); const c = whoEditing; whoEditing = null; openLine(c); return; }
+  whoEditing = null;
   if ($("spkdlg").returnValue === "ok" && spkEditing) {
     const v = $("spkname").value.trim();
     if (v) T.names[spkEditing] = v; else delete T.names[spkEditing];
