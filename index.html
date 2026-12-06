@@ -312,7 +312,7 @@ textarea{min-height:70px;resize:vertical}
       <option value="other">Other…</option>
     </select>
     <input type="text" id="dialectOther" placeholder="e.g. Kagoshima-ben" style="display:none;margin-top:8px">
-    <div class="hint">The dialect the family speaks. The phone hears dialect words right more often when it knows what to expect, and Claude translates and explains them as that dialect (better English, notes, word lookups, Ask, recap). The wrong pick means more misheard words and odd notes.</div>
+    <div class="hint">The dialect the family speaks. The phone hears dialect words right more often when it knows what to expect, and Claude translates and explains them as that dialect (better English, notes, "Ask Claude about this line", Explain, Ask, recap). The wrong pick means more misheard words and odd notes.</div>
     <label for="names">Family names and words</label>
     <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
     <div class="hint">One per line. Names and words listed here get spelled right far more often, in both the Japanese and the English. Write "ばあちゃん = Grandma" to also say how a word should be put into English.</div>
@@ -336,7 +336,7 @@ textarea{min-height:70px;resize:vertical}
 
     <h3 class="sec">After dinner</h3>
     <label class="chk"><input type="checkbox" id="autorecap" checked> Make a recap when I stop</label>
-    <div class="hint">On: when you tap Stop, a short recap with phrases to learn is written on this phone right away, for about a cent. Off: nothing is written until you ask for it. Recap, Ask, Explain and "Ask Claude about this line" only use Claude when you tap them, even with Claude off above. Word meanings when you tap a line are free.</div>
+    <div class="hint">On: when you tap Stop, a short recap with phrases to learn is written on this phone right away. It costs about a cent with Haiku, about 20 cents with Sonnet and about 40 with Opus. Off: nothing is written until you ask for it. Recap, Ask, Explain and "Ask Claude about this line" only use Claude when you tap them, even with Claude off above. Word meanings when you tap a line are free.</div>
     <details class="adv" id="adv"><summary>API keys and advanced</summary>
     <label for="sx">Soniox API key</label>
     <input type="password" id="sx" autocomplete="off" spellcheck="false">
@@ -350,10 +350,10 @@ textarea{min-height:70px;resize:vertical}
       <option value="claude-opus-5-5">Opus 5.5 (2x Sonnet's cost)</option>
       <option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option>
     </select>
-    <div class="hint">Which Claude writes the summary strip, word lookups, Explain, Ask and the recap. Haiku is the fastest and by far the cheapest. Sonnet costs about 20 times as much and Opus about 40 times, for somewhat better summaries. Better English and notes always use Haiku, for speed.</div>
+    <div class="hint">Which Claude writes the summary strip, the recap, Ask, Explain and "Ask Claude about this line". It also looks up a kanji when the free kanji site cannot be reached. Word meanings when you tap a line are free and do not use Claude at all. Haiku is the fastest and by far the cheapest. Sonnet costs about 20 times as much and Opus about 40 times, for somewhat better summaries. Better English and notes always use Haiku, for speed.</div>
     <label for="effort">Effort</label>
     <select id="effort"><option value="low">Low (fast)</option><option value="medium">Medium</option></select>
-    <div class="hint">How hard that model thinks before it answers. Low answers sooner and costs less. Medium takes more care, so answers come later and cost more.</div>
+    <div class="hint">How hard that model thinks before it answers. Low answers sooner and costs less. Medium takes more care, so answers come later and cost more. With Haiku picked, this also sets Better English and notes, so on Medium each line gets its better English later. With Sonnet or Opus picked, those stay on Low.</div>
     <label for="every">Summary every</label>
     <select id="every"><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select>
     <div class="hint">How often Claude updates the summary strip and looks for chime-ins and chef talk. Shorter keeps the strip closer to what is being said right now and costs more. <span id="sumcost"></span></div>
@@ -422,7 +422,7 @@ textarea{min-height:70px;resize:vertical}
   <p id="wrapinfo" style="margin-top:0"></p>
   <div class="savelist">
     <button type="button" id="wrapclaude"><b>Send to your Claude app</b><span>Whole transcript and timeline, with a request for a full recap and phrases to learn. Pick Claude in the share sheet. Runs on your plan.</span></button>
-    <button type="button" id="wraprecap"><b>Quick recap here</b><span id="wraprecapsub">A short recap on this phone, about a cent.</span></button>
+    <button type="button" id="wraprecap"><b>Quick recap here</b><span id="wraprecapsub">A short recap on this phone.</span></button>
     <button type="button" id="wrapstudy"><b>Study cards</b><span id="wrapstudysub"></span></button>
     <button type="button" id="wrapdbg"><b>Save the debug log</b><span>Timing, costs, lag and connection history, so problems can be tuned. Send it in the project chat.</span></button>
   </div>
@@ -487,6 +487,8 @@ const PRICES = {
   "claude-opus-5-5":   [4, 20, 5, 0.20],
   "claude-haiku-5-5":  [0.10, 0.50, 0.125, 0.01],
 };
+// "About a cent" is only true for the cheapest model: the others cost that many times more for the same recap.
+const centsFor = m => { const x = Math.round((PRICES[m] || PRICES["claude-haiku-5-5"])[1] / PRICES["claude-haiku-5-5"][1]); return x > 1 ? `about ${x} cents` : "about a cent"; };
 const COLORS = ["#e0662f","#3d8bd4","#3fae5a","#b85cc9","#d9a227","#d2486a","#2fa3a0","#8a7a6a"];
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -2002,7 +2004,7 @@ function estimate() {
   const strip = 3600 / Number($("every").value) * (2500 * pi + 600 * po) / 1e6; // summary pass per hour with the picked model
   const claude = !on ? 0 : (better || notes ? 0.25 : 0) + (sum ? strip : 0);
   $("sumcost").textContent = $("sumcost2").textContent = `With the model picked now, about $${strip.toFixed(2)} an hour.`;
-  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech${claude ? ` + about $${claude.toFixed(2)} Claude` : ""}). Explanations, Ask and Recap cost about a cent each. The real running total shows at the top.`;
+  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech${claude ? ` + about $${claude.toFixed(2)} Claude` : ""}). ${centsFor($("model").value) !== "about a cent" ? `With this model a recap costs ${centsFor($("model").value)}, and each Explain or Ask a few cents.` : "Explanations, Ask and Recap cost about a cent each."} The real running total shows at the top.`;
 }
 function syncOther() { $("dialectOther").style.display = $("dialect").value === "other" ? "" : "none"; }
 function openSettings() {
@@ -2245,7 +2247,7 @@ function openWrap() {
   $("wrapmsg").textContent = "";
   for (const id of ["wrapclaude", "wraprecap", "wrapdbg"]) $(id).classList.remove("done");
   $("wraprecap").style.display = S.ak ? "" : "none"; $("wrapstudysub").textContent = studySub();
-  $("wraprecapsub").textContent = "A short recap on this phone, about a cent.";
+  $("wraprecapsub").textContent = `A short recap on this phone, ${centsFor(S.model)}.`;
   if (!$("wrapdlg").open) $("wrapdlg").showModal();
   if (S.autorecap && S.ak && !T.recap) {
     $("wraprecapsub").textContent = "Writing it now…";
