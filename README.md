@@ -51,6 +51,7 @@ The version shows next to the title. It goes up with every push.
 - 1.19: a real sentence never gets stuck onto a back-channel slip (same or other voice)
 - 1.20: debug log also includes Claude's rewrites and topic tags for recent lines
 - 1.21: voice separation stays on behind the scenes with Speakers off (helps topic guesses and Claude), topic guess follows each voice's own thread, debug log records first guess vs Claude's tag
+- 1.22: running one-line summaries of each live conversation at the top, topics named by real subject, no lines left without a rewrite after fast stretches, tap-to-filter removed for now
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word

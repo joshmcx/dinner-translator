@@ -52,10 +52,15 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .slip.prov{opacity:.6}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
-.topic{margin-left:auto;color:var(--t);font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
+.topic{margin-left:auto;color:var(--t);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .topic:not(:empty)::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--t);margin-right:.35em;vertical-align:.05em}
 #nowbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;white-space:nowrap;font-size:13px}
 #nowbar .lbl{color:var(--mute)}
+#nowbar.rows{flex-direction:column;align-items:stretch;gap:2px;white-space:normal;overflow:hidden}
+#nowbar .row{display:flex;align-items:center;gap:8px;min-height:24px;padding:1px 6px;border-radius:8px;font-size:calc(14px * min(var(--fs,1) + .15, 1.1))}
+#nowbar .row .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--t)}
+#nowbar .row .g{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+#nowbar .row.on{background:var(--note)}
 #nowbar button{flex:none;min-height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--t);background:transparent;color:var(--t);font-weight:600;cursor:pointer}
 #nowbar button.on{background:var(--t);color:#fff}
 .topic.guess{opacity:.55;font-weight:500}
@@ -317,7 +322,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.21"; // bump on every push
+const VERSION = "1.22"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -750,6 +755,7 @@ function fakeRewrite(cards) {
     if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], who: who[c.spk], sure: c.spk !== "3", topic: topics[i], len: c.ja.length };
   }
   T.guesses = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
+  T.now = [{ topic: "the food", gist: "Grandma's oysters from Grandpa; everyone's full" }, { topic: "baseball", gist: "Dad wondering how the Carp will do next year" }]; T.nowAt = Date.now();
   render();
 }
 
@@ -865,14 +871,16 @@ For each line under "Lines to rewrite":
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
 - who: who most likely said this line, as a short name or role ("Grandma", "Dad", "Kenji", "older kid"). Work it out from the conversation itself: who was addressed just before, who answers a question, names and kinship words people use, what each person talks about, and names the listener set (those are facts). The speaker numbers come from voice separation, which gets unreliable with many people at the table, so treat them only as a weak hint. Use "" if you cannot tell.
 - sure: true only when the context makes the speaker clear, false for a reasonable guess.
-- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. The speaker numbers help a little: people usually stay in their own conversation for a while. Reuse an existing label from "Topics so far" exactly when the line continues that thread; make a new label only for a genuinely new subject. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
+- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. The speaker numbers help a little: people usually stay in their own conversation for a while. Labels name the actual subject in a few words ("potato salad", "dating ages", "uncle's trip"), never something generic like "the video", "chat" or "dinner". Reuse an existing label from "Topics so far" exactly when the line really continues that subject; when the subject moves on, even with the same people talking, start a new label. A big table usually has 2 to 4 subjects alive at once and they change every few minutes. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
 
 Also return:
+- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic (the same label you use on lines) and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Chiko planning Tokyo trip, flights are pricey", "Grandpa teasing Shin about dating ages"). Use names when you know them.
 - summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
 - speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
 }
 const REWRITE_SCHEMA = obj({
   rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" }, topic: str })),
+  now: arr(obj({ topic: str, gist: str })),
   summary: str,
   speakers: arr(obj({ speaker: str, guess: str })),
 });
@@ -889,7 +897,10 @@ function needsRewrite(c, i, all) {
 }
 async function runRewrite(all) {
   if (inFlight || !S.rewrites) return;
-  const todo = T.cards.filter((c, i) => needsRewrite(c, i, all)).slice(-25);
+  // Oldest first, 30 at a time, so a fast stretch of short lines can't leave some lines never rewritten or tagged.
+  const from = Math.max(0, T.cards.length - 150);
+  const waiting = T.cards.filter((c, i) => i >= from && needsRewrite(c, i, all));
+  const todo = waiting.slice(0, 30), backlog = waiting.length > todo.length;
   if (!todo.length) return;
   if (!S.ak || (demoMode && !S.ak)) { if (!rec) fakeRewrite(todo); return; }
   inFlight = true;
@@ -908,8 +919,10 @@ async function runRewrite(all) {
       if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, topic: (r.topic || "").trim().toLowerCase().slice(0, 24), len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
+    if (out.now?.length) { T.now = out.now.slice(0, 3).map(n => ({ topic: (n.topic || "").trim().toLowerCase().slice(0, 24), gist: (n.gist || "").trim().slice(0, 90) })).filter(n => n.gist); T.nowAt = Date.now(); (T.nowLog = T.nowLog || []).push([T.nowAt, T.now]); if (T.nowLog.length > 40) T.nowLog.shift(); }
     for (const s of out.speakers || []) if (s.guess) T.guesses[s.speaker.replace(/^S/i, "")] = s.guess;
     if (running && rec) status("Listening.");
+    if (backlog && running) setTimeout(() => { if (running) runRewrite(false); }, 2000); // catch up right away
   } catch (e) {
     console.error(e);
     status(`Rewrite failed: ${errText(e)}`, "err");
@@ -1366,7 +1379,7 @@ $("form").addEventListener("submit", () => {
   render();
 });
 $("gear").onclick = openSettings;
-$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", c.rw?.topic || "", c.tg || "", c.rw?.who || "", c.spk]) }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
+$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", c.rw?.topic || "", c.tg || "", c.rw?.who || "", c.spk]), now: T.nowLog || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
@@ -1484,14 +1497,19 @@ function renderNow() {
     if (t && !seen.includes(t)) seen.push(t);
     if (seen.length >= 3) break;
   }
+  // Claude's one-line gists of what each live conversation is about right now, if fresh; else just the topic names.
+  const gists = T.now && Date.now() - (T.nowAt || 0) < 3 * 60e3 ? T.now : null;
   if (topicFilter && !seen.includes(topicFilter)) seen.push(topicFilter);
-  const sig = seen.join("|") + "#" + topicFilter;
+  const sig = (gists ? JSON.stringify(gists) : seen.join("|")) + "#" + topicFilter;
   if (sig === nowSig) return; nowSig = sig;
   const bar = $("nowbar");
-  bar.style.display = seen.length ? "" : "none";
-  bar.innerHTML = `<span class="lbl">Now:</span>` + seen.map(t => `<button type="button" data-t="${esc(t)}" class="${t === topicFilter ? "on" : ""}" style="--t:${topicColor(t)}">${esc(t)}</button>`).join("");
+  bar.classList.toggle("rows", !!gists);
+  bar.style.display = gists || seen.length ? "" : "none";
+  bar.innerHTML = gists
+    ? gists.map(n => `<div class="row${n.topic === topicFilter ? " on" : ""}" data-t="${esc(n.topic)}" style="--t:${n.topic ? topicColor(n.topic) : "var(--mute)"}"><span class="dot"></span><span class="g">${esc(n.gist)}</span></div>`).join("")
+    : `<span class="lbl">Now:</span>` + seen.map(t => `<button type="button" data-t="${esc(t)}" class="${t === topicFilter ? "on" : ""}" style="--t:${topicColor(t)}">${esc(t)}</button>`).join("");
 }
-$("nowbar").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTopicFilter(topicFilter === b.dataset.t ? "" : b.dataset.t); });
+// Tap-to-filter was removed in v1.22 (not useful at a big table; on the roadmap for smaller dinners). setTopicFilter stays for later.
 function setTopicFilter(t) {
   topicFilter = t;
   $("topicfilter").textContent = t ? `#list .slip[data-topic]:not([data-topic="${CSS.escape(t)}"]){display:none}` : "";
@@ -1505,8 +1523,6 @@ $("topicbar").onclick = () => setTopicFilter("");
 let spkEditing = null, whoEditing = null;
 function openSpeaker(spk) { spkEditing = spk; $("spkh").textContent = "Name this speaker"; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
 $("list").addEventListener("click", e => {
-  const tp = e.target.closest(".topic");
-  if (tp && tp.dataset.t) { setTopicFilter(topicFilter === tp.dataset.t ? "" : tp.dataset.t); return; }
   const slip = e.target.closest(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
   if (e.target.tagName === "B" && S.spk === "voices") { openSpeaker(c.spk); return; }
