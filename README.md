@@ -9,7 +9,7 @@ A phone web page that listens to a family conversation in Japanese (casual, Hiro
 It also has:
 
 - **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
-- **Furigana**: the あ button in the top bar.
+- **Furigana** and **text size**: in Settings (the gear), under Reading. They change right away.
 - **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
