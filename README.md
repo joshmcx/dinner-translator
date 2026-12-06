@@ -12,7 +12,7 @@ It also has:
 - **Furigana** and **text size**: in Settings (the gear), under Reading. They change right away.
 - **Tonight's table**: starting a new dinner asks how many people are there and whether it is at home or a restaurant, and sets speaker colors, small replies, the summary timing and chef cards to fit. It shows what it sets, and can be skipped or switched off.
 - **Small replies** (うん, はい, yeah) can be hidden in Settings. They stay in the saved transcript, and the export for the Claude app folds each run into one line with a count.
-- **Tap a word** in any line: definition in context (dialect aware, from Claude), then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap.
+- **Tap a word** in any line: its dictionary meaning right away, free, with no Claude call and no Anthropic key. It shows the word as said, the dictionary form (食べなかった comes from 食べる), the reading, the kind of word and up to three meanings. The dictionary (2.1 MB) downloads the first time you tap a line and stays on the phone, so it works without a connection after that. Dialect forms it does not know show "Not in the dictionary" with an **Ask Claude about this line** button, which gives the dialect-aware split in context as before. Then tap a kanji for meanings, on/kun readings, strokes, grade and JLPT (KANJIDIC via kanjiapi.dev). Explain the grammar is one more tap (Claude).
 - **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
 - **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
 - **Save**: the transcript as Markdown (everything, Japanese only, or English only) through the phone's share sheet.
@@ -33,6 +33,8 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 - Soniox `stt-rt-v6` with speaker diarization, language ID, endpoint detection ("Faster English") and one-way JA→EN translation, via `@soniox/client@2.6.0`. Billed at $2 per million audio tokens plus $4 per million text tokens, which comes to about $0.14 to $0.17 an hour at a busy table.
 - Claude Haiku 5.5 (`claude-haiku-5-5`, $0.10 / $0.50 per million tokens) via `@anthropic-ai/sdk@1.17.0` (`dangerouslyAllowBrowser`): a quick better-English pass per sentence, and a summary pass every 20 s. Sonnet 5.5 and Opus 5.5 can be picked in Settings for the summary pass, Explain, Ask and Recap.
 - Total is roughly $0.50 an hour of talking at the defaults. A running total shows in the top bar.
+- Word lookups run in the browser (`dict.js`), with no tokenizer: the line is cut into the fewest, most everyday dictionary words, and verb and adjective endings are undone by rule, the way Yomitan and 10ten do it. Checked Dec 2026: kuromoji forks need a 17 to 18 MB dictionary, lindera-wasm with IPADIC 13 to 18 MB, Sudachi wasm over 100 MB, and each still needs JMdict on top for English. This way needs 2.1 MB.
+- Word data: JMdict, from the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 (https://www.edrdg.org/edrdg/licence.html). The files in `dict/` are made from it by `tools/build-dict.mjs` and are under the same licence. `dict/core.gz` (2.1 MB, about 39,000 entries) has every word with a JMdict priority tag, the grammar words, and casual, dialect and food words. `dict/more.gz` (5.1 MB, about 123,000 entries) has the rest, less old-text words, technical jargon, species names and very long compounds; it is fetched in the background when the page is not listening, or from a button on a missed word.
 
 ## Versions
 
@@ -75,7 +77,13 @@ The version shows next to the title. It goes up with every push.
 - 1.2: dialect setting, furigana, explanations, vocab and Anki, Ask, recap, transcript save
 - 1.1: first live version
 
+## Rebuilding the dictionary
+
+`node tools/build-dict.mjs` downloads the JMdict snapshot and writes `dict/core.gz` and `dict/more.gz`. Commit them, and bump `VER` at the top of `dict.js` so phones fetch the new files. Nothing is built on the server.
+
 ## Notes
 
 - The page first tries to mint a short-lived Soniox key. If the browser isn't allowed to (CORS), it falls back to the main key, which stays on the phone.
 - Endpoint detection is on by default (Faster English). Soniox says it lowers speaker separation accuracy, which matters little now that lines are unnamed.
+- Word lookups pick the most likely dictionary word without knowing the sentence, so a word with several readings or meanings can come up wrong ("Could also be" lists the others). Furigana still comes only from Claude for the same reason: a wrong reading is worse than none.
+- The dictionary sits in the browser's cache storage. Safari can clear that for a site that has not been opened for a few weeks, unless the page is on the home screen. It downloads again on the next tap.
