@@ -69,8 +69,6 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .grp.chef .note{display:block!important;margin:6px 0 0;padding:4px 8px}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
-.topic{margin-left:auto;color:var(--t);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
-.topic:not(:empty)::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--t);margin-right:.35em;vertical-align:.05em}
 #nowbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;white-space:nowrap;font-size:13px}
 #nowbar .lbl{color:var(--mute)}
 #nowbar.rows{flex-direction:column;align-items:stretch;gap:2px;white-space:normal;overflow:hidden}
@@ -78,10 +76,6 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #nowbar .row .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--t)}
 #nowbar .row .g{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
 #nowbar .row.on{background:var(--note)}
-#nowbar button{flex:none;min-height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--t);background:transparent;color:var(--t);font-weight:600;cursor:pointer}
-#nowbar button.on{background:var(--t);color:#fff}
-.topic.guess{opacity:.55;font-weight:500}
-#topicbar{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--t);background:var(--slip);color:var(--t);font-size:14px;font-weight:600;cursor:pointer}
 .ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.6;word-break:break-word}
 .furi .ja{line-height:2.1}
 .compact .grp{padding:6px 10px 7px;margin-bottom:6px;border-left-width:4px;border-radius:8px}
@@ -154,8 +148,6 @@ textarea{min-height:70px;resize:vertical}
 .phead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
 .pw{font-family:"Noto Sans JP",sans-serif;font-size:24px;font-weight:600}
 .pm{font-size:17px;margin-top:4px}
-.star{flex:none;width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--slip);font-size:22px;cursor:pointer;color:var(--mute)}
-.star.on{color:var(--acc2);border-color:var(--acc2)}
 .ktiles{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .kt{width:56px;height:56px;border-radius:12px;border:1px solid var(--line);background:var(--slip);font-family:"Noto Sans JP",sans-serif;font-size:30px;cursor:pointer}
 .kt.sel{border-color:var(--acc);background:var(--note)}
@@ -167,6 +159,7 @@ textarea{min-height:70px;resize:vertical}
 .toast button{min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--acc);color:#fff;font-weight:600;cursor:pointer}
 .danger{background:#c23b2a!important;border-color:#c23b2a!important;color:#fff!important;font-weight:600}
 .past{display:grid;gap:8px;margin-top:6px}
+.adv{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.adv summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
 @media (prefers-reduced-motion:no-preference){.grp.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
 </style>
 </head>
@@ -177,12 +170,11 @@ textarea{min-height:70px;resize:vertical}
   <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
   <button class="icon" id="furi" aria-label="Furigana" aria-pressed="false">あ</button>
   <button class="icon" id="sizebtn" aria-label="Text size" style="font-family:Inter,sans-serif">Aa</button>
-  <button class="icon" id="vocabbtn" aria-label="Vocab list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="nowbar" style="display:none"></div>
 <main id="main">
-  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button><button type="button" id="topicbar" style="display:none"></button></div><style id="topicfilter"></style>
+  <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button></div>
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
@@ -203,28 +195,14 @@ textarea{min-height:70px;resize:vertical}
   <form method="dialog" id="form">
   <div class="sheet">
     <h2>Settings</h2>
-    <label class="chk" style="margin-top:0;font-weight:600"><input type="checkbox" id="rwon"> Claude rewrites</label>
-    <div class="hint" id="rwhint"></div>
-    <label class="chk"><input type="checkbox" id="quick"> Quick better English</label>
-    <div class="hint">Each real sentence gets Claude's better English and notes a few seconds after it's said, while it's still on screen. Uses Haiku, about $0.25 an hour more. The "✓" number at the top is how many seconds that takes.</div>
-    <label for="sx">Soniox API key</label>
-    <input type="password" id="sx" autocomplete="off" spellcheck="false">
-    <div class="hint">From console.soniox.com. Stays on this phone only.</div>
-    <label for="ak">Anthropic API key</label>
-    <input type="password" id="ak" autocomplete="off" spellcheck="false">
-    <div class="hint">From platform.claude.com. Stays on this phone only.</div>
-    <label class="chk" style="font-weight:600"><input type="checkbox" id="fast"> Faster English</label>
-    <div class="hint">Soniox finishes each sentence within about 1.5 seconds of a pause instead of waiting for a long one. English shows up sooner, but telling voices apart gets a little worse. The "EN" number at the top is how far the English is running behind.</div>
+    <label class="chk" style="margin-top:0;font-weight:600"><input type="checkbox" id="fast"> Faster English</label>
+    <div class="hint">Soniox finishes each sentence within about 1.5 seconds of a pause instead of waiting for a long one. The "EN" number at the top is how far the English is running behind.</div>
     <label for="spkmode">Speakers</label>
     <select id="spkmode">
-      <option value="context">Name each line from context (best for big groups)</option>
-      <option value="voices">Name by voice (fine for 2 to 4 people)</option>
-      <option value="colors">Colors only, no names</option>
-      <option value="off">Off, no speaker separation</option>
+      <option value="off">Off, one plain list</option>
+      <option value="colors">Colors per voice, no names</option>
     </select>
-    <div class="hint" id="spkhint"></div>
-    <button type="button" class="btn" id="spkreset" style="margin-top:8px">Reset speakers</button>
-    <div class="hint">Forgets every speaker name and guess, including Claude's. The lines stay.</div>
+    <div class="hint">Colors gives each voice its own bar color. It drifts with a big group, so Off is best for big tables.</div>
     <label for="dialect">Dialect or region</label>
     <select id="dialect">
       <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
@@ -239,6 +217,24 @@ textarea{min-height:70px;resize:vertical}
     </select>
     <input type="text" id="dialectOther" placeholder="e.g. Kagoshima-ben" style="display:none;margin-top:8px">
     <div class="hint">Used by the speech recognizer, the rewrites, explanations and the Ask helper.</div>
+    <label for="theme">Look</label>
+    <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <label class="chk"><input type="checkbox" id="notes" checked> Show dialect and learning notes</label>
+    <label class="chk"><input type="checkbox" id="autorecap" checked> Make a recap when I stop</label>
+    <label for="names">Family names and words</label>
+    <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
+    <div class="hint">Helps both the speech recognizer and Claude spell names right.</div>
+    <label for="bg">Background</label>
+    <textarea id="bg" placeholder="e.g. My wife's family. Grandma and Grandpa are in their 80s and speak strong dialect. The kids mix in English. I'm an intermediate learner."></textarea>
+    <details class="adv" id="adv"><summary>Claude, API keys and advanced</summary>
+    <label class="chk" style="font-weight:600"><input type="checkbox" id="rwon"> Claude rewrites</label>
+    <div class="hint" id="rwhint"></div>
+    <label for="sx">Soniox API key</label>
+    <input type="password" id="sx" autocomplete="off" spellcheck="false">
+    <div class="hint">From console.soniox.com. Stays on this phone only.</div>
+    <label for="ak">Anthropic API key</label>
+    <input type="password" id="ak" autocomplete="off" spellcheck="false">
+    <div class="hint">From platform.claude.com. Stays on this phone only.</div>
     <div class="row">
       <div><label for="model">Model</label>
         <select id="model">
@@ -249,24 +245,17 @@ textarea{min-height:70px;resize:vertical}
       <div><label for="effort">Effort</label>
         <select id="effort"><option value="low">Low (fast)</option><option value="medium">Medium</option></select></div>
     </div>
+    <div class="hint">For the summary strip, Explain, Ask and Recap. Each line's better English always uses Haiku, for speed.</div>
     <div class="row">
-      <div><label for="every">Rewrite every</label>
+      <div><label for="every">Summary every</label>
         <select id="every"><option value="20">20 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option></select></div>
       <div><label for="region">Soniox region</label>
         <select id="region"><option value="">US (default)</option><option value="jp">Japan</option><option value="eu">EU</option></select></div>
     </div>
     <div class="cost" id="est"></div>
-    <label for="theme">Look</label>
-    <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <button type="button" class="btn" id="dbgbtn" style="margin-top:12px">Send debug log</button>
     <div class="hint" id="dbgmsg">The raw speech and translation stream from recent listening, so problems can be tuned with real data. No audio, no keys.</div>
-    <label for="names">Family names and words</label>
-    <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
-    <div class="hint">Helps both the speech recognizer and Claude spell names right.</div>
-    <label for="bg">Background</label>
-    <textarea id="bg" placeholder="e.g. My wife's family. Grandma and Grandpa are in their 80s and speak strong dialect. The kids mix in English. I'm an intermediate learner."></textarea>
-    <label class="chk"><input type="checkbox" id="notes" checked> Show dialect and learning notes</label>
-    <label class="chk"><input type="checkbox" id="autorecap" checked> Make a recap when I stop</label>
+    </details>
     <h3 style="margin-top:20px">Past dinners</h3>
     <div class="hint">The last 3 cleared dinners are kept on this phone, so a clear can be undone later.</div>
     <div class="past" id="pastlist"></div>
@@ -281,11 +270,6 @@ textarea{min-height:70px;resize:vertical}
 
 <dialog id="linedlg"><form method="dialog"><div class="sheet" id="linebody"></div>
   <div class="foot"><button value="close">Close</button></div></form></dialog>
-
-<dialog id="vocabdlg"><form method="dialog"><div class="sheet"><h2>Vocab</h2>
-  <div class="hint" style="margin-top:0">Words you starred. Tap a word in any line, then tap ☆ to save it.</div>
-  <div class="words" id="vocablist"></div><div id="vocabmsg" class="spin"></div></div>
-  <div class="foot"><button type="button" id="ankibtn" class="pri">Export to Anki</button><button value="close">Close</button></div></form></dialog>
 
 <dialog id="askdlg"><form method="dialog" id="askform"><div class="sheet"><h2>Ask in Japanese</h2>
   <label for="askin" style="margin-top:0">What do you want to say?</label>
@@ -314,7 +298,7 @@ textarea{min-height:70px;resize:vertical}
 </dialog>
 
 <dialog id="newdlg"><form method="dialog"><div class="sheet"><h2>Clear for a new dinner?</h2>
-  <p id="newinfo"></p><p class="hint">It moves to Past dinners in Settings, so you can bring it back if you change your mind. Your vocab list is not affected.</p></div>
+  <p id="newinfo"></p><p class="hint">It moves to Past dinners in Settings, so you can bring it back if you change your mind.</p></div>
   <div class="foot"><button value="cancel">Cancel</button><button type="button" id="newsave">Save first</button><button type="button" id="newok" class="danger">Clear</button></div></form></dialog>
 
 <dialog id="startdlg"><form method="dialog"><div class="sheet"><h2>Pick up where you left off?</h2>
@@ -335,19 +319,12 @@ textarea{min-height:70px;resize:vertical}
 
 <div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
 
-<dialog id="spkdlg">
-  <form method="dialog">
-  <div class="sheet"><h2 id="spkh">Name this speaker</h2>
-    <input type="text" id="spkname" placeholder="e.g. Grandma"><div class="hint">The recognizer numbers voices. It can mix people up early on.</div></div>
-  <div class="foot"><button value="cancel">Cancel</button><button class="pri" value="ok">Save</button></div>
-  </form>
-</dialog>
 
 <script type="module">
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.26"; // bump on every push
+const VERSION = "1.27"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -369,10 +346,10 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, rewrites:true, spk:"context", furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
+if (S.spk !== "colors") S.spk = "off"; // v1.27: speaker naming removed, only Off or Colors
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
-let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
 let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
@@ -463,7 +440,7 @@ function assign(tok, s, fin) {
     // same voice is merged, since there each slip's name comes from its voice. If the burst turns out long, it is split
     // back out onto its own slip at the next burst.
     // Any burst that joins a pure back-channel slip is on probation, even from the same voice, so "Yeah. ただ…" splits.
-    if (cc && !cc.prov && (spk === cc.spk || S.spk !== "voices") && isBack(cc.ja + cc.jaP) && Date.now() - (cc.oEnd || cc.ts) < 6000) {
+    if (cc && !cc.prov && isBack(cc.ja + cc.jaP) && Date.now() - (cc.oEnd || cc.ts) < 6000) {
       needNew = false;
       if (fin) s.merge = { id: cc.id, ja: cc.ja.length, en: null, spk, need: false };
     } else if (fin) s.merge = null;
@@ -538,32 +515,16 @@ function jaHtml(c) {
 
 // ---------- rendering ----------
 const nodes = new Map();
-let nowSig = "", topicFilter = ""; // topic strip state (see renderNow)
+let nowSig = ""; // summary strip state (see renderNow)
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
-function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${String(s).replace(/(\d+)\D.*$/, "$1")}`); }
 function newVoiceSession() {
   if (!realCards().length) { T.sess = 1; T.spkTag = ""; return; }
   T.sess = (T.sess || 1) + 1;
   T.spkTag = T.sess <= 26 ? String.fromCharCode(96 + T.sess) : `-${T.sess}`;
 }
-// Who said a line. With many people the recognizer's voice numbers drift, so "context" mode names each line
-// on its own (from the listener's pick, or Claude reading the conversation) instead of trusting voice numbers.
-function knownWho(c) { return c.whoUser || (c.rw?.who && c.rw.sure ? c.rw.who : ""); }
-function lineLabel(c) {
-  if (S.spk === "off" || S.spk === "colors") return "";
-  if (S.spk === "voices") return spkLabel(c.spk);
-  if (c.whoUser) return c.whoUser;
-  if (c.rw?.who) return c.rw.who + (c.rw.sure ? "" : "?");
-  return S.rewrites ? "" : spkLabel(c.spk);
-}
 // Topics get colors in order of appearance so two live conversations never share one.
 function topicColor(t) { T.tc = T.tc || {}; if (!T.tc[t]) T.tc[t] = COLORS[Object.keys(T.tc).length % (COLORS.length - 1)]; return T.tc[t]; }
-function hashColor(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % (COLORS.length - 1)]; }
-function lineColor(c) {
-  if (S.spk === "off") return c.rw?.topic ? topicColor(c.rw.topic) : "var(--line)"; // speakers off: the edge shows the conversation
-  if (S.spk === "context") { const w = c.whoUser || c.rw?.who; return w ? hashColor(w.replace(/\?$/, "")) : "var(--line)"; }
-  return spkColor(c.spk);
-}
+function lineColor(c) { return S.spk === "colors" ? spkColor(c.spk) : "var(--line)"; }
 // Saving the whole transcript is a big JSON write, so do it at most every few seconds (and right away when the page hides).
 let saveSoon = null;
 function saveNow() { clearTimeout(saveSoon); saveSoon = null; save("dtt.transcript", { ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) }); }
@@ -586,9 +547,7 @@ function flowsOn(p, c, g) {
   if (!p || !shortCard(p) || !shortCard(c)) return false;
   if ((c.t0 || c.ts) - (p.oEnd || p.ts) > FLOW_GAP) return false;
   if (g.n >= FLOW_MAX || g.len + (c.ja + c.jaP).length > FLOW_CHARS) return false;
-  if ((S.spk === "voices" || S.spk === "colors") && p.spk !== c.spk) return false;
-  if (S.spk === "context") { const a = lineLabel(p), b = lineLabel(c); if (a && b && a !== b) return false; }
-  if (p.rw?.topic && c.rw?.topic && p.rw.topic !== c.rw.topic) return false;
+  if (S.spk === "colors" && p.spk !== c.spk) return false;
   return true;
 }
 const gnodes = new Map();
@@ -602,14 +561,9 @@ function render(recentOnly) {
   const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
   // Work out the boxes first (cheap, no DOM), so a box's header can use any of its lines.
   const gOf = new Array(T.cards.length), groups = new Map();
-  let lastTopic = "", lastBySpk = {}, g = null;
+  let g = null;
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
-    // First guess kept for the debug log only (shown guesses were right 31% of the time, v1.22).
-    const mine = lastBySpk[c.spk];
-    const guess = c.rw?.topic ? "" : (mine && (c.ts || 0) - mine.t < 60000 ? mine.topic : lastTopic) || "";
-    if (guess && c.tg === undefined && !c.prov) c.tg = guess;
-    if (c.rw?.topic) { lastTopic = c.rw.topic; lastBySpk[c.spk] = { topic: c.rw.topic, t: c.ts || 0 }; }
     if (!g || !flowsOn(T.cards[i - 1], c, g)) { g = { id: c.id, cards: [], n: 0, len: 0 }; groups.set(g.id, g); }
     g.cards.push(c); g.n++; g.len += (c.ja + c.jaP).length; gOf[i] = g;
   }
@@ -622,7 +576,7 @@ function render(recentOnly) {
     let box = gnodes.get(gr.id);
     if (!box) {
       box = document.createElement("div"); box.className = "grp fresh"; box.dataset.g = gr.id;
-      box.innerHTML = '<div class="who"><b></b><span class="ts"></span><span class="topic"></span></div><div class="parts"></div>';
+      box.innerHTML = '<div class="who"><b></b><span class="ts"></span></div><div class="parts"></div>';
       const after = prevEl && prevEl.closest(".grp");
       if (after) after.after(box); else list.prepend(box);
       gnodes.set(gr.id, box);
@@ -658,19 +612,17 @@ function render(recentOnly) {
   for (const [id, box] of gnodes) if (!liveG.has(id) || !box.lastElementChild.firstElementChild) { box.remove(); gnodes.delete(id); }
   for (const gr of touched) {
     const box = gnodes.get(gr.id); if (!box) continue;
-    const c0 = gr.cards[0], topic = gr.cards.find(k => k.rw?.topic)?.rw.topic || "", chef = !!c0.rw?.chef;
-    const color = chef ? "var(--chef)" : S.spk === "off" ? (topic ? topicColor(topic) : "var(--line)") : lineColor(c0);
-    const sig = [gr.n, color, chef ? "Chef" : lineLabel(c0), c0.t0 || c0.ts, topic, gr.cards.every(k => k.prov)].join("\u0001");
+    const c0 = gr.cards[0], chef = !!c0.rw?.chef;
+    const color = chef ? "var(--chef)" : lineColor(c0);
+    const flow = gr.n > 1 || (!chef && shortCard(c0)); // short lines use the two columns even alone, long ones stack
+    const sig = [gr.n, flow, color, chef, c0.t0 || c0.ts, gr.cards.every(k => k.prov)].join("\u0001");
     if (box._sig === sig) continue;
     box._sig = sig;
-    box.classList.toggle("flow", gr.n > 1);
+    box.classList.toggle("flow", flow);
     box.classList.toggle("prov", gr.cards.every(k => k.prov));
     box.style.setProperty("--c", color);
     box.classList.toggle("chef", chef);
-    box.querySelector("b").textContent = chef ? "🍽 Chef" : lineLabel(c0);
-    const tEl = box.querySelector(".topic");
-    tEl.textContent = topic; tEl.dataset.t = topic; tEl.style.setProperty("--t", topic ? topicColor(topic) : "transparent");
-    if (topic) box.dataset.topic = topic; else delete box.dataset.topic;
+    box.querySelector("b").textContent = chef ? "🍽 Chef" : "";
     box.querySelector(".ts").textContent = new Date(c0.t0 || c0.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
@@ -838,7 +790,6 @@ function fakeRewrite(cards) {
     const topics = ["the food", "weather", "the food", "the food", "baseball", "the food"];
     if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], who: who[c.spk], sure: c.spk !== "3", topic: topics[i], len: c.ja.length };
   }
-  T.guesses = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
   T.now = [{ topic: "the food", gist: "Grandma's oysters from Grandpa; everyone's full" }, { topic: "baseball", gist: "Dad wondering how the Carp will do next year" }]; T.nowAt = Date.now();
   render();
 }
@@ -928,49 +879,39 @@ const arr = (items) => ({ type: "array", items });
 const WORD = obj({ word: str, reading: str, meaning: str });
 
 function contextBlock(extraLines) {
-  const named = Object.entries(T.names).map(([k, v]) => `S${k} = ${v}`).join(", ");
-  const guessed = Object.entries(T.guesses).filter(([k]) => !T.names[k]).map(([k, v]) => `S${k} = ${v}?`).join(", ");
   return [
     S.bg.trim() && `Background from the listener: ${S.bg.trim()}`,
     S.names.trim() && `Names and words the family uses:\n${S.names.trim()}`,
-    named && `Speaker names set by the listener: ${named}`,
-    guessed && `Speaker guesses so far: ${guessed}`,
     T.summary && `Summary so far: ${T.summary}`,
     extraLines,
   ].filter(Boolean).join("\n\n");
 }
-const whoTag = c => { const w = S.spk === "context" ? knownWho(c) : T.names[c.spk]; return w ? ` (${w}${c.whoUser ? ", set by listener" : ""})` : ""; };
-const lineFmt = c => `[${c.id}] S${c.spk}${whoTag(c)}${c.rw?.topic ? ` {${c.rw.topic}}` : ""}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
-function recentTopics() { const seen = []; for (const c of T.cards.slice(-60).reverse()) { const t = c.rw?.topic; if (t && !seen.includes(t)) seen.push(t); } return seen.slice(0, 8); }
+const lineFmt = c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+function recentTopics() { const seen = []; for (const [, now] of (T.nowLog || []).slice().reverse()) for (const n of now) if (n.topic && !seen.includes(n.topic)) seen.push(n.topic); return seen.slice(0, 8); }
 
 // ---------- rewrite (slow lane) ----------
 function rewriteSystem() {
   return `You help an English speaker follow, and learn from, a live family conversation in Japanese. ${dialectLine()} People talk casually and over each other. Some lines may be in English.
 
-You receive lines from a real-time speech recognizer. Each line has an id, a speaker number from automatic speaker separation (it can be wrong, especially early on or when people overlap), the Japanese transcript, and a rough machine translation that was made with almost no context.
+You receive lines from a real-time speech recognizer. Each line has an id, a voice number from automatic speaker separation (unreliable with many people), the Japanese transcript, and a rough machine translation that was made with almost no context.
 
 For each line under "Lines to rewrite":
 - en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: who is talking to whom, what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". Translate only the words of that one line: never add anything from other lines or from what you know about the conversation. If the line is already English, return it cleaned up.
 - note: when the line has a dialect form, a casual contraction, or an expression worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".
 - ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
-- who: who most likely said this line, as a short name or role ("Grandma", "Dad", "Kenji", "older kid"). Work it out from the conversation itself: who was addressed just before, who answers a question, names and kinship words people use, what each person talks about, and names the listener set (those are facts). The speaker numbers come from voice separation, which gets unreliable with many people at the table, so treat them only as a weak hint. Use "" if you cannot tell.
-- sure: true only when the context makes the speaker clear, false for a reasonable guess.
-- topic: which conversation thread this line belongs to, as a 1 to 3 word lowercase label ("travel", "kids' school", "the food"). At a big table several conversations run at once, often overlapping line by line, so follow each thread by what is being talked about, not by line order. The speaker numbers help a little: people usually stay in their own conversation for a while. Labels name the actual subject in a few words ("potato salad", "dating ages", "uncle's trip"), never something generic like "the video", "chat" or "dinner". Reuse an existing label from "Topics so far" exactly when the line really continues that subject; when the subject moves on, even with the same people talking, start a new label. A big table usually has 2 to 4 subjects alive at once and they change every few minutes. Short replies ("yeah", "really?") get the topic of what they respond to. Use "" only for pure noise.
-- chef: true when the line is restaurant staff (a chef or server) speaking to the table, usually polite keigo introducing a dish, its ingredients or how it was cooked, rather than the family talking. Otherwise false. Chef lines get topic "" and stay out of now, chime and summary.
+- chef: true when the line is restaurant staff (a chef or server) speaking to the table, usually polite keigo introducing a dish, its ingredients or how it was cooked, rather than the family talking. Otherwise false. Chef lines stay out of now, chime and summary.
 - dish: only on chef lines: the dish name and a short plain explanation of the Japanese food words and ingredients mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; here grilled with ume plum sauce"). Otherwise "".
 
 Also return:
 - chime: usually empty. Only when something you worked out about an EARLIER line would really help the listener follow what is being said now: the line meant something quite different from its rough translation, who or what an earlier remark was about, or a dialect word that keeps coming up. The listener cannot scroll back, so say it in one short sentence that stands on its own, starting with what it is about ("Earlier, 港側 meant the harbor where Uncle Takashi works." "The 'delete' talk was about a photo of Grandma."). At most 1 per call, and never repeat one from "Already said".
-- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic (the same label you use on lines) and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Chiko planning Tokyo trip, flights are pricey", "Grandpa teasing Shin about dating ages"). Use names when you know them.
-- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
-- speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
+- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic, a 1 to 3 word lowercase label naming the actual subject ("potato salad", "warren buffett"; reuse one from "Topics so far" only while it still fits, never generic like "chat"), and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Chiko planning Tokyo trip, flights are pricey", "Grandpa teasing Shin about dating ages"). Use names when you know them.
+- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.`;
 }
 const REWRITE_SCHEMA = obj({
-  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" }, topic: str, chef: { type: "boolean" }, dish: str })),
+  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, chef: { type: "boolean" }, dish: str })),
   now: arr(obj({ topic: str, gist: str })),
   chime: arr(obj({ text: str })),
   summary: str,
-  speakers: arr(obj({ speaker: str, guess: str })),
 });
 function scheduleRewrite() {
   clearTimeout(rewriteTimer);
@@ -980,9 +921,10 @@ function scheduleRewrite() {
 }
 function needsRewrite(c, i, all) {
   if (c.prov || !c.ja.trim()) return false;
-  if (isBack(c.ja)) return false; // "うん。" / "Yeah." needs no better English; skipping them keeps the pass from falling behind
+  if (isBack(c.ja) || enSource(c)) return false; // "うん。" / "Yeah." needs no better English; skipping them keeps the pass from falling behind
   if (c.rw && c.rw.len === c.ja.length) return false;
-  return all || i < st.cur || Date.now() - c.ts > 4000;
+  // The quick pass does each sentence within seconds; this only picks up what it missed or what grew afterwards.
+  return all || Date.now() - c.ts > 8000;
 }
 // Claude "chimes in" with something it worked out about older lines, shown above the controls for 25 s,
 // since the listener never scrolls back to where the better English landed.
@@ -990,7 +932,7 @@ let chimeTimer = null;
 function chimeIn(text) {
   (T.chimes = T.chimes || []).push([Date.now(), text]); if (T.chimes.length > 30) T.chimes.shift();
   $("chimetxt").textContent = text; $("chime").classList.add("show"); document.body.classList.add("chiming");
-  clearTimeout(chimeTimer); chimeTimer = setTimeout(hideChime, 25000);
+  clearTimeout(chimeTimer); chimeTimer = setTimeout(hideChime, 60000);
 }
 function hideChime() { $("chime").classList.remove("show"); document.body.classList.remove("chiming"); }
 $("chimex").onclick = hideChime;
@@ -998,9 +940,9 @@ $("chimex").onclick = hideChime;
 // The 20 s pass came too late: lines had scrolled away. So each real sentence (not うん/はい) goes to Haiku in a small
 // batch about a second after its English arrives. The 20 s pass still does the summary strip and anything missed.
 const QUICK_MODEL = "claude-haiku-5-5";
-const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, who: str, sure: { type: "boolean" }, topic: str, chef: { type: "boolean" }, dish: str })) });
+const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, chef: { type: "boolean" }, dish: str })) });
 // Furigana is the slowest part to write, so the quick pass skips it unless furigana is on (the 20 s pass fills it in later).
-const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, who: str, sure: { type: "boolean" }, topic: str, chef: { type: "boolean" }, dish: str })) });
+const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, chef: { type: "boolean" }, dish: str })) });
 let quickTimer = null, quickBusy = 0; // up to 2 quick calls at once so a slow reply doesn't hold up the next lines
 const quickSystem = () => rewriteSystem().split("\nAlso return:")[0] + "\nReturn only rewrites, one per line under \"Lines to rewrite\".";
 function quickReady(c, i) {
@@ -1009,7 +951,7 @@ function quickReady(c, i) {
   return done && (ENDS_JA.test(c.ja) || ENDS_EN.test(c.ja.trim())) && (!c.need || c.en.trim() || Date.now() - (c.oEnd || c.ts) > 2500);
 }
 function queueQuick() {
-  if (!S.rewrites || S.quick === false || !running || demoMode || quickTimer) return;
+  if (!S.rewrites || !running || demoMode || quickTimer) return;
   quickTimer = setTimeout(runQuick, 600);
 }
 async function runQuick() {
@@ -1022,16 +964,15 @@ async function runQuick() {
   const firstId = todo[0].id;
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-8);
   const user = contextBlock([
-    recentTopics().length && `Topics so far (most recent first): ${recentTopics().join(", ")}`,
-    earlier.length && `Recent lines (context only, topic in braces):\n${earlier.map(lineFmt).join("\n")}`,
-    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
+    earlier.length && `Recent lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
+    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length])), t0 = Date.now();
   try {
     const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, topic: r.chef ? "" : (r.topic || "").trim().toLowerCase().slice(0, 24), chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
+      if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
     }
   } catch (e) { console.warn("quick rewrite failed", e); }
   finally { quickBusy--; scheduleRender(); queueQuick(); }
@@ -1061,21 +1002,20 @@ async function runRewrite(all) {
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(todo.length ? -10 : -25);
   const user = contextBlock([
     recentTopics().length && `Topics so far (most recent first): ${recentTopics().join(", ")}`,
-    earlier.length && `Earlier lines (context only, topic in braces):\n${earlier.map(lineFmt).join("\n")}`,
+    earlier.length && `Earlier lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
     T.chimes?.length && `Already said (chime): ${T.chimes.slice(-5).map(c => c[1]).join(" | ")}`,
-    `Lines to rewrite:\n${todo.length ? "" : "(none this time; just update now, summary and speakers)"}${todo.map(c => `[${c.id}] S${c.spk}${whoTag(c)}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
+    `Lines to rewrite:\n${todo.length ? "" : "(none this time; just update now, chime and summary)"}${todo.map(c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length]));
   try {
     const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", who: r.who || "", sure: !!r.sure, topic: r.chef ? "" : (r.topic || "").trim().toLowerCase().slice(0, 24), chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length };
+      if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", chef: !!r.chef, dish: r.chef ? (r.dish || "") : "", len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
     for (const ch of (out.chime || []).slice(0, 1)) if (ch.text?.trim()) chimeIn(ch.text.trim());
     if (out.now?.length) { T.now = out.now.slice(0, 3).map(n => ({ topic: (n.topic || "").trim().toLowerCase().slice(0, 24), gist: (n.gist || "").trim().slice(0, 90) })).filter(n => n.gist); T.nowAt = Date.now(); (T.nowLog = T.nowLog || []).push([T.nowAt, T.now]); if (T.nowLog.length > 40) T.nowLog.shift(); }
-    for (const s of out.speakers || []) if (s.guess) T.guesses[s.speaker.replace(/^S/i, "")] = s.guess;
     if (running && rec) status("Listening.");
     if (backlog && running) setTimeout(() => { if (running) runRewrite(false); }, 2000); // catch up right away
   } catch (e) {
@@ -1087,65 +1027,12 @@ async function runRewrite(all) {
   }
 }
 
-// ---------- vocab ----------
-function saveVocab() { save("dtt.vocab", V); }
-const hasWord = w => V.some(v => v.word === w);
-function addWord(w, extra = {}, card) {
-  w = String(w || "").trim(); if (!w) return false;
-  const i = V.findIndex(v => v.word === w);
-  if (i >= 0) { V.splice(i, 1); saveVocab(); return false; }
-  V.push({ word: w, reading: extra.reading || "", meaning: extra.meaning || "",
-    sentence: card ? card.ja.trim() : (extra.sentence || ""), sentenceEn: card ? (card.rw ? card.rw.en : card.en).trim() : (extra.sentenceEn || ""),
-    added: Date.now() });
-  saveVocab(); return true;
-}
 function segWords(ja, all) {
   try {
     const seg = new Intl.Segmenter("ja", { granularity: "word" });
     return [...new Set([...seg.segment(ja)].filter(s => s.isWordLike && (all || !/^[\u3040-\u309f]$/.test(s.segment))).map(s => s.segment))];
   } catch { return ja.split(/[、。？！\s]+/).filter(Boolean); }
 }
-function renderVocab() {
-  const box = $("vocablist");
-  if (!V.length) { box.innerHTML = '<p class="sub">Nothing saved yet.</p>'; return; }
-  box.innerHTML = V.slice().reverse().map((v, ri) => {
-    const i = V.length - 1 - ri;
-    return `<div class="word"><div class="w"><b lang="ja">${esc(v.word)}</b>${v.reading ? ` <span class="sub">${esc(v.reading)}</span>` : ""}<div>${esc(v.meaning) || '<span class="sub">meaning pending</span>'}</div>${v.sentence ? `<div class="sub" lang="ja">${esc(v.sentence)}</div>` : ""}</div><button type="button" data-del="${i}" aria-label="Remove">×</button></div>`;
-  }).join("");
-}
-async function fillVocab() {
-  const missing = V.filter(v => !v.meaning || !v.reading);
-  if (!missing.length || !S.ak) return;
-  $("vocabmsg").textContent = "Looking up meanings…";
-  try {
-    const out = await askClaude(
-      `You write short flashcard entries for an English-speaking learner of Japanese. ${dialectLine()} For each word, give the dictionary form if it is inflected, its hiragana reading, and a short English meaning (under 10 words). If it is a dialect form, say so and give the standard Japanese, e.g. "really, very (dialect; standard: とても)". Use the example sentence to pick the right sense.`,
-      missing.map((v, i) => `${i + 1}. ${v.word}${v.sentence ? `   (from: ${v.sentence})` : ""}`).join("\n"),
-      obj({ items: arr(obj({ n: { type: "integer" }, word: str, reading: str, meaning: str })) }), 3000);
-    for (const it of out.items || []) {
-      const v = missing[it.n - 1]; if (!v) continue;
-      if (it.word && it.word !== v.word && !hasWord(it.word)) v.word = it.word;
-      v.reading = v.reading || it.reading; v.meaning = v.meaning || it.meaning;
-    }
-    saveVocab(); renderVocab(); $("vocabmsg").textContent = "";
-  } catch (e) { $("vocabmsg").textContent = `Lookup failed: ${errText(e)}`; }
-}
-function openVocab() { renderVocab(); $("vocabmsg").textContent = ""; $("vocabdlg").showModal(); fillVocab(); }
-$("vocablist").addEventListener("click", e => {
-  const b = e.target.closest("[data-del]"); if (!b) return;
-  V.splice(Number(b.dataset.del), 1); saveVocab(); renderVocab();
-});
-$("ankibtn").onclick = async () => {
-  if (!V.length) { $("vocabmsg").textContent = "Save some words first."; return; }
-  await fillVocab();
-  const clean = s => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
-  const lines = ["#separator:tab", "#html:true", "#columns:Japanese\tReading\tMeaning\tExample\tExample English\tTags"];
-  for (const v of V) lines.push([v.word, v.reading, v.meaning, v.sentence, v.sentenceEn, "dinner-table"].map(clean).map(esc).join("\t"));
-  const d = new Date();
-  await shareFile(lines.join("\n"), `anki-dinner-vocab-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.txt`, "text/plain", $("vocabmsg"),
-    "In Anki: File, Import, pick this file. Fields map in order.");
-};
-
 // ---------- tap a line: words, kanji, explanation ----------
 // Words come from Claude (one call per line, cached on the card) because dialect forms are not in normal dictionaries.
 // Kanji come from kanjiapi.dev (KANJIDIC data), cached on the phone, with Claude as a fallback.
@@ -1175,14 +1062,12 @@ function renderLine() {
   const rough = c.en.trim(), ex = c.ex, w = c.words?.[selWord], k = selKanji ? K[selKanji] : null;
   const parts = c.words ? lineParts(c) : [{ text: c.ja.trim() }];
   const kanjiIn = w ? [...new Set([...(w.surface + w.base)].filter(ch => KANJI_ONE.test(ch)))] : [];
-  const starred = w && hasWord(w.base || w.surface);
   $("linebody").innerHTML = `
-    <div class="who" style="--c:${lineColor(c)}"><b>${esc(lineLabel(c) || "Line")}</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
+    <div class="who" style="--c:${lineColor(c)}"><b>Line</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
     <div class="big line" lang="ja">${parts.map(p => p.wi === undefined ? esc(p.text) : `<button type="button" class="wd${p.wi === selWord ? " sel" : ""}" data-wi="${p.wi}">${esc(p.text)}</button>`).join("")}</div>
     <div class="hint">${c.words ? "Tap a word." : wordsBusy ? "Splitting into words…" : esc(c.wordsErr || "")}</div>
     ${w ? `<div class="panel">
-      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base && w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja">${esc(w.base)}</b>` : ""}<div class="sub" lang="ja">${esc(w.reading)}${w.pos ? ` · ${esc(w.pos)}` : ""}</div></div>
-        <button type="button" class="star${starred ? " on" : ""}" id="starbtn" aria-label="${starred ? "Remove from vocab" : "Save to vocab"}">${starred ? "★" : "☆"}</button></div>
+      <div class="phead"><div><span class="pw" lang="ja">${esc(w.surface)}</span>${w.base && w.base !== w.surface ? ` <span class="sub">from</span> <b lang="ja">${esc(w.base)}</b>` : ""}<div class="sub" lang="ja">${esc(w.reading)}${w.pos ? ` · ${esc(w.pos)}` : ""}</div></div></div>
       <div class="pm">${esc(w.meaning)}</div>
       ${w.note ? `<div class="note">${esc(w.note)}</div>` : ""}
       ${kanjiIn.length ? `<div class="sub" style="margin-top:10px">Tap a kanji</div><div class="ktiles">${kanjiIn.map(ch => `<button type="button" class="kt${ch === selKanji ? " sel" : ""}" data-k="${esc(ch)}" lang="ja">${esc(ch)}</button>`).join("")}</div>` : ""}
@@ -1202,17 +1087,7 @@ function renderLine() {
       ${ex.standard ? `<h3>In standard Japanese</h3><div class="box" lang="ja">${esc(ex.standard)}</div>` : ""}
       ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
       ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}`
-    : `<div class="acts"><button type="button" class="btn" id="explainbtn">Explain the grammar</button></div><div id="explainmsg" class="spin"></div>`}
-    ${S.spk === "context" ? `<h3>Who said this?</h3><div class="chips">${whoChoices(c).map(n => `<button type="button" class="chip${c.whoUser === n ? " saved" : ""}" data-who="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-who="__other">Someone else…</button>${c.whoUser ? `<button type="button" class="chip" data-who="__clear">Not sure</button>` : ""}</div>`
-      : S.spk === "voices" ? `<div class="acts"><button type="button" class="btn" id="renamebtn">Rename this voice</button></div>` : ""}`;
-}
-function whoChoices(c) {
-  const seen = new Map();
-  const add = n => { n = String(n || "").replace(/\?$/, "").trim(); if (n && !seen.has(n)) seen.set(n, 1); };
-  Object.values(T.names).forEach(add);
-  for (const k of T.cards.slice().reverse()) { add(k.whoUser); if (k.rw?.who) add(k.rw.who); if (seen.size >= 10) break; }
-  if (c.rw?.who) add(c.rw.who);
-  return [...seen.keys()].slice(0, 10);
+    : `<div class="acts"><button type="button" class="btn" id="explainbtn">Explain the grammar</button></div><div id="explainmsg" class="spin"></div>`}`;
 }
 function linesAround(c) {
   const idx = T.cards.indexOf(c);
@@ -1296,14 +1171,6 @@ $("linebody").addEventListener("click", async e => {
   if (wd) { const i = Number(wd.dataset.wi); selWord = selWord === i ? -1 : i; selKanji = ""; renderLine(); return; }
   const kt = e.target.closest("[data-k]");
   if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
-  if (e.target.id === "starbtn") { const w = c.words[selWord]; addWord(w.base || w.surface, { reading: w.reading, meaning: w.meaning }, c); renderLine(); return; }
-  if (e.target.id === "renamebtn") { $("linedlg").close(); openSpeaker(c.spk); return; }
-  const wb = e.target.closest("[data-who]");
-  if (wb) {
-    const v = wb.dataset.who;
-    if (v === "__other") { $("linedlg").close(); whoEditing = c; $("spkh").textContent = "Who said this line?"; $("spkname").value = ""; $("spkdlg").showModal(); return; }
-    c.whoUser = v === "__clear" ? "" : v; persist(); renderLine(); render(); return;
-  }
   if (e.target.id === "explainbtn") {
     e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
     try {
@@ -1442,9 +1309,6 @@ function exportText(kind) {
   const tm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
   const title = { full: "Dinner table transcript", ja: "食卓の会話", en: "Dinner table transcript (English)" }[kind];
   const out = [`# ${title}`, `${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}, ${tm(d0)}`, ""];
-  const spks = [...new Set(cards.map(c => c.spk))];
-  const people = S.spk === "voices" ? spks.map(s => `${spkLabel(s)}${T.names[s] ? "" : ` (S${s})`}`) : [...new Set(cards.map(lineLabel).filter(Boolean).map(x => x.replace(/\?$/, "")))];
-  if (kind !== "ja" && people.length) out.push("Speakers: " + people.join(", "), "");
   const r = T.recap;
   if (kind === "full" && r) {
     out.push(`## ${r.title || "Recap"}`, "", r.overview, "");
@@ -1456,7 +1320,7 @@ function exportText(kind) {
   else if (kind === "full" && T.summary) out.push("Summary: " + T.summary, "");
   out.push("---", "");
   for (const c of cards) {
-    const who = lineLabel(c) || "·", en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
+    const who = "·", en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
     if (kind === "ja") { out.push(`${who}: ${c.ja.trim()}`, ""); continue; }
     if (kind === "en") { out.push(`${who}: ${en}`, ""); continue; }
     out.push(`**${who}** · ${tm(c.t0 || c.ts)}`, c.ja.trim());
@@ -1487,55 +1351,32 @@ function estimate() {
   const on = $("rwon").checked;
   $("every").disabled = !on;
   $("rwhint").textContent = on
-    ? "Every so often Claude rewrites the rough lines using the whole conversation, adds dialect notes, furigana and speaker guesses."
-    : "Off: Soniox only. You get the Japanese and Soniox's rough English, with no notes, furigana or speaker guesses. Tapping words, Explain, Ask and Recap still work and cost about a cent each when you use them.";
+    ? "Each sentence gets Claude's better English and dialect notes a few seconds after it's said (Haiku, about $0.25 an hour), and every 20 seconds or so Claude updates the summary strip at the top."
+    : "Off: Soniox only. You get the Japanese and Soniox's rough English, with no better English, notes, furigana or summary strip. Tapping words, Explain, Ask and Recap still work and cost about a cent each when you use them.";
   if (!on) { $("est").textContent = `Rough cost: about $${SONIOX_PER_HOUR.toFixed(2)} per hour of talking (Soniox only), plus any taps. The real running total shows at the top.`; return; }
   const [pi, po] = PRICES[$("model").value];
   const calls = 3600 / Number($("every").value);
-  const claude = calls * (2500 * pi + 900 * po) / 1e6 + ($("quick").checked ? 0.25 : 0); // quick pass: ~1000 small Haiku calls an hour
-  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech + about $${claude.toFixed(2)} rewrites). Explanations, Ask and Recap cost about a cent each. The real running total shows at the top.`;
-}
-function spkHint() {
-  const m = $("spkmode").value;
-  $("spkhint").textContent = {
-    context: "Claude names each line from what people say (names, who answers whom). Tap a line to fix it. Needs Claude rewrites on; with them off it falls back to voice numbers.",
-    voices: "Trusts the voice numbers from the recognizer. Works with a few clear voices, drifts with a crowd.",
-    colors: "Keeps the colored bars per voice, no names, so nothing is labeled wrong.",
-    off: "One plain list, no speaker guessing at all. Takes effect next time you press Start.",
-  }[m];
-}
-$("spkmode").addEventListener("change", spkHint);
-let resetArm = 0;
-$("spkreset").onclick = () => {
-  const b = $("spkreset");
-  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = "Tap again to reset"; setTimeout(() => { if (Date.now() - resetArm >= 4000) b.textContent = "Reset speakers"; }, 4100); return; }
-  resetArm = 0; resetSpeakers(); b.textContent = "Speakers reset";
-  setTimeout(() => b.textContent = "Reset speakers", 1500);
-};
-function resetSpeakers() {
-  T.names = {}; T.guesses = {};
-  for (const c of T.cards) { delete c.whoUser; if (c.rw) { c.rw.who = ""; c.rw.sure = false; } }
-  persist(); render();
+  const claude = calls * (2500 * pi + 600 * po) / 1e6 + 0.25; // + quick pass: ~1000 small Haiku calls an hour
+  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech + about $${claude.toFixed(2)} Claude). Explanations, Ask and Recap cost about a cent each. The real running total shows at the top.`;
 }
 function syncOther() { $("dialectOther").style.display = $("dialect").value === "other" ? "" : "none"; }
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk || "context"; $("fast").checked = S.fast !== false; $("quick").checked = S.quick !== false; spkHint(); estimate(); syncOther(); renderPast();
+  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk === "colors" ? "colors" : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
-$("model").addEventListener("change", estimate); $("quick").addEventListener("change", estimate); $("rwon").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
+$("model").addEventListener("change", estimate); $("rwon").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
 $("form").addEventListener("submit", () => {
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; S.quick = $("quick").checked; save("dtt.settings", S); applyTheme();
+  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme();
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
 });
 $("gear").onclick = openSettings;
-$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", c.rw?.topic || "", c.tg || "", c.rw?.who || "", c.spk, c.rw?.chef ? c.rw.dish || "chef" : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
-$("vocabbtn").onclick = openVocab;
+$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model, rewrites: S.rewrites, every: S.every }, tokens: DBG, lines: realCards().slice(-300).map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.rw?.chef ? c.rw.dish || "chef" : "", c.t0 || 0, c.oEnd || 0]), now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [] }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
@@ -1642,58 +1483,23 @@ $("go").onclick = () => running ? stopAll() : startPressed();
 $("pausebtn").onclick = pauseAll;
 $("demo").onclick = () => { if (!running) startDemo(); };
 
-// Tap a topic tag to show only that conversation (lines Claude hasn't tagged yet stay visible). Tap the bar to show all.
-// "Now:" strip under the header: the conversations active in the last few minutes, newest first. Tap to filter.
+// Strip under the header: Claude's one-line gists of each conversation going on right now (hidden once 3 minutes old).
 function renderNow() {
-  const seen = [];
-  for (let i = T.cards.length - 1; i >= 0 && i >= T.cards.length - 40; i--) {
-    const c = T.cards[i], t = c.rw?.topic;
-    if (Date.now() - (c.ts || 0) > 4 * 60e3 && seen.length) break;
-    if (t && !seen.includes(t)) seen.push(t);
-    if (seen.length >= 3) break;
-  }
-  // Claude's one-line gists of what each live conversation is about right now, if fresh; else just the topic names.
   const gists = T.now && Date.now() - (T.nowAt || 0) < 3 * 60e3 ? T.now : null;
-  if (topicFilter && !seen.includes(topicFilter)) seen.push(topicFilter);
-  const sig = (gists ? JSON.stringify(gists) : seen.join("|")) + "#" + topicFilter;
+  const sig = gists ? JSON.stringify(gists) : "";
   if (sig === nowSig) return; nowSig = sig;
   const bar = $("nowbar");
   bar.classList.toggle("rows", !!gists);
-  bar.style.display = gists || seen.length ? "" : "none";
-  bar.innerHTML = gists
-    ? gists.map(n => `<div class="row${n.topic === topicFilter ? " on" : ""}" data-t="${esc(n.topic)}" style="--t:${n.topic ? topicColor(n.topic) : "var(--mute)"}"><span class="dot"></span><span class="g">${esc(n.gist)}</span></div>`).join("")
-    : `<span class="lbl">Now:</span>` + seen.map(t => `<button type="button" data-t="${esc(t)}" class="${t === topicFilter ? "on" : ""}" style="--t:${topicColor(t)}">${esc(t)}</button>`).join("");
+  bar.style.display = gists ? "" : "none";
+  bar.innerHTML = gists ? gists.map(n => `<div class="row" style="--t:${n.topic ? topicColor(n.topic) : "var(--mute)"}"><span class="dot"></span><span class="g">${esc(n.gist)}</span></div>`).join("") : "";
 }
-// Tap-to-filter was removed in v1.22 (not useful at a big table; on the roadmap for smaller dinners). setTopicFilter stays for later.
-function setTopicFilter(t) {
-  topicFilter = t;
-  $("topicfilter").textContent = t ? `#list .grp[data-topic]:not([data-topic="${CSS.escape(t)}"]){display:none}` : "";
-  nowSig = ""; renderNow();
-  const bar = $("topicbar");
-  bar.style.display = t ? "" : "none"; bar.textContent = t ? `Only: ${t}  ✕` : ""; bar.style.setProperty("--t", t ? topicColor(t) : "");
-  $("main").scrollTop = $("main").scrollHeight;
-}
-$("topicbar").onclick = () => setTopicFilter("");
-// tap a slip for the explanation sheet; tap a speaker name to rename
-let spkEditing = null, whoEditing = null;
-function openSpeaker(spk) { spkEditing = spk; $("spkh").textContent = "Name this speaker"; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
+// tap a line for the explanation sheet
 $("list").addEventListener("click", e => {
   const box = e.target.closest(".grp"); if (!box) return;
   // Tapping the box header (name, time) opens its first line; tapping a line opens that line.
   const slip = e.target.closest(".slip") || box.querySelector(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
-  if (e.target.tagName === "B" && S.spk === "voices") { openSpeaker(c.spk); return; }
   openLine(c, tappedIndex(e, slip));
-});
-$("spkdlg").addEventListener("close", () => {
-  if ($("spkdlg").returnValue === "ok" && whoEditing) { const v = $("spkname").value.trim(); if (v) whoEditing.whoUser = v; persist(); render(); const c = whoEditing; whoEditing = null; openLine(c); return; }
-  whoEditing = null;
-  if ($("spkdlg").returnValue === "ok" && spkEditing) {
-    const v = $("spkname").value.trim();
-    if (v) T.names[spkEditing] = v; else delete T.names[spkEditing];
-    render();
-  }
-  spkEditing = null;
 });
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
@@ -1724,7 +1530,7 @@ if (T.state === "live") T.state = "paused";
 render();
 if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
 if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
-window.__dtt = { T, A: () => A, V: () => V, onTokens, runRewrite, exportText, st: () => st };
+window.__dtt = { T, A: () => A, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
 </body>
