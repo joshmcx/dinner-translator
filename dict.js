@@ -385,11 +385,12 @@ function describe(t) {
   const m0 = t.aux ? { ...t.ms[0], bySound: false } : t.ms[0], w = word(m0, t.text, t.counter && "ctr", t.aux && isAux), seen = new Set([w.base + "|" + w.reading + "|" + w.meanings[0]]), others = [];
   for (const m of t.ms.slice(1)) { const o = word(m, t.text), k = o.base + "|" + o.reading + "|" + o.meanings[0]; if (seen.has(k)) continue; seen.add(k); others.push(o); if (others.length >= 3) break; }
   if (t.counter) { w.base = t.counter; w.pos = "number + counter"; w.meanings = w.meanings.slice(0, 2); w.why = [`${t.number} + ${t.counter}`]; }
-  // Kana matched to a word by its sound alone is a guess unless it is clearly the everyday word for that sound.
+  // Kana matched to a word by its sound alone is always shown as a guess: the recogniser would normally have written the
+  // kanji, so kana here is often dialect or a mishearing (しんさい is not 震災 in 食べてみんさい).
   // The same goes for a kana word with an everyday sound-alike close behind it (かえる: frog, or 帰る).
   if (!t.number && !m0.e.gram && ALL_HIRA.test(t.text)) {
     const rivals = t.ms.filter(m => m.e !== m0.e && m.cost < m0.cost + 5 && !m.e.gram && !(m.cand.c && !m0.cand.c));
-    w.unsure = m0.bySound ? rivals.some(m => !m0.e.lv || m.e.lv) : m0.e.vis && !m0.e.lv && !m0.cand.c && !m0.e.fn && rivals.some(m => m.e.lv);
+    w.unsure = m0.bySound ? true : m0.e.vis && !m0.e.lv && !m0.cand.c && !m0.e.fn && rivals.some(m => m.e.lv);
   }
   // vb: a verb or adjective as said (any form), so the next word can tell it follows one
   return { start: t.start, text: t.text, w, others, number: t.number, vb: isVb(m0), prt: t.text === "ん" ? word(m0, t.text, "prt") : null };
