@@ -159,6 +159,7 @@ textarea{min-height:70px;resize:vertical}
 .danger{background:#c23b2a!important;border-color:#c23b2a!important;color:#fff!important;font-weight:600}
 .past{display:grid;gap:8px;margin-top:6px}
 #claudeopts.off{opacity:.45}
+.tl{padding-left:0;list-style:none}.tl li{margin:4px 0}
 .adv{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.adv summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
 @media (prefers-reduced-motion:no-preference){.grp.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
 </style>
@@ -291,7 +292,12 @@ textarea{min-height:70px;resize:vertical}
   <div id="askout"></div></div>
   <div class="foot"><button type="button" id="askclose">Close</button></div></form></dialog>
 
-<dialog id="recapdlg"><form method="dialog"><div class="sheet" id="recapbody"></div>
+<dialog id="recapdlg"><form method="dialog"><div class="sheet"><div id="recapbody"></div>
+  <h3>Whole dinner in your Claude app</h3>
+  <div class="hint" style="margin-top:0">Sends the full transcript (Japanese, English, times) and the timeline, with a ready-made request for a recap by topic, key moments and phrases to learn. Runs on your Claude plan, not the API.</div>
+  <div class="acts"><button type="button" class="btn pri" id="toclaude">Share to Claude</button><button type="button" class="btn" id="copyclaude">Copy and open claude.ai</button></div>
+  <div class="hint" id="claudemsg"></div>
+  <div id="timeline"></div></div>
   <div class="foot"><button type="button" id="recapagain">Redo</button><button value="close">Close</button></div></form></dialog>
 
 <dialog id="savedlg">
@@ -302,6 +308,7 @@ textarea{min-height:70px;resize:vertical}
       <button type="button" data-kind="full"><b>Everything</b><span>Recap, Japanese, better English, rough English and notes</span></button>
       <button type="button" data-kind="ja"><b>Japanese only</b><span>For study or rereading</span></button>
       <button type="button" data-kind="en"><b>English only</b><span>The better English</span></button>
+      <button type="button" id="saveclaude"><b>For your Claude app</b><span>Whole transcript and timeline with a request for a full-dinner recap. Pick Claude in the share sheet; it runs on your plan.</span></button>
     </div>
     <div class="hint" id="savemsg"></div>
   </div>
@@ -335,7 +342,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.33"; // bump on every push
+const VERSION = "1.34"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -1114,7 +1121,7 @@ async function runRewrite(all) {
     T.chefSeen = Math.max(T.chefSeen || 0, seenMax);
     if (ids.size) { const lastC = T.cards.find(c => c.id === Math.max(...ids)); if (lastC) { lastC.chefGist = (out.chef.gist || "").trim().slice(0, 80); lastC.chefDish = (out.chef.dish || "").trim().slice(0, 200); } }
     for (const ch of (out.chime || []).slice(0, 1)) if (ch.text?.trim()) chimeIn(ch.text.trim());
-    if (out.now?.length) { T.now = out.now.slice(0, 3).map(n => ({ topic: (n.topic || "").trim().toLowerCase().slice(0, 24), gist: (n.gist || "").trim().slice(0, 90) })).filter(n => n.gist); T.nowAt = Date.now(); (T.nowLog = T.nowLog || []).push([T.nowAt, T.now]); if (T.nowLog.length > 40) T.nowLog.shift(); }
+    if (out.now?.length) { T.now = out.now.slice(0, 3).map(n => ({ topic: (n.topic || "").trim().toLowerCase().slice(0, 24), gist: (n.gist || "").trim().slice(0, 90) })).filter(n => n.gist); T.nowAt = Date.now(); (T.nowLog = T.nowLog || []).push([T.nowAt, T.now]); if (T.nowLog.length > 600) T.nowLog.shift(); }
     if (running && rec) status("Listening.");
     if (backlog && running) setTimeout(() => { if (running) runRewrite(false); }, 2000); // catch up right away
   } catch (e) {
@@ -1375,10 +1382,62 @@ async function makeRecap() {
   } catch (e) { renderRecap(`Could not write the recap: ${errText(e)}`); }
   finally { $("recapagain").disabled = false; }
 }
+// Timeline of the evening from the summary strip's history: each subject with when it was talked about. Free: no Claude call.
+function timeline() {
+  const by = new Map();
+  for (const [t, now] of T.nowLog || []) for (const n of now) {
+    const k = n.topic || n.gist; if (!k) continue;
+    const e = by.get(k) || { first: t, last: t, gist: n.gist }; e.last = t; e.gist = n.gist || e.gist; by.set(k, e);
+  }
+  for (const c of T.cards) if (c.chefGist) by.set("chef:" + c.id, { first: c.t0 || c.ts, last: c.oEnd || c.ts, gist: "Chef: " + c.chefGist });
+  return [...by.values()].sort((a, b) => a.first - b.first);
+}
+const hm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const span = e => hm(e.first) === hm(e.last) ? hm(e.first) : `${hm(e.first)} to ${hm(e.last)}`;
+function renderTimeline() {
+  const tl = timeline();
+  $("timeline").innerHTML = tl.length ? `<h3>Timeline</h3><ul class="tl">${tl.map(e => `<li><span class="sub">${esc(span(e))}</span> ${esc(e.gist)}</li>`).join("")}</ul>` : "";
+}
+function claudeExport() {
+  const cards = T.cards.filter(c => !c.prov && c.ja.trim());
+  const d0 = new Date(cards[0]?.t0 || cards[0]?.ts || Date.now()), d = dialectName();
+  const out = [
+    `Here is the transcript of a dinner I was just at, recorded on my phone. It's a casual conversation in Japanese${d ? ` (${d} and standard Japanese)` : ""} with some English. I'm an English speaker learning Japanese.`,
+    S.bg.trim() && `Background: ${S.bg.trim()}`,
+    S.names.trim() && `Names and words that come up:
+${S.names.trim()}`,
+    `The Japanese comes from live speech recognition, so expect misheard words. The English is a quick machine translation, sometimes improved by Claude. Several conversations often overlap, and the recording can't tell who is speaking, so please don't credit lines to particular people.`,
+    `Please write:
+1. A timeline recap of the evening by topic, with rough times.
+2. Key moments worth remembering (news, plans, jokes, anything asked of me).
+3. Learning notes: 8 to 12 useful phrases exactly as said, with readings, meanings and a note on use, plus the dialect features that came up.`,
+    `\n# Dinner, ${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}`,
+  ].filter(Boolean).join("\n\n").split("\n");
+  const tl = timeline();
+  if (tl.length) out.push("", "## Timeline from the live summaries", ...tl.map(e => `- ${span(e)}: ${e.gist}`));
+  if (T.summary) out.push("", "## Running summary at the end", T.summary);
+  out.push("", "## Transcript (time, Japanese, English)");
+  for (const c of cards) {
+    const en = (c.rw && S.better !== false ? c.rw.en : c.en).trim();
+    out.push(`[${hm(c.t0 || c.ts)}]${c.chefBy ? " (chef)" : ""} ${c.ja.trim()}${en && en !== c.ja.trim() ? `\n    ${en}` : ""}`);
+  }
+  return out.join("\n");
+}
+$("saveclaude").onclick = () => $("toclaude").onclick($("savemsg"));
+$("toclaude").onclick = (msgEl) => {
+  const d = new Date(), name = `dinner-for-claude-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.md`;
+  shareFile(claudeExport(), name, "text/markdown", msgEl instanceof HTMLElement ? msgEl : $("claudemsg"), "In the share sheet, pick the Claude app, then send.");
+};
+$("copyclaude").onclick = async () => {
+  try { await navigator.clipboard.writeText(claudeExport()); $("claudemsg").textContent = "Copied. Paste it into the new chat and send."; }
+  catch { $("claudemsg").textContent = "Couldn't copy here. Use Share to Claude instead."; return; }
+  window.open("https://claude.ai/new", "_blank");
+};
 function openRecap(auto) {
   if (!$("recapdlg").open) $("recapdlg").showModal();
+  renderTimeline(); $("claudemsg").textContent = "";
   if (T.recap && !auto) { renderRecap(); return; }
-  if (!S.ak) { renderRecap("Add your Anthropic key in Settings to make a recap."); return; }
+  if (!S.ak) { renderRecap("Add your Anthropic key in Settings for a recap here, or send the whole dinner to your Claude app below."); return; }
   makeRecap();
 }
 $("recapbtn").onclick = () => openRecap(false);
