@@ -54,6 +54,11 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .who b{color:var(--c);font-weight:600;cursor:pointer}
 .topic{margin-left:auto;color:var(--t);font-weight:600;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:45%}
 .topic:not(:empty)::before{content:"";display:inline-block;width:.55em;height:.55em;border-radius:50%;background:var(--t);margin-right:.35em;vertical-align:.05em}
+#nowbar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--bg);overflow-x:auto;white-space:nowrap;font-size:13px}
+#nowbar .lbl{color:var(--mute)}
+#nowbar button{flex:none;min-height:30px;padding:0 10px;border-radius:99px;border:1px solid var(--t);background:transparent;color:var(--t);font-weight:600;cursor:pointer}
+#nowbar button.on{background:var(--t);color:#fff}
+.topic.guess{opacity:.55;font-weight:500}
 #topicbar{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--t);background:var(--slip);color:var(--t);font-size:14px;font-weight:600;cursor:pointer}
 .ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.6;word-break:break-word}
 .furi .ja{line-height:2.1}
@@ -148,6 +153,7 @@ textarea{min-height:70px;resize:vertical}
   <button class="icon" id="vocabbtn" aria-label="Vocab list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
+<div id="nowbar" style="display:none"></div>
 <main id="main">
   <div class="top"><div id="status"></div><button type="button" id="newtop" style="display:none">New dinner</button><button type="button" id="updbtn" style="display:none"></button><button type="button" id="topicbar" style="display:none"></button></div><style id="topicfilter"></style>
   <div id="list"></div>
@@ -311,7 +317,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.17"; // bump on every push
+const VERSION = "1.18"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -494,6 +500,7 @@ function jaHtml(c) {
 
 // ---------- rendering ----------
 const nodes = new Map();
+let nowSig = "", topicFilter = ""; // topic strip state (see renderNow)
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
 function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${String(s).replace(/(\d+)\D.*$/, "$1")}`); }
 function newVoiceSession() {
@@ -511,9 +518,11 @@ function lineLabel(c) {
   if (c.rw?.who) return c.rw.who + (c.rw.sure ? "" : "?");
   return S.rewrites ? "" : spkLabel(c.spk);
 }
+// Topics get colors in order of appearance so two live conversations never share one.
+function topicColor(t) { T.tc = T.tc || {}; if (!T.tc[t]) T.tc[t] = COLORS[Object.keys(T.tc).length % (COLORS.length - 1)]; return T.tc[t]; }
 function hashColor(name) { let h = 0; for (const ch of name) h = (h * 31 + ch.codePointAt(0)) >>> 0; return COLORS[h % (COLORS.length - 1)]; }
 function lineColor(c) {
-  if (S.spk === "off") return c.rw?.topic ? hashColor(c.rw.topic) : "var(--line)"; // speakers off: the edge shows the conversation
+  if (S.spk === "off") return c.rw?.topic ? topicColor(c.rw.topic) : "var(--line)"; // speakers off: the edge shows the conversation
   if (S.spk === "context") { const w = c.whoUser || c.rw?.who; return w ? hashColor(w.replace(/\?$/, "")) : "var(--line)"; }
   return spkColor(c.spk);
 }
@@ -535,9 +544,14 @@ function render(recentOnly) {
   document.body.classList.toggle("furi", !!S.furi);
   const live = new Set();
   const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
+  // Lines Claude hasn't tagged yet get a faded guess right away: the topic of the last tagged line (same voice when
+  // naming by voice). Claude's tag replaces it within ~20 s.
+  let lastTopic = "", lastBySpk = {};
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
     live.add(c.id);
+    const guess = c.rw?.topic ? "" : (S.spk === "voices" ? lastBySpk[c.spk] : lastTopic) || "";
+    if (c.rw?.topic) { lastTopic = c.rw.topic; lastBySpk[c.spk] = c.rw.topic; }
     if (i < from && nodes.has(c.id)) continue;
     let el = nodes.get(c.id);
     if (!el) {
@@ -546,14 +560,15 @@ function render(recentOnly) {
       list.appendChild(el); nodes.set(c.id, el);
     }
     const color = lineColor(c), label = lineLabel(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, color, label, c.t0 || c.ts, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, c.rw?.topic, S.furi, S.notes, S.rewrites].join("\u0001");
+    const sig = [c.prov, color, label, c.t0 || c.ts, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, c.rw?.topic, guess, S.furi, S.notes, S.rewrites].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig;
     el.classList.toggle("prov", c.prov);
     el.style.setProperty("--c", color);
     el.querySelector("b").textContent = label;
-    const topic = c.rw?.topic || "", tEl = el.querySelector(".topic");
-    tEl.textContent = topic; tEl.style.setProperty("--t", topic ? hashColor(topic) : "transparent");
+    const topic = c.rw?.topic || guess, tEl = el.querySelector(".topic");
+    tEl.textContent = topic; tEl.dataset.t = topic; tEl.classList.toggle("guess", !c.rw?.topic && !!topic);
+    tEl.style.setProperty("--t", topic ? topicColor(topic) : "transparent");
     if (topic) el.dataset.topic = topic; else delete el.dataset.topic;
     el.querySelector(".ts").textContent = new Date(c.t0 || c.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
@@ -570,6 +585,7 @@ function render(recentOnly) {
     note.textContent = n; note.style.display = n ? "" : "none";
   }
   for (const [id, el] of nodes) if (!live.has(id)) { el.remove(); nodes.delete(id); }
+  renderNow();
   // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
   const busy = touching || document.querySelector("dialog[open]");
   if (nearBottom && !busy) { main.scrollTop = main.scrollHeight; $("jump").classList.remove("show"); }
@@ -1455,12 +1471,29 @@ $("pausebtn").onclick = pauseAll;
 $("demo").onclick = () => { if (!running) startDemo(); };
 
 // Tap a topic tag to show only that conversation (lines Claude hasn't tagged yet stay visible). Tap the bar to show all.
-let topicFilter = "";
+// "Now:" strip under the header: the conversations active in the last few minutes, newest first. Tap to filter.
+function renderNow() {
+  const seen = [];
+  for (let i = T.cards.length - 1; i >= 0 && i >= T.cards.length - 40; i--) {
+    const c = T.cards[i], t = c.rw?.topic;
+    if (Date.now() - (c.ts || 0) > 4 * 60e3 && seen.length) break;
+    if (t && !seen.includes(t)) seen.push(t);
+    if (seen.length >= 3) break;
+  }
+  if (topicFilter && !seen.includes(topicFilter)) seen.push(topicFilter);
+  const sig = seen.join("|") + "#" + topicFilter;
+  if (sig === nowSig) return; nowSig = sig;
+  const bar = $("nowbar");
+  bar.style.display = seen.length ? "" : "none";
+  bar.innerHTML = `<span class="lbl">Now:</span>` + seen.map(t => `<button type="button" data-t="${esc(t)}" class="${t === topicFilter ? "on" : ""}" style="--t:${topicColor(t)}">${esc(t)}</button>`).join("");
+}
+$("nowbar").addEventListener("click", e => { const b = e.target.closest("[data-t]"); if (b) setTopicFilter(topicFilter === b.dataset.t ? "" : b.dataset.t); });
 function setTopicFilter(t) {
   topicFilter = t;
   $("topicfilter").textContent = t ? `#list .slip[data-topic]:not([data-topic="${CSS.escape(t)}"]){display:none}` : "";
+  nowSig = ""; renderNow();
   const bar = $("topicbar");
-  bar.style.display = t ? "" : "none"; bar.textContent = t ? `Only: ${t}  ✕` : ""; bar.style.setProperty("--t", t ? hashColor(t) : "");
+  bar.style.display = t ? "" : "none"; bar.textContent = t ? `Only: ${t}  ✕` : ""; bar.style.setProperty("--t", t ? topicColor(t) : "");
   $("main").scrollTop = $("main").scrollHeight;
 }
 $("topicbar").onclick = () => setTopicFilter("");
@@ -1469,7 +1502,7 @@ let spkEditing = null, whoEditing = null;
 function openSpeaker(spk) { spkEditing = spk; $("spkh").textContent = "Name this speaker"; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
 $("list").addEventListener("click", e => {
   const tp = e.target.closest(".topic");
-  if (tp && tp.textContent) { setTopicFilter(topicFilter === tp.textContent ? "" : tp.textContent); return; }
+  if (tp && tp.dataset.t) { setTopicFilter(topicFilter === tp.dataset.t ? "" : tp.dataset.t); return; }
   const slip = e.target.closest(".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
   if (e.target.tagName === "B" && S.spk === "voices") { openSpeaker(c.spk); return; }
