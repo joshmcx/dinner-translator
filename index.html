@@ -202,6 +202,15 @@ textarea{min-height:70px;resize:vertical}
 .past .word{flex-wrap:wrap}.past .acts2{display:flex;gap:6px;width:100%}.past .acts2 button{flex:1;width:auto;height:38px;font-size:14px}.past .acts2 .del{color:#c0392b}.past .acts2 .del.sure{background:#c0392b;color:#fff;border-color:#c0392b}
 .savelist button.done b::after{content:" ✓";color:var(--acc2)}
 #claudeopts.off{opacity:.45}
+/* Study cards: one big card to tap, two big buttons under it. */
+.studytop{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px;color:var(--mute)}
+.studytop b{color:var(--ink);font-size:16px}
+.fcard{min-height:230px;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center;padding:16px 14px;margin-top:8px;border:1px solid var(--line);border-radius:14px;background:var(--bg);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fcard .big{margin:0;line-height:1.9}.fcard .big.long{font-size:19px}.fcard .fja{font-family:"Noto Sans JP",sans-serif;font-size:17px;line-height:1.9;color:var(--mute)}
+.fcard .fen{font-size:19px;font-weight:600;line-height:1.35}.fcard .note{margin-top:2px;text-align:left}
+.studybtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.studybtns button{min-height:56px;font-size:18px;font-weight:600;border-radius:14px}.studybtns button:disabled{opacity:.4;cursor:default}
+#studysave:disabled{opacity:.5}
 .tl{padding-left:0;list-style:none}.tl li{margin:4px 0}
 .adv{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.adv summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
 @media (prefers-reduced-motion:no-preference){.grp.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
@@ -239,6 +248,7 @@ textarea{min-height:70px;resize:vertical}
   <div class="savelist" id="morelist" style="margin-top:0">
     <button type="button" id="askbtn"><b>Ask in Japanese</b><span>Type what you want to say in English and get a short Japanese line to say out loud.</span></button>
     <button type="button" id="recapbtn"><b>Recap</b><span id="recapsub"></span></button>
+    <button type="button" id="studybtn"><b>Study cards</b><span id="studysub"></span></button>
     <button type="button" id="savebtn"><b>Save or export</b><span id="savesub"></span></button>
     <button type="button" id="newtop"><b>End dinner</b><span id="newsub"></span></button>
   </div></div>
@@ -406,6 +416,7 @@ textarea{min-height:70px;resize:vertical}
   <div class="savelist">
     <button type="button" id="wrapclaude"><b>Send to your Claude app</b><span>Whole transcript and timeline, with a request for a full recap and phrases to learn. Pick Claude in the share sheet. Runs on your plan.</span></button>
     <button type="button" id="wraprecap"><b>Quick recap here</b><span id="wraprecapsub">A short recap on this phone, about a cent.</span></button>
+    <button type="button" id="wrapstudy"><b>Study cards</b><span id="wrapstudysub"></span></button>
     <button type="button" id="wrapdbg"><b>Save the debug log</b><span>Timing, costs, lag and connection history, so problems can be tuned. Send it in the project chat.</span></button>
   </div>
   <div class="hint" id="wrapmsg"></div></div>
@@ -425,6 +436,12 @@ textarea{min-height:70px;resize:vertical}
   <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
   <div class="hint">Changes nothing. Listening starts with the settings as they are now.</div></div>
   <div class="foot"><button value="cancel">Cancel</button><button type="button" id="setupgo" class="pri">Start listening</button></div></form></dialog>
+
+<dialog id="studydlg"><form method="dialog"><div class="sheet"><h2>Study cards</h2>
+  <div id="studybody"></div>
+  <div class="hint" id="studyhint" style="margin-top:12px">Save cards makes a small text file with one card on each row: the Japanese, then the English and the note. Anki can import it, or keep it in Notes or Files.</div>
+  <div class="hint" id="studymsg"></div></div>
+  <div class="foot"><button type="button" id="studysave">Save cards</button><button value="close">Close</button></div></form></dialog>
 
 <dialog id="voicedlg"><form method="dialog" id="voiceform"><div class="sheet"><h2>Who is this voice?</h2>
   <p id="voicewho" style="margin-top:0"></p>
@@ -876,9 +893,10 @@ function updateBar() {
   // and while it is hidden the round corner button is always there to bring Stop back.
   const hid = running && !!S.barhide;
   if (document.body.classList.contains("barhid") !== hid) keepBottom(() => document.body.classList.toggle("barhid", hid));
-  // The More sheet lists the same four things every time; the ones that can't be used right now are greyed, with why.
+  // The More sheet lists the same five things every time; the ones that can't be used right now are greyed, with why.
   const off = running ? " Pause or stop first." : has ? "" : " Nothing here yet.";
-  for (const id of ["recapbtn", "savebtn", "newtop"]) $(id).disabled = !!off;
+  for (const id of ["recapbtn", "studybtn", "savebtn", "newtop"]) $(id).disabled = !!off;
+  $("studybtn").dataset.off = off; // its text counts the cards, which is only worked out when More opens (see studySub)
   $("recapsub").textContent = "A short summary of this dinner with phrases to learn, a timeline, and a way to send it all to your Claude app." + off;
   $("savesub").textContent = "A text file of the transcript for Files, Notes or email, or for your Claude app." + off;
   $("newsub").textContent = "Moves this dinner to Past dinners in Settings and clears the screen for the next one." + off;
@@ -1638,7 +1656,7 @@ $("askform").addEventListener("submit", async e => {
   } catch (err) { $("askout").innerHTML = `<div class="spin err">${esc(errText(err))}</div>`; }
   finally { $("askgo").disabled = false; }
 });
-$("morebtn").onclick = () => { updateBar(); $("moredlg").showModal(); };
+$("morebtn").onclick = () => { updateBar(); $("studysub").textContent = ($("studybtn").disabled ? STUDY_WHAT : studySub()) + $("studybtn").dataset.off; $("moredlg").showModal(); };
 // Picking anything in More closes it first, so the next sheet opens on its own.
 $("morelist").addEventListener("click", e => { if (e.target.closest("button")) $("moredlg").close(); }, true);
 $("hidebar").onclick = () => setBarHidden(true);
@@ -1759,6 +1777,97 @@ function openRecap(auto) {
 }
 $("recapbtn").onclick = () => openRecap(false);
 $("recapagain").onclick = () => S.ak && makeRecap();
+
+// ---------- study cards ----------
+// After dinner: a small deck of flash cards made from what is already stored with the dinner, so it is free and works
+// with no connection and no key. Two sources: the recap's phrases (Claude already picked those as worth learning), then
+// lines that got a learning note ("word = meaning"). A word that came up in several lines gives one card, on its
+// shortest line, and the words heard most often come first (newest first among equals). Nothing here calls Claude,
+// and nothing is kept between dinners: no schedule, no account. It works the same for a dinner opened from Past dinners.
+const STUDY_MAX = 20; // about ten minutes of cards; a long dinner can have hundreds of notes
+const STUDY_WHAT = "Flash cards from this dinner's learning notes and recap phrases. Free, no Claude.";
+const studyKey = t => String(t || "").replace(/[\s。、？！?!.,…・〜~「」『』"'()（）]/g, "").toLowerCase();
+function studyDeck(D = T) {
+  const out = [], seen = new Set();
+  for (const p of D.recap?.phrases || []) {
+    const ja = String(p?.ja || "").trim(), en = String(p?.en || "").trim(), key = studyKey(ja);
+    if (!key || !en || !HAS_JA.test(ja) || seen.has(key)) continue;
+    seen.add(key); out.push({ ja, reading: String(p.reading || "").trim(), en, note: plainNote(p.note).trim(), src: "recap" });
+  }
+  const words = new Map();
+  for (const c of D.cards || []) {
+    const ja = String(c.ja || "").trim(), en = String(c.rw?.en || "").trim(), note = plainNote(c.rw?.note).trim();
+    // junk: no real note, no English, an unclear line, a small reply, English speech, a fragment or a very long line
+    if (c.prov || !en || /^\W*unclear\W*$/i.test(en) || !/[^\s\-–.]/.test(note) || /^(none|n\/a)\.?$/i.test(note) || !HAS_JA.test(ja) || isBack(ja)) continue;
+    const len = studyKey(ja).length; if (len < 2 || len > 60) continue;
+    const word = note.includes("=") ? studyKey(note.split("=")[0]) : "", k = word || studyKey(ja), t = c.t0 || c.ts || 0;
+    const e = words.get(k);
+    if (!e) words.set(k, { c, len, n: 1, t, word });
+    else { e.n++; e.t = Math.max(e.t, t); if (len < e.len) { e.c = c; e.len = len; } }
+  }
+  for (const e of [...words.values()].sort((a, b) => b.n - a.n || b.t - a.t)) {
+    const key = studyKey(e.c.ja);
+    if (seen.has(key) || (e.word && seen.has(e.word))) continue; // the recap already has this phrase or this word
+    seen.add(key); out.push({ ja: e.c.ja.trim(), c: e.c, reading: "", en: e.c.rw.en.trim(), note: plainNote(e.c.rw.note).trim(), src: "line", n: e.n, t: e.c.t0 || e.c.ts });
+  }
+  return { cards: out.slice(0, STUDY_MAX), total: out.length };
+}
+function studySub() {
+  const { cards, total } = studyDeck(), n = cards.length;
+  return n ? `${n} card${n === 1 ? "" : "s"}${total > n ? ` (the top ${n} of ${total})` : ""} from this dinner's learning notes and recap phrases. Free, no Claude.` : "No cards for this dinner yet. Tap to see why.";
+}
+// The file for Save cards: tab-separated text, front then back, which Anki's text import reads (docs.ankiweb.net,
+// Importing, Text files; header lines checked Dec 2026). A field with a double quote in it is wrapped the CSV way.
+function studyFile(D = T) {
+  const f = t => { t = String(t || "").replace(/[\t\r\n]+/g, " ").trim(); return t.includes('"') ? `"${t.replace(/"/g, '""')}"` : t; };
+  const rows = studyDeck(D).cards.map(k => `${f(k.ja)}\t${f([k.en, k.reading, k.note].filter(Boolean).join(" | "))}`);
+  const c0 = (D.cards || []).find(c => !c.prov && c.ja.trim()), d = new Date(c0?.t0 || c0?.ts || Date.now());
+  return { text: ["#separator:Tab", "#html:false", "#columns:Japanese\tEnglish", ...rows].join("\n") + "\n", n: rows.length,
+    name: `dinner-cards-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.txt` };
+}
+let study = null; // the deck being gone through: cards, queue (card numbers still to do), again (seen, not yet known), done, flip
+function openStudy() {
+  const { cards, total } = studyDeck(), sig = (T.cards[0]?.t0 || T.cards[0]?.ts || 0) + "|" + cards.map(k => studyKey(k.ja)).join("|");
+  // Closing and opening again carries on where it was, as long as the deck is the same.
+  if (!study || study.sig !== sig) study = { sig, cards, total, queue: cards.map((_, i) => i), again: new Set(), done: 0, flip: false };
+  $("studymsg").textContent = ""; renderStudy();
+  if (!$("studydlg").open) $("studydlg").showModal();
+}
+function renderStudy() {
+  const s = study, n = s.cards.length, body = $("studybody");
+  $("studysave").disabled = !n; $("studyhint").style.display = n ? "" : "none";
+  if (!n) {
+    body.innerHTML = `<p style="margin-top:0"><b>No cards for this dinner.</b></p>
+      <p>Cards are made from the lines Claude wrote a learning note for ("word = meaning") and from the recap's phrases. This dinner has neither.</p>
+      <p class="hint">Next time, keep "Use Claude while listening" on in Settings, with "Better English" or "Dialect and learning notes". For this dinner, tap Recap in More: the phrases it picks become cards.</p>`;
+    return;
+  }
+  const top = `<div class="studytop"><b id="studyprog">${s.done} of ${n} done</b><span>${s.again.size ? `${s.again.size} to see again` : s.total > n ? `the top ${n} of ${s.total}` : ""}</span></div>`;
+  if (!s.queue.length) {
+    body.innerHTML = `${top}<div class="fcard" style="cursor:default"><div class="fen">All ${n} done.</div><div class="sub">Nothing is kept for later. Save cards below if you want them in Anki or Notes.</div></div>
+      <div class="studybtns" style="grid-template-columns:1fr"><button type="button" class="btn" id="studyredo">Go through them again</button></div>`;
+    return;
+  }
+  const k = s.cards[s.queue[0]], long = studyKey(k.ja).length > 22 ? " long" : "";
+  const ja = k.c ? jaHtml(k.c) : esc(k.ja); // a line shows its furigana when furigana is on and the line has it
+  const from = k.src === "recap" ? "From the recap" : `Said at ${hm(k.t)}${k.n > 1 ? `, and ${k.n - 1} more time${k.n === 2 ? "" : "s"}` : ""}`;
+  body.innerHTML = `${top}<div class="fcard" id="fcard" role="button" tabindex="0" aria-label="${s.flip ? "Card, English side. Tap to see the Japanese alone" : "Card, Japanese side. Tap to see the English"}">${s.flip
+      ? `<div class="fja" lang="ja">${ja}</div>${k.reading ? `<div class="sub" lang="ja">${esc(k.reading)}</div>` : ""}<div class="fen">${esc(k.en)}</div>${k.note ? `<div class="note">${esc(k.note)}</div>` : ""}<div class="sub">${esc(from)}</div>`
+      : `<div class="big${long}" lang="ja">${ja}</div><div class="sub">Tap the card to see the English</div>`}</div>
+    <div class="studybtns"><button type="button" class="btn" id="studyagain"${s.flip ? "" : " disabled"}>Again</button><button type="button" class="btn pri" id="studygot"${s.flip ? "" : " disabled"}>Got it</button></div>`;
+}
+$("studybody").addEventListener("click", e => {
+  const s = study; if (!s) return;
+  if (e.target.closest("#fcard")) s.flip = !s.flip;
+  else if (e.target.id === "studygot" && s.flip) { s.again.delete(s.queue.shift()); s.done++; s.flip = false; }
+  else if (e.target.id === "studyagain" && s.flip) { const i = s.queue.shift(); s.queue.push(i); s.again.add(i); s.flip = false; } // comes back after the others
+  else if (e.target.id === "studyredo") { s.queue = s.cards.map((_, i) => i); s.again.clear(); s.done = 0; s.flip = false; }
+  else return;
+  renderStudy();
+});
+$("studybody").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.id === "fcard") { e.preventDefault(); study.flip = !study.flip; renderStudy(); $("fcard")?.focus(); } });
+$("studysave").onclick = () => { const f = studyFile(); shareFile(f.text, f.name, "text/plain", $("studymsg"), "In Anki, choose Import and pick this file."); };
+$("studybtn").onclick = openStudy;
 
 // ---------- save / export ----------
 async function shareFile(text, name, type, msgEl, okNote) {
@@ -2082,17 +2191,18 @@ function openWrap() {
   $("wrapinfo").textContent = `${cs.length} lines${m > 0 ? ` over ${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}` : ""}, about $${(T.spend.soniox + T.spend.claude).toFixed(2)}. It all stays on screen until you end the dinner.`;
   $("wrapmsg").textContent = "";
   for (const id of ["wrapclaude", "wraprecap", "wrapdbg"]) $(id).classList.remove("done");
-  $("wraprecap").style.display = S.ak ? "" : "none";
+  $("wraprecap").style.display = S.ak ? "" : "none"; $("wrapstudysub").textContent = studySub();
   $("wraprecapsub").textContent = "A short recap on this phone, about a cent.";
   if (!$("wrapdlg").open) $("wrapdlg").showModal();
   if (S.autorecap && S.ak && !T.recap) {
     $("wraprecapsub").textContent = "Writing it now…";
-    makeRecap().then(() => { $("wraprecapsub").textContent = T.recap ? "Ready. Tap to read it." : "Couldn't write it. Tap to try again."; });
+    makeRecap().then(() => { $("wraprecapsub").textContent = T.recap ? "Ready. Tap to read it." : "Couldn't write it. Tap to try again."; $("wrapstudysub").textContent = studySub(); }); // the recap's phrases are cards too
   }
 }
 $("wrapclaude").onclick = async () => { if (await shareClaude($("wrapmsg"))) $("wrapclaude").classList.add("done"); };
 $("wrapdbg").onclick = async () => { if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
 $("wraprecap").onclick = () => { $("wraprecap").classList.add("done"); openRecap(false); };
+$("wrapstudy").onclick = openStudy;
 $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false); };
 // ---------- tonight's table ----------
 // A new dinner starts with two questions (how many people, where) and a few settings are set to fit. The sheet lists
@@ -2227,7 +2337,7 @@ liveInit().then(() => {
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
   if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
-window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, claudeExport, st: () => st };
+window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st };
 }
 </script>
 </body>
