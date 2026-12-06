@@ -28,11 +28,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sa
 button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ver{font-size:11px;font-weight:400;color:var(--mute);vertical-align:2px;margin-left:2px}
+.ver{flex:none;font-size:11px;color:var(--mute);margin:0 4px 0 2px}
+@media(max-width:400px){header h1 .tw{display:none}}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
 .meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap;margin-right:4px}
-.icon{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
+.icon{width:40px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
 .icon.on{background:var(--note);color:var(--acc2)}
 .icon:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:touch}
@@ -40,18 +41,27 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 #status{flex:1;font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
 #newtop{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--line);background:var(--slip);font-size:14px;cursor:pointer}
 #status.err{color:#d23c3c}
-.slip{background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:10px 12px 11px;margin:0 0 10px;cursor:pointer}
+.slip{font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:10px 12px 11px;margin:0 0 10px;cursor:pointer}
 .slip.prov{opacity:.6}
-.who{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);margin-bottom:2px}
+.who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
-.ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:19px;line-height:1.6;word-break:break-word}
+.ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:calc(19px * var(--fs,1));line-height:1.6;word-break:break-word}
 .furi .ja{line-height:2.1}
+.compact .slip{padding:6px 10px 7px;margin-bottom:6px;border-left-width:4px;border-radius:8px}
+.compact .slip .who{margin-bottom:0}.compact .slip .who .ts{display:none}
+.compact .slip .ja{line-height:1.45}.compact.furi .slip .ja{line-height:1.9}
+.compact .slip .en{margin-top:1px}.compact .slip .note{margin-top:3px;padding:2px 6px}
+.sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+.sizes button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-family:"Noto Sans JP",sans-serif}
+.sizes button.on{border-color:var(--acc);background:var(--note);color:var(--acc2);font-weight:600}
+.jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:5;display:none;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 16px #0005;cursor:pointer}
+.jump.show{display:block}
 rt{font-size:.5em;color:var(--mute);font-weight:400}
 .p{color:var(--mute)}
-.en{margin-top:4px;font-size:16px}
+.en{margin-top:4px;font-size:calc(16px * var(--fs,1))}
 .en.rough{color:var(--mute);font-style:italic}
 .tag{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-style:normal;margin-left:6px;vertical-align:1px}
-.note{margin-top:6px;font-size:14px;background:var(--note);border-radius:6px;padding:4px 8px;color:var(--ink)}
+.note{margin-top:6px;font-size:calc(14px * var(--fs,1));background:var(--note);border-radius:6px;padding:4px 8px;color:var(--ink)}
 .empty{margin:16vh auto 0;max-width:30em;text-align:center;color:var(--mute);padding:0 12px}
 .empty h2{color:var(--ink);font-size:24px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
 .empty button{margin-top:6px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--slip);cursor:pointer}
@@ -120,9 +130,10 @@ textarea{min-height:70px;resize:vertical}
 <body>
 <header>
   <span class="dot" id="dot"></span>
-  <h1>Dinner table <span class="ver" id="ver"></span></h1>
+  <h1>Dinner<span class="tw"> table</span></h1><span class="ver" id="ver"></span>
   <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
   <button class="icon" id="furi" aria-label="Furigana" aria-pressed="false">あ</button>
+  <button class="icon" id="sizebtn" aria-label="Text size" style="font-family:Inter,sans-serif">Aa</button>
   <button class="icon" id="vocabbtn" aria-label="Vocab list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -245,6 +256,14 @@ textarea{min-height:70px;resize:vertical}
   <p id="startinfo"></p></div>
   <div class="foot"><button type="button" id="startnew">New dinner</button><button type="button" id="startcont" class="pri">Continue</button></div></form></dialog>
 
+<button type="button" class="jump" id="jump">↓ New lines</button>
+
+<dialog id="sizedlg"><form method="dialog"><div class="sheet"><h2>Text size</h2>
+  <div class="sizes" id="sizes"></div>
+  <label class="chk"><input type="checkbox" id="compact"> Compact slips (less padding, no times)</label>
+  <div class="hint">Changes show right away.</div></div>
+  <div class="foot"><button value="close" class="pri">Done</button></div></form></dialog>
+
 <div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
 
 <dialog id="spkdlg">
@@ -259,7 +278,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.5"; // bump on every push
+const VERSION = "1.6"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -275,7 +294,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low", every:"60", region:"", names:"", bg:"",
-  notes:true, furi:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, furi:false, fs:0.85, compact:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let V = load("dtt.vocab", []);
 let A = load("dtt.archive", []);
@@ -358,7 +377,8 @@ function persist() {
 }
 function render() {
   const list = $("list"), main = $("main");
-  const nearBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 160;
+  const nearBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 120;
+  const before = main.scrollHeight;
   $("empty").style.display = T.cards.length ? "none" : "";
   document.body.classList.toggle("furi", !!S.furi);
   const live = new Set();
@@ -389,7 +409,10 @@ function render() {
     note.textContent = n; note.style.display = n ? "" : "none";
   }
   for (const [id, el] of nodes) if (!live.has(id)) { el.remove(); nodes.delete(id); }
-  if (nearBottom) main.scrollTop = main.scrollHeight;
+  // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
+  const busy = touching || document.querySelector("dialog[open]");
+  if (nearBottom && !busy) { main.scrollTop = main.scrollHeight; $("jump").classList.remove("show"); }
+  else if (main.scrollHeight > before && !nearBottom) $("jump").classList.add("show");
   persist();
   updateMeta(); updateBar();
 }
@@ -1072,6 +1095,25 @@ $("form").addEventListener("submit", () => {
 $("gear").onclick = openSettings;
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
+const SIZES = [0.75, 0.85, 1, 1.15, 1.3];
+function applyView() {
+  document.documentElement.style.setProperty("--fs", S.fs);
+  document.body.classList.toggle("compact", !!S.compact);
+}
+function renderSizes() {
+  $("sizes").innerHTML = SIZES.map(f => `<button type="button" data-fs="${f}" class="${f === S.fs ? "on" : ""}" style="font-size:${Math.round(18 * f)}px" aria-label="Text size ${Math.round(f * 100)}%">あA</button>`).join("");
+}
+$("sizebtn").onclick = () => { renderSizes(); $("compact").checked = !!S.compact; $("sizedlg").showModal(); };
+$("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; S.fs = Number(b.dataset.fs); save("dtt.settings", S); applyView(); renderSizes(); });
+$("compact").addEventListener("change", () => { S.compact = $("compact").checked; save("dtt.settings", S); applyView(); });
+let touching = false;
+$("main").addEventListener("touchstart", () => { touching = true; }, { passive: true });
+$("main").addEventListener("touchend", () => { setTimeout(() => { touching = false; }, 800); }, { passive: true });
+$("main").addEventListener("scroll", () => { const m = $("main"); if (m.scrollHeight - m.scrollTop - m.clientHeight < 120) $("jump").classList.remove("show"); }, { passive: true });
+$("jump").onclick = () => { const m = $("main"); m.scrollTo({ top: m.scrollHeight, behavior: "smooth" }); $("jump").classList.remove("show"); };
+// When a sheet closes, catch up to the newest line if the reader was following along.
+document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { if (running && !$("jump").classList.contains("show")) { const m = $("main"); m.scrollTop = m.scrollHeight; } }));
+applyView();
 // ---------- new dinner / clear ----------
 // Clearing is for starting a new dinner. It never deletes outright: the old dinner goes to a 3-slot archive,
 // a toast offers Undo for 10 seconds, and Settings lists past dinners to restore later.

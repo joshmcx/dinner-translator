@@ -37,6 +37,7 @@ Keys are saved only in this browser's localStorage on that device. They are neve
 
 The version shows next to the title. It goes up with every push.
 
+- 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
 - 1.4: version number in the header
 - 1.3: New dinner (confirm, undo, past dinners, prompt on Start)
