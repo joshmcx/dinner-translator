@@ -6,6 +6,16 @@ A phone web page that listens to a family conversation in Japanese (casual, Hiro
 2. A rough English translation right away (Soniox real-time translation)
 3. A better English rewrite with dialect notes a few seconds later (Claude, using the conversation so far)
 
+It also has:
+
+- **Dialect setting**: Hiroshima-ben is the default. Kansai, Hakata, Nagoya, Tohoku, Okinawan, standard, auto-detect, or anything you type are also available. Every prompt uses it.
+- **Furigana**: the あ button in the top bar.
+- **Tap a slip**: opens a full explanation (standard Japanese, word-for-word gloss, grammar and dialect points, word list).
+- **Vocab**: tap words to save them, then export to Anki (tab-separated .txt, File > Import in Anki).
+- **Ask**: type English and get casual Japanese to say back, with reading, romaji and audio playback.
+- **Recap**: an end-of-dinner summary with phrases to learn. It runs automatically when you stop.
+- **Save**: the transcript as Markdown (everything, Japanese only, or English only) through the phone's share sheet.
+
 There is no server. The page talks straight to Soniox and the Claude API from the browser.
 
 ## Use it

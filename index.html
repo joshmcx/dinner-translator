@@ -15,7 +15,7 @@ VOICE: warm, quiet, out of the way. It sits on the table next to the rice cooker
 IDEA: a lacquered tray holding small paper slips, one per thing someone said.
 PICTURE: the live conversation itself, slips stacking up as people talk.
 COLOUR and TYPE: urushi brown-black, washi paper, one persimmon accent. Noto Sans JP + Inter.
-LAYOUT: top bar, scrolling slips, one big thumb button at the bottom.
+LAYOUT: top bar, scrolling slips, big thumb buttons at the bottom, sheets for everything else.
 */
 :root{color-scheme:light dark;
 --bg:light-dark(#f4efe6,#1b1410);--slip:light-dark(#fffdf8,#2a201a);--ink:light-dark(#1f1914,#f3ece2);
@@ -26,12 +26,13 @@ LAYOUT: top bar, scrolling slips, one big thumb button at the bottom.
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:var(--bg);border-bottom:1px solid var(--line)}
-header h1{font-size:17px;margin:0;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 8px) 8px 8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+header h1{font-size:17px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
-.meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap}
-.icon{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none}
+.meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap;margin-right:4px}
+.icon{width:44px;height:44px;border:0;background:transparent;border-radius:10px;display:grid;place-items:center;cursor:pointer;flex:none;font-family:"Noto Sans JP",sans-serif;font-size:18px;font-weight:600}
+.icon.on{background:var(--note);color:var(--acc2)}
 .icon:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:touch}
 #status{font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
@@ -40,25 +41,28 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 .slip.prov{opacity:.6}
 .who{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
-.ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:19px;line-height:1.55;word-break:break-word}
+.ja{font-family:"Noto Sans JP",system-ui,sans-serif;font-size:19px;line-height:1.6;word-break:break-word}
+.furi .ja{line-height:2.1}
+rt{font-size:.5em;color:var(--mute);font-weight:400}
 .p{color:var(--mute)}
 .en{margin-top:4px;font-size:16px}
 .en.rough{color:var(--mute);font-style:italic}
 .tag{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-style:normal;margin-left:6px;vertical-align:1px}
 .note{margin-top:6px;font-size:14px;background:var(--note);border-radius:6px;padding:4px 8px;color:var(--ink)}
-.alt{margin-top:6px;font-size:14px;color:var(--mute);display:none}
-.slip.open .alt{display:block}
-.empty{margin:18vh auto 0;max-width:30em;text-align:center;color:var(--mute);padding:0 12px}
+.empty{margin:16vh auto 0;max-width:30em;text-align:center;color:var(--mute);padding:0 12px}
 .empty h2{color:var(--ink);font-size:24px;line-height:1.2;margin:0 0 8px;text-wrap:balance}
-.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:10px;z-index:4}
-.go{flex:1;height:58px;border-radius:16px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px #e0662f55}
+.empty button{margin-top:6px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:var(--slip);cursor:pointer}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 12px calc(env(safe-area-inset-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%);display:flex;gap:8px;z-index:4}
+.go{flex:1;height:58px;border-radius:16px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px #e0662f55;white-space:nowrap}
 .go.stop{background:#3a2e25;color:#fff;box-shadow:none}
-.ghost{height:58px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:var(--slip);cursor:pointer}
+.ghost{height:58px;padding:0 13px;border-radius:16px;border:1px solid var(--line);background:var(--slip);cursor:pointer;white-space:nowrap}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90dvh;background:var(--slip);color:var(--ink);overflow:hidden}
 dialog form{display:flex;flex-direction:column;max-height:90dvh}
 dialog::backdrop{background:#0008}
 .sheet{padding:18px 18px 8px;overflow-y:auto;flex:1}
 .sheet h2{margin:0 0 12px;font-size:20px}
+.sheet h3{margin:16px 0 6px;font-size:15px}
+.sheet ul{margin:4px 0;padding-left:20px}.sheet li{margin:3px 0}
 label{display:block;font-size:14px;font-weight:600;margin:14px 0 4px}
 .hint{font-size:13px;color:var(--mute);font-weight:400;margin-top:3px}
 input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg)}
@@ -67,9 +71,26 @@ textarea{min-height:70px;resize:vertical}
 .chk{display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px}
 .chk input{width:22px;height:22px}
 .foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px calc(env(safe-area-inset-bottom) + 14px);border-top:1px solid var(--line);flex:none}
-.foot button{min-height:44px;padding:0 14px;white-space:nowrap;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
-.foot .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.foot button,.btn{min-height:44px;padding:0 14px;white-space:nowrap;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.foot .pri,.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
 .cost{font-size:13px;color:var(--mute);margin-top:10px}
+.savelist{display:grid;gap:10px;margin-top:12px}
+.savelist button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:56px}
+.savelist b{display:block;font-size:16px}.savelist span{font-size:13px;color:var(--mute)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{font-family:"Noto Sans JP",sans-serif;font-size:17px;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.chip.saved{background:var(--note);border-color:var(--acc2);color:var(--acc2)}
+.big{font-family:"Noto Sans JP",sans-serif;font-size:24px;line-height:2;margin:4px 0}
+.sub{color:var(--mute);font-size:14px}
+.words{display:grid;gap:6px;margin-top:6px}
+.word{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.word .w{flex:1}.word .w b{font-family:"Noto Sans JP",sans-serif;font-size:17px;font-weight:600}
+.word button{flex:none;width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--slip);cursor:pointer;font-size:18px}
+.word button.saved{color:var(--acc2);border-color:var(--acc2)}
+.box{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.spin{color:var(--mute);font-size:14px;margin-top:10px}
+.err{color:#d23c3c}
 @media (prefers-reduced-motion:no-preference){.slip.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
 </style>
 </head>
@@ -78,6 +99,8 @@ textarea{min-height:70px;resize:vertical}
   <span class="dot" id="dot"></span>
   <h1>Dinner table</h1>
   <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
+  <button class="icon" id="furi" aria-label="Furigana" aria-pressed="false">あ</button>
+  <button class="icon" id="vocabbtn" aria-label="Vocab list"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <main id="main">
@@ -85,13 +108,16 @@ textarea{min-height:70px;resize:vertical}
   <div id="list"></div>
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
-    <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later.</p>
-    <p id="needkeys">Add your Soniox and Anthropic keys in Settings first, or tap Demo to see how it works.</p>
+    <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap a slip for a full explanation.</p>
+    <p id="needkeys">Add your Soniox and Anthropic keys in Settings first, or try the demo.</p>
+    <button id="demo">Play demo</button>
   </div>
 </main>
 <div class="bar">
-  <button class="ghost" id="demo">Demo</button>
-  <button class="go" id="go">Start listening</button>
+  <button class="ghost" id="askbtn">Ask</button>
+  <button class="ghost" id="recapbtn" style="display:none">Recap</button>
+  <button class="ghost" id="savebtn" style="display:none">Save</button>
+  <button class="go" id="go">Start</button>
 </div>
 
 <dialog id="dlg">
@@ -104,8 +130,22 @@ textarea{min-height:70px;resize:vertical}
     <label for="ak">Anthropic API key</label>
     <input type="password" id="ak" autocomplete="off" spellcheck="false">
     <div class="hint">From platform.claude.com. Stays on this phone only.</div>
+    <label for="dialect">Dialect or region</label>
+    <select id="dialect">
+      <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
+      <option value="standard Japanese (Tokyo)">Standard Japanese</option>
+      <option value="Kansai-ben (Osaka, Kyoto, Kobe)">Kansai-ben</option>
+      <option value="Hakata-ben (Fukuoka)">Hakata-ben</option>
+      <option value="Nagoya-ben (Nagoya)">Nagoya-ben</option>
+      <option value="Tohoku-ben (northern Honshu)">Tohoku-ben</option>
+      <option value="Okinawan Japanese (Uchinaa Yamatuguchi)">Okinawan Japanese</option>
+      <option value="auto">Not sure, figure it out</option>
+      <option value="other">Other…</option>
+    </select>
+    <input type="text" id="dialectOther" placeholder="e.g. Kagoshima-ben" style="display:none;margin-top:8px">
+    <div class="hint">Used by the speech recognizer, the rewrites, explanations and the Ask helper.</div>
     <div class="row">
-      <div><label for="model">Rewrite model</label>
+      <div><label for="model">Model</label>
         <select id="model">
           <option value="claude-sonnet-5-5">Sonnet 5.5</option>
           <option value="claude-opus-5-5">Opus 5.5 (2x cost)</option>
@@ -123,16 +163,51 @@ textarea{min-height:70px;resize:vertical}
     <div class="cost" id="est"></div>
     <label for="names">Family names and words</label>
     <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
-    <div class="hint">Helps both the speech recognizer and the rewrite spell names right.</div>
+    <div class="hint">Helps both the speech recognizer and Claude spell names right.</div>
     <label for="bg">Background</label>
-    <textarea id="bg" placeholder="e.g. My wife's family in Hiroshima. Grandma and Grandpa are in their 80s and speak strong Hiroshima-ben. The kids mix in English."></textarea>
+    <textarea id="bg" placeholder="e.g. My wife's family. Grandma and Grandpa are in their 80s and speak strong dialect. The kids mix in English. I'm an intermediate learner."></textarea>
     <label class="chk"><input type="checkbox" id="notes" checked> Show dialect and learning notes</label>
+    <label class="chk"><input type="checkbox" id="autorecap" checked> Make a recap when I stop</label>
   </div>
   <div class="foot">
     <button type="button" id="copy">Copy text</button>
     <button type="button" id="clear">Clear</button>
-    <button type="submit" class="pri" id="save">Save</button>
+    <button type="submit" class="pri">Save</button>
   </div>
+  </form>
+</dialog>
+
+<dialog id="linedlg"><form method="dialog"><div class="sheet" id="linebody"></div>
+  <div class="foot"><button value="close">Close</button></div></form></dialog>
+
+<dialog id="vocabdlg"><form method="dialog"><div class="sheet"><h2>Vocab</h2>
+  <div class="hint" style="margin-top:0">Words you saved from the conversation. Tap a slip, then tap a word to add it.</div>
+  <div class="words" id="vocablist"></div><div id="vocabmsg" class="spin"></div></div>
+  <div class="foot"><button type="button" id="ankibtn" class="pri">Export to Anki</button><button value="close">Close</button></div></form></dialog>
+
+<dialog id="askdlg"><form method="dialog" id="askform"><div class="sheet"><h2>Ask in Japanese</h2>
+  <label for="askin" style="margin-top:0">What do you want to say?</label>
+  <textarea id="askin" placeholder="e.g. This is delicious, did you make it yourself?"></textarea>
+  <label class="chk"><input type="checkbox" id="askdia"> <span id="askdialbl">Say it in the family's dialect</span></label>
+  <div class="acts"><button type="submit" class="btn pri" id="askgo">Translate</button></div>
+  <div id="askout"></div></div>
+  <div class="foot"><button type="button" id="askclose">Close</button></div></form></dialog>
+
+<dialog id="recapdlg"><form method="dialog"><div class="sheet" id="recapbody"></div>
+  <div class="foot"><button type="button" id="recapagain">Redo</button><button value="close">Close</button></div></form></dialog>
+
+<dialog id="savedlg">
+  <form method="dialog">
+  <div class="sheet"><h2>Save transcript</h2>
+    <p class="hint" style="margin-top:0">Saves a text file you can send to Files, Notes, Drive or email. The transcript also stays on this page until you tap Clear in Settings.</p>
+    <div class="savelist">
+      <button type="button" data-kind="full"><b>Everything</b><span>Recap, Japanese, better English, rough English and notes</span></button>
+      <button type="button" data-kind="ja"><b>Japanese only</b><span>For study or rereading</span></button>
+      <button type="button" data-kind="en"><b>English only</b><span>The better English, with speaker names</span></button>
+    </div>
+    <div class="hint" id="savemsg"></div>
+  </div>
+  <div class="foot"><button value="cancel">Close</button></div>
   </form>
 </dialog>
 
@@ -140,7 +215,7 @@ textarea{min-height:70px;resize:vertical}
   <form method="dialog">
   <div class="sheet"><h2>Name this speaker</h2>
     <input type="text" id="spkname" placeholder="e.g. Grandma"><div class="hint">The recognizer numbers voices. It can mix people up early on.</div></div>
-  <div class="foot"><button value="cancel">Cancel</button><button class="pri" value="ok" id="spkok">Save</button></div>
+  <div class="foot"><button value="cancel">Cancel</button><button class="pri" value="ok">Save</button></div>
   </form>
 </dialog>
 
@@ -162,15 +237,30 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low", every:"60", region:"", names:"", bg:"", notes:true }, load("dtt.settings", {}));
-const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
+const S = Object.assign({ sx:"", ak:"", model:"claude-sonnet-5-5", effort:"low", every:"60", region:"", names:"", bg:"",
+  notes:true, furi:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
+let V = load("dtt.vocab", []);
 let st = { cur: T.cards.length - 1, last: "none", tIdx: Math.max(0, T.cards.length - 1) };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
+
+// The dialect is a setting so nothing below assumes Hiroshima.
+function dialectName() {
+  if (S.dialect === "other") return S.dialectOther.trim() || "an unspecified regional dialect";
+  if (S.dialect === "auto") return "";
+  return S.dialect;
+}
+function dialectLine() {
+  const d = dialectName();
+  return d ? `The family mostly speaks ${d}, mixed with standard Japanese.`
+           : `The family may speak a regional dialect. Work out which one from the conversation and say so in the summary once you are fairly sure.`;
+}
+function shortDialect() { const d = dialectName(); return d ? d.replace(/\s*\(.*\)$/, "") : "the family's dialect"; }
 
 // ---------- token assembly ----------
 const ENDS_JA = /[。？！?!]\s*$/, ENDS_EN = /[.?!"]\s*$/;
 function newCard(spk, prov) {
-  const c = { id: ++T.seq, spk: spk || "?", ja:"", en:"", jaP:"", enP:"", rw:null, ts:Date.now(), prov:!!prov };
+  const c = { id: ++T.seq, spk: spk || "?", ja:"", en:"", jaP:"", enP:"", rw:null, ts:Date.now(), t0:Date.now(), prov:!!prov };
   T.cards.push(c); return T.cards.length - 1;
 }
 function assign(tok, s, fin) {
@@ -199,7 +289,6 @@ function assign(tok, s, fin) {
   s.last = status;
 }
 function onTokens(tokens) {
-  // drop provisional cards and pending text from the last message
   while (T.cards.length && T.cards[T.cards.length - 1].prov) T.cards.pop();
   for (const c of T.cards) { c.jaP = ""; c.enP = ""; }
   st.cur = Math.min(st.cur, T.cards.length - 1);
@@ -209,39 +298,53 @@ function onTokens(tokens) {
   render();
 }
 
+// ---------- furigana ----------
+// Claude returns the line with readings in braces after each kanji word: 今日{きょう}は寒{さむ}い
+const KANJI = "[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff々〆ヶ]";
+const RUBY_RE = new RegExp(`(${KANJI}+)\\{([^}]+)\\}`, "g");
+const plain = s => String(s || "").replace(/\{[^}]*\}/g, "").replace(/\s+/g, "");
+function rubyHtml(r) { return esc(r).replace(RUBY_RE, "<ruby>$1<rt>$2</rt></ruby>"); }
+function jaHtml(c) {
+  if (S.furi && c.rw && c.rw.ruby && plain(c.rw.ruby) === c.ja.replace(/\s+/g, "")) return rubyHtml(c.rw.ruby);
+  return esc(c.ja);
+}
+
 // ---------- rendering ----------
 const nodes = new Map();
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
 function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${s}`); }
 let saveSoon = null;
+function persist() {
+  clearTimeout(saveSoon);
+  saveSoon = setTimeout(() => save("dtt.transcript", { ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) }), 800);
+}
 function render() {
   const list = $("list"), main = $("main");
   const nearBottom = main.scrollHeight - main.scrollTop - main.clientHeight < 160;
   $("empty").style.display = T.cards.length ? "none" : "";
+  document.body.classList.toggle("furi", !!S.furi);
   const live = new Set();
   for (const c of T.cards) {
     live.add(c.id);
     let el = nodes.get(c.id);
     if (!el) {
       el = document.createElement("div"); el.className = "slip fresh"; el.dataset.id = c.id;
-      el.innerHTML = '<div class="who"><b></b><span class="ts"></span></div><div class="ja"></div><div class="en"></div><div class="note"></div><div class="alt"></div>';
+      el.innerHTML = '<div class="who"><b></b><span class="ts"></span></div><div class="ja" lang="ja"></div><div class="en"></div><div class="note"></div>';
       list.appendChild(el); nodes.set(c.id, el);
     }
     el.classList.toggle("prov", c.prov);
     el.style.setProperty("--c", spkColor(c.spk));
     el.querySelector("b").textContent = spkLabel(c.spk);
-    el.querySelector(".ts").textContent = new Date(c.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
-    el.querySelector(".ja").innerHTML = esc(c.ja) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
+    el.querySelector(".ts").textContent = new Date(c.t0 || c.ts).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"});
+    el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
     const en = el.querySelector(".en");
     const rough = (c.en + c.enP).trim();
     if (c.rw) {
       if (!en.classList.contains("rw")) en.className = "en rw swap";
       en.textContent = c.rw.en;
-      el.querySelector(".alt").textContent = rough ? `Rough: ${rough}` : "";
     } else {
       en.className = "en rough";
       en.innerHTML = rough ? esc(rough) + '<span class="tag">rough</span>' : "";
-      el.querySelector(".alt").textContent = "";
     }
     const note = el.querySelector(".note");
     const n = S.notes && c.rw && c.rw.note ? c.rw.note : "";
@@ -249,9 +352,14 @@ function render() {
   }
   for (const [id, el] of nodes) if (!live.has(id)) { el.remove(); nodes.delete(id); }
   if (nearBottom) main.scrollTop = main.scrollHeight;
-  clearTimeout(saveSoon);
-  saveSoon = setTimeout(() => save("dtt.transcript", { ...T, cards: T.cards.filter(c => !c.prov).map(c => ({ ...c, jaP:"", enP:"" })) }), 800);
-  updateMeta();
+  persist();
+  updateMeta(); updateBar();
+}
+function updateBar() {
+  const has = T.cards.some(c => !c.prov && c.ja.trim());
+  $("savebtn").style.display = !running && has ? "" : "none";
+  $("recapbtn").style.display = !running && has ? "" : "none";
+  $("furi").classList.toggle("on", !!S.furi); $("furi").setAttribute("aria-pressed", String(!!S.furi));
 }
 function updateMeta() {
   const secs = running ? Math.floor((Date.now() - startedAt) / 1000) : 0;
@@ -266,10 +374,11 @@ function dot(kind) { $("dot").className = "dot" + (kind ? " " + kind : ""); }
 function sonioxContext() {
   const lines = S.names.split("\n").map(s => s.trim()).filter(Boolean);
   const terms = lines.map(l => l.split("=")[0].trim()).filter(Boolean).slice(0, 80);
+  const d = dialectName();
   const ctx = {
     general: [
       { key: "setting", value: "casual family conversation at the dinner table" },
-      { key: "dialect", value: "Hiroshima-ben (Hiroshima dialect) and standard Japanese, some English" },
+      { key: "dialect", value: d ? `${d} and standard Japanese, some English` : "Japanese, possibly a regional dialect, some English" },
     ],
   };
   if (S.bg.trim()) ctx.text = S.bg.trim().slice(0, 2000);
@@ -328,17 +437,19 @@ const DEMO = [
   ["4","わしはもう腹いっぱいじゃけん、先に風呂入るわ。"," I am already stomach full, so I enter bath first."],
 ];
 const DEMO_RW = [
-  ["Eat up before it gets cold.","〜んさい is the Hiroshima form of 〜なさい (soft command). けえ = から, 'because'."],
-  ["It was freezing today, wasn't it?","ぶち = 'really, super' in Hiroshima-ben. のう = ねえ."],
-  ["Mom, what's this?","なんなん = なんなの, 'what is it?'"],
-  ["Those are oysters. Grandpa brought them home.","じゃ = だ. Hiroshima is famous for oysters."],
-  ["I wonder how the Carp will do next year.","カープ = Hiroshima Toyo Carp, the local baseball team. 〜かのう = 〜かなあ."],
-  ["I'm stuffed, so I'm going to take my bath first.","わし = 'I', used by older men. じゃけん = だから."],
+  ["Eat up before it gets cold.","〜んさい = Hiroshima form of 〜なさい (soft command). けえ = から, 'because'.","はよ食{た}べんさい、冷{さ}めるけえ。"],
+  ["It was freezing today, wasn't it?","ぶち = 'really, super' in Hiroshima-ben. のう = ねえ.","今日{きょう}はぶち寒{さむ}かったのう。"],
+  ["Mom, what's this?","なんなん = なんなの, 'what is it?'","お母{かあ}さん、これなんなん？"],
+  ["Those are oysters. Grandpa brought them home.","じゃ = だ. Hiroshima is famous for oysters.","それは牡蠣{かき}じゃ。じいちゃんが獲{と}ってきたんよ。"],
+  ["I wonder how the Carp will do next year.","カープ = Hiroshima Toyo Carp, the local baseball team. 〜かのう = 〜かなあ.","カープ、来年{らいねん}はどうなるんかのう。"],
+  ["I'm stuffed, so I'm going to take my bath first.","わし = 'I', used by older men. じゃけん = だから.","わしはもう腹{はら}いっぱいじゃけん、先{さき}に風呂{ふろ}入{はい}るわ。"],
 ];
+let demoMode = false;
 function startDemo() {
-  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; st = { cur: -1, last: "none", tIdx: 0 };
+  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; T.recap = null; st = { cur: -1, last: "none", tIdx: 0 };
   nodes.forEach(n => n.remove()); nodes.clear();
-  status(S.ak ? "Demo: fake speech, real Claude rewrites." : "Demo: fake speech and sample rewrites (no API calls).");
+  demoMode = true;
+  status(S.ak ? "Demo: fake speech, real Claude rewrites." : "Demo: fake speech and sample rewrites. Add an Anthropic key to try explanations, Ask and Recap.");
   dot("on"); rec = null; begin();
   const steps = [];
   DEMO.forEach(([spk, ja, en]) => {
@@ -361,7 +472,7 @@ function startDemo() {
 function fakeRewrite(cards) {
   for (const c of cards) {
     const i = DEMO.findIndex(d => d[1] === c.ja);
-    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], len: c.ja.length };
+    if (i >= 0) c.rw = { en: DEMO_RW[i][0], note: DEMO_RW[i][1], ruby: DEMO_RW[i][2], len: c.ja.length };
   }
   T.guesses = { "1": "Grandma", "2": "Dad", "3": "Kid", "4": "Grandpa" };
   render();
@@ -370,7 +481,7 @@ function fakeRewrite(cards) {
 // ---------- session control ----------
 async function begin() {
   running = true; startedAt = Date.now();
-  $("go").textContent = "Stop"; $("go").classList.add("stop"); $("demo").style.display = "none";
+  $("go").textContent = "Stop"; $("go").classList.add("stop"); updateBar();
   tickTimer = setInterval(updateMeta, 1000);
   scheduleRewrite();
   try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
@@ -381,7 +492,7 @@ async function stopAll() {
   clearInterval(tickTimer); clearInterval(demoTimer); demoTimer = null; clearTimeout(rewriteTimer);
   if (wasLive) T.spend.soniox += (Date.now() - startedAt) / 3600e3 * SONIOX_PER_HOUR;
   const r = rec; rec = null;
-  $("go").textContent = "Start listening"; $("go").classList.remove("stop"); $("demo").style.display = "";
+  $("go").textContent = "Start"; $("go").classList.remove("stop"); updateBar();
   dot(""); status("Stopped. Finishing the last rewrite…");
   if (r) {
     const timeout = new Promise(res => setTimeout(() => res("timeout"), 4000));
@@ -389,38 +500,17 @@ async function stopAll() {
   }
   try { await wakeLock?.release(); } catch {} wakeLock = null;
   await runRewrite(true);
-  status("Stopped.");
+  const n = T.cards.filter(c => !c.prov && c.ja.trim()).length;
+  status(n ? "Stopped. Tap Recap for a summary or Save to keep the transcript." : "Stopped.");
   render();
+  if (wasLive && S.autorecap && S.ak && n >= 4) openRecap(true);
+  demoMode = false;
 }
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "visible" && running && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
 });
 
-// ---------- Claude rewrite ----------
-const SYSTEM = `You help an English speaker follow, and learn from, a live family conversation in Japanese. The family speaks casually, often in Hiroshima dialect (Hiroshima-ben), with people talking over each other. Some lines may be in English.
-
-You receive lines from a real-time speech recognizer. Each line has an id, a speaker number from automatic speaker separation (it can be wrong, especially early on or when people overlap), the Japanese transcript, and a rough machine translation that was made with almost no context.
-
-For each line under "Lines to rewrite", write the English the listener should read instead of the rough translation:
-- Translate from the Japanese, using the whole conversation so far: who is talking to whom, what "it" refers to, family roles, running jokes.
-- Sound like natural spoken English at a dinner table. Keep it about as short as the original. Do not explain inside the translation.
-- The recognizer makes mistakes, especially with dialect. If the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. If a line is unclear noise or a fragment, give your best short reading, or "(unclear)".
-- If the line is already English, return it cleaned up.
-- note: when the line contains Hiroshima-ben, a casual contraction, or an expression worth learning, give one short note (under 20 words) in the form "word = meaning". Otherwise use "".
-
-Also return:
-- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
-- speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
-const SCHEMA = {
-  type: "object", additionalProperties: false, required: ["rewrites", "summary", "speakers"],
-  properties: {
-    rewrites: { type: "array", items: { type: "object", additionalProperties: false, required: ["id", "en", "note"],
-      properties: { id: { type: "integer" }, en: { type: "string" }, note: { type: "string" } } } },
-    summary: { type: "string" },
-    speakers: { type: "array", items: { type: "object", additionalProperties: false, required: ["speaker", "guess"],
-      properties: { speaker: { type: "string" }, guess: { type: "string" } } } },
-  },
-};
+// ---------- Claude ----------
 let anthropic = null, anthropicKey = "";
 async function getClaude() {
   if (anthropic && anthropicKey === S.ak) return anthropic;
@@ -430,6 +520,73 @@ async function getClaude() {
   anthropicKey = S.ak;
   return anthropic;
 }
+function addClaudeCost(u, model) {
+  if (!u) return;
+  const key = Object.keys(PRICES).find(k => String(model).startsWith(k)) || S.model;
+  const [pi, po, pw, pr] = PRICES[key] || PRICES[S.model];
+  T.spend.claude += ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po + (u.cache_creation_input_tokens || 0) * pw + (u.cache_read_input_tokens || 0) * pr) / 1e6;
+  updateMeta(); persist();
+}
+// One structured call. Sonnet and Opus get the server-side refusal fallback; Haiku has none.
+async function askClaude(system, user, schema, maxTokens = 4000) {
+  if (!S.ak) throw new Error("Add your Anthropic key in Settings.");
+  const claude = await getClaude();
+  const params = {
+    model: S.model, max_tokens: maxTokens,
+    system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
+    messages: [{ role: "user", content: user }],
+    output_config: { effort: S.effort, format: { type: "json_schema", schema } },
+  };
+  const resp = S.model.includes("haiku")
+    ? await claude.messages.create(params)
+    : await claude.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
+  addClaudeCost(resp.usage, resp.model || S.model);
+  if (resp.stop_reason === "refusal") throw new Error("the model declined this one");
+  if (resp.stop_reason === "max_tokens") throw new Error("the reply was cut off");
+  return JSON.parse(resp.content.filter(b => b.type === "text").map(b => b.text).join(""));
+}
+function errText(e) {
+  return e?.status === 401 ? "Anthropic key was rejected." : e?.status === 429 ? "Anthropic rate limit, try again in a moment." : (e?.message || String(e));
+}
+const obj = (props) => ({ type: "object", additionalProperties: false, required: Object.keys(props), properties: props });
+const str = { type: "string" };
+const arr = (items) => ({ type: "array", items });
+const WORD = obj({ word: str, reading: str, meaning: str });
+
+function contextBlock(extraLines) {
+  const named = Object.entries(T.names).map(([k, v]) => `S${k} = ${v}`).join(", ");
+  const guessed = Object.entries(T.guesses).filter(([k]) => !T.names[k]).map(([k, v]) => `S${k} = ${v}?`).join(", ");
+  return [
+    S.bg.trim() && `Background from the listener: ${S.bg.trim()}`,
+    S.names.trim() && `Names and words the family uses:\n${S.names.trim()}`,
+    named && `Speaker names set by the listener: ${named}`,
+    guessed && `Speaker guesses so far: ${guessed}`,
+    T.summary && `Summary so far: ${T.summary}`,
+    extraLines,
+  ].filter(Boolean).join("\n\n");
+}
+const lineFmt = c => `[${c.id}] S${c.spk}${T.names[c.spk] ? ` (${T.names[c.spk]})` : ""}: ${c.ja.trim()}\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`;
+
+// ---------- rewrite (slow lane) ----------
+function rewriteSystem() {
+  return `You help an English speaker follow, and learn from, a live family conversation in Japanese. ${dialectLine()} People talk casually and over each other. Some lines may be in English.
+
+You receive lines from a real-time speech recognizer. Each line has an id, a speaker number from automatic speaker separation (it can be wrong, especially early on or when people overlap), the Japanese transcript, and a rough machine translation that was made with almost no context.
+
+For each line under "Lines to rewrite":
+- en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: who is talking to whom, what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". If the line is already English, return it cleaned up.
+- note: when the line has a dialect form, a casual contraction, or an expression worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".
+- ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
+
+Also return:
+- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context.
+- speakers: for each speaker number you have seen, your best short guess of who they are (for example "Grandma", "Dad", "older kid"), based on how others address them and what they say. Use "" if you cannot tell yet. Names the user has set are facts.`;
+}
+const REWRITE_SCHEMA = obj({
+  rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str })),
+  summary: str,
+  speakers: arr(obj({ speaker: str, guess: str })),
+});
 function scheduleRewrite() {
   clearTimeout(rewriteTimer);
   if (!running) return;
@@ -444,103 +601,349 @@ async function runRewrite(all) {
   if (inFlight) return;
   const todo = T.cards.filter((c, i) => needsRewrite(c, i, all)).slice(-25);
   if (!todo.length) return;
-  if (!S.ak) { if (!rec) fakeRewrite(todo); return; }
+  if (!S.ak || (demoMode && !S.ak)) { if (!rec) fakeRewrite(todo); return; }
   inFlight = true;
   const firstId = todo[0].id;
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-15);
-  const fmt = (c, withRough) => `[${c.id}] S${c.spk}${T.names[c.spk] ? ` (${T.names[c.spk]})` : ""}: ${c.ja.trim()}` +
-    (withRough ? `\n    rough: ${c.en.trim() || "(none)"}` : `\n    en: ${(c.rw ? c.rw.en : c.en).trim()}`);
-  const named = Object.entries(T.names).map(([k, v]) => `S${k} = ${v}`).join(", ");
-  const user = [
-    S.bg.trim() && `Background from the listener: ${S.bg.trim()}`,
-    S.names.trim() && `Names and words the family uses:\n${S.names.trim()}`,
-    named && `Speaker names set by the listener: ${named}`,
-    T.summary && `Summary so far: ${T.summary}`,
-    earlier.length && `Earlier lines (context only):\n${earlier.map(c => fmt(c, false)).join("\n")}`,
-    `Lines to rewrite:\n${todo.map(c => fmt(c, true)).join("\n")}`,
-  ].filter(Boolean).join("\n\n");
-  const params = {
-    model: S.model, max_tokens: 4000,
-    system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: user }],
-    output_config: { effort: S.effort, format: { type: "json_schema", schema: SCHEMA } },
-  };
+  const user = contextBlock([
+    earlier.length && `Earlier lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
+    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${T.names[c.spk] ? ` (${T.names[c.spk]})` : ""}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
+  ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length]));
   try {
-    const claude = await getClaude();
-    // Sonnet and Opus get the server-side refusal fallback; Haiku has none.
-    const resp = S.model.includes("haiku")
-      ? await claude.messages.create(params)
-      : await claude.beta.messages.create({ ...params, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" });
-    addClaudeCost(resp.usage, resp.model || S.model);
-    if (resp.stop_reason === "refusal") throw new Error("the model declined this batch");
-    if (resp.stop_reason === "max_tokens") throw new Error("reply was cut off");
-    const txt = resp.content.filter(b => b.type === "text").map(b => b.text).join("");
-    const out = JSON.parse(txt);
+    const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
-      if (c && r.en) c.rw = { en: r.en, note: r.note || "", len: lens.get(r.id) ?? c.ja.length };
+      if (c && r.en) c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length };
     }
     if (out.summary) T.summary = out.summary;
     for (const s of out.speakers || []) if (s.guess) T.guesses[s.speaker.replace(/^S/i, "")] = s.guess;
     if (running && rec) status("Listening.");
   } catch (e) {
     console.error(e);
-    const msg = e?.status === 401 ? "Anthropic key was rejected." : e?.status === 429 ? "Anthropic rate limit, will retry." : (e?.message || String(e));
-    status(`Rewrite failed: ${msg}`, "err");
+    status(`Rewrite failed: ${errText(e)}`, "err");
   } finally {
     inFlight = false;
     render();
   }
 }
-function addClaudeCost(u, model) {
-  if (!u) return;
-  const key = Object.keys(PRICES).find(k => String(model).startsWith(k)) || S.model;
-  const [pi, po, pw, pr] = PRICES[key] || PRICES[S.model];
-  T.spend.claude += ((u.input_tokens || 0) * pi + (u.output_tokens || 0) * po + (u.cache_creation_input_tokens || 0) * pw + (u.cache_read_input_tokens || 0) * pr) / 1e6;
+
+// ---------- vocab ----------
+function saveVocab() { save("dtt.vocab", V); }
+const hasWord = w => V.some(v => v.word === w);
+function addWord(w, extra = {}, card) {
+  w = String(w || "").trim(); if (!w) return false;
+  const i = V.findIndex(v => v.word === w);
+  if (i >= 0) { V.splice(i, 1); saveVocab(); return false; }
+  V.push({ word: w, reading: extra.reading || "", meaning: extra.meaning || "",
+    sentence: card ? card.ja.trim() : (extra.sentence || ""), sentenceEn: card ? (card.rw ? card.rw.en : card.en).trim() : (extra.sentenceEn || ""),
+    added: Date.now() });
+  saveVocab(); return true;
 }
+function segWords(ja) {
+  try {
+    const seg = new Intl.Segmenter("ja", { granularity: "word" });
+    return [...new Set([...seg.segment(ja)].filter(s => s.isWordLike && !/^[\u3040-\u309f]$/.test(s.segment)).map(s => s.segment))];
+  } catch { return ja.split(/[、。？！\s]+/).filter(Boolean); }
+}
+function renderVocab() {
+  const box = $("vocablist");
+  if (!V.length) { box.innerHTML = '<p class="sub">Nothing saved yet.</p>'; return; }
+  box.innerHTML = V.slice().reverse().map((v, ri) => {
+    const i = V.length - 1 - ri;
+    return `<div class="word"><div class="w"><b lang="ja">${esc(v.word)}</b>${v.reading ? ` <span class="sub">${esc(v.reading)}</span>` : ""}<div>${esc(v.meaning) || '<span class="sub">meaning pending</span>'}</div>${v.sentence ? `<div class="sub" lang="ja">${esc(v.sentence)}</div>` : ""}</div><button type="button" data-del="${i}" aria-label="Remove">×</button></div>`;
+  }).join("");
+}
+async function fillVocab() {
+  const missing = V.filter(v => !v.meaning || !v.reading);
+  if (!missing.length || !S.ak) return;
+  $("vocabmsg").textContent = "Looking up meanings…";
+  try {
+    const out = await askClaude(
+      `You write short flashcard entries for an English-speaking learner of Japanese. ${dialectLine()} For each word, give the dictionary form if it is inflected, its hiragana reading, and a short English meaning (under 10 words). If it is a dialect form, say so and give the standard Japanese, e.g. "really, very (dialect; standard: とても)". Use the example sentence to pick the right sense.`,
+      missing.map((v, i) => `${i + 1}. ${v.word}${v.sentence ? `   (from: ${v.sentence})` : ""}`).join("\n"),
+      obj({ items: arr(obj({ n: { type: "integer" }, word: str, reading: str, meaning: str })) }), 3000);
+    for (const it of out.items || []) {
+      const v = missing[it.n - 1]; if (!v) continue;
+      if (it.word && it.word !== v.word && !hasWord(it.word)) v.word = it.word;
+      v.reading = v.reading || it.reading; v.meaning = v.meaning || it.meaning;
+    }
+    saveVocab(); renderVocab(); $("vocabmsg").textContent = "";
+  } catch (e) { $("vocabmsg").textContent = `Lookup failed: ${errText(e)}`; }
+}
+function openVocab() { renderVocab(); $("vocabmsg").textContent = ""; $("vocabdlg").showModal(); fillVocab(); }
+$("vocablist").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  V.splice(Number(b.dataset.del), 1); saveVocab(); renderVocab();
+});
+$("ankibtn").onclick = async () => {
+  if (!V.length) { $("vocabmsg").textContent = "Save some words first."; return; }
+  await fillVocab();
+  const clean = s => String(s || "").replace(/[\t\r\n]+/g, " ").trim();
+  const lines = ["#separator:tab", "#html:true", "#columns:Japanese\tReading\tMeaning\tExample\tExample English\tTags"];
+  for (const v of V) lines.push([v.word, v.reading, v.meaning, v.sentence, v.sentenceEn, "dinner-table"].map(clean).map(esc).join("\t"));
+  const d = new Date();
+  await shareFile(lines.join("\n"), `anki-dinner-vocab-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.txt`, "text/plain", $("vocabmsg"),
+    "In Anki: File, Import, pick this file. Fields map in order.");
+};
+
+// ---------- tap a line: explanation ----------
+const EXPLAIN_SCHEMA = obj({
+  standard: str, literal: str,
+  points: arr(obj({ form: str, explanation: str })),
+  words: arr(WORD),
+});
+let lineCard = null;
+function renderLine() {
+  const c = lineCard; if (!c) return;
+  const rough = c.en.trim(), ex = c.ex;
+  const words = segWords(c.ja);
+  $("linebody").innerHTML = `
+    <div class="who" style="--c:${spkColor(c.spk)}"><b>${esc(spkLabel(c.spk))}</b><span>${new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span></div>
+    <div class="big" lang="ja">${c.rw && c.rw.ruby && plain(c.rw.ruby) === c.ja.replace(/\s+/g, "") ? rubyHtml(c.rw.ruby) : esc(c.ja)}</div>
+    ${c.rw ? `<div>${esc(c.rw.en)}</div>` : ""}
+    ${rough ? `<div class="sub">Rough: ${esc(rough)}</div>` : ""}
+    ${c.rw?.note ? `<div class="note">${esc(c.rw.note)}</div>` : ""}
+    ${ex ? "" : `<h3>Tap a word to save it</h3><div class="hint">Quick split, can be rough on dialect. Explain gives cleaner words.</div>
+    <div class="chips">${words.map(w => `<button type="button" class="chip${hasWord(w) ? " saved" : ""}" data-w="${esc(w)}" lang="ja">${esc(w)}</button>`).join("")}</div>`}
+    ${ex ? `
+      ${ex.standard ? `<h3>In standard Japanese</h3><div class="box" lang="ja">${esc(ex.standard)}</div>` : ""}
+      ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
+      ${ex.points?.length ? `<h3>Grammar and dialect</h3><ul>${ex.points.map(p => `<li><b lang="ja">${esc(p.form)}</b>: ${esc(p.explanation)}</li>`).join("")}</ul>` : ""}
+      ${ex.words?.length ? `<h3>Words</h3><div class="words">${ex.words.map(w => `<div class="word"><div class="w"><b lang="ja">${esc(w.word)}</b> <span class="sub">${esc(w.reading)}</span><div>${esc(w.meaning)}</div></div><button type="button" class="${hasWord(w.word) ? "saved" : ""}" data-add="${esc(w.word)}" aria-label="Save word">${hasWord(w.word) ? "✓" : "+"}</button></div>`).join("")}</div>` : ""}`
+    : `<div class="acts"><button type="button" class="btn pri" id="explainbtn">Explain this line</button></div><div id="explainmsg" class="spin"></div>`}
+    <div class="acts"><button type="button" class="btn" id="renamebtn">Rename speaker</button></div>`;
+}
+function openLine(c) { lineCard = c; renderLine(); $("linedlg").showModal(); }
+$("linebody").addEventListener("click", async e => {
+  const c = lineCard; if (!c) return;
+  const chip = e.target.closest("[data-w]");
+  if (chip) { const w = chip.dataset.w; addWord(w, c.ex?.words?.find(x => x.word === w) || {}, c); renderLine(); return; }
+  const add = e.target.closest("[data-add]");
+  if (add) { const w = add.dataset.add; addWord(w, c.ex?.words?.find(x => x.word === w) || {}, c); renderLine(); return; }
+  if (e.target.id === "renamebtn") { $("linedlg").close(); openSpeaker(c.spk); return; }
+  if (e.target.id === "explainbtn") {
+    e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
+    const idx = T.cards.indexOf(c);
+    const around = T.cards.slice(Math.max(0, idx - 8), idx + 3).filter(k => !k.prov && k.ja.trim() && k !== c);
+    try {
+      c.ex = await askClaude(
+        `You are a friendly Japanese tutor for an English speaker who is learning by listening to a family conversation. ${dialectLine()} Explain one line clearly and briefly.
+- standard: the line rewritten in standard Japanese (same as the original if it already is).
+- literal: a word-for-word English gloss.
+- points: 2 to 5 grammar points, dialect forms, contractions or nuances, each with the form as it appears and a plain-English explanation under 35 words. Say which forms are dialect and what they are in standard Japanese.
+- words: the useful content words in the line (not particles), dictionary form, hiragana reading, short meaning.
+The transcript comes from speech recognition and may contain errors; if something looks misheard, say what was probably said.`,
+        contextBlock(`Nearby lines for context:\n${around.map(lineFmt).join("\n")}\n\nExplain this line:\n${lineFmt(c)}`),
+        EXPLAIN_SCHEMA, 3000);
+      persist(); renderLine();
+    } catch (err) { $("explainmsg").textContent = `Could not explain: ${errText(err)}`; e.target.disabled = false; }
+  }
+});
+
+// ---------- ask in Japanese ----------
+const ASK_SCHEMA = obj({ ja: str, ruby: str, reading: str, romaji: str, back: str, tip: str });
+let lastAsk = null;
+function renderAsk() {
+  const a = lastAsk, box = $("askout");
+  if (!a) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="big" lang="ja">${a.ruby ? rubyHtml(a.ruby) : esc(a.ja)}</div>
+    <div class="sub" lang="ja">${esc(a.reading)}</div><div class="sub">${esc(a.romaji)}</div>
+    <div style="margin-top:6px">Means: ${esc(a.back)}</div>
+    ${a.tip ? `<div class="note">${esc(a.tip)}</div>` : ""}
+    <div class="acts"><button type="button" class="btn" id="playbtn">Play</button><button type="button" class="btn" id="slowbtn">Play slowly</button><button type="button" class="btn" id="askvocab">${hasWord(a.ja) ? "Saved" : "Save phrase"}</button></div>`;
+}
+function speak(text, rate) {
+  try {
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = rate;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.startsWith("ja")); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+$("askout").addEventListener("click", e => {
+  if (!lastAsk) return;
+  if (e.target.id === "playbtn") speak(lastAsk.ja, 0.95);
+  if (e.target.id === "slowbtn") speak(lastAsk.ja, 0.6);
+  if (e.target.id === "askvocab" && !hasWord(lastAsk.ja)) { addWord(lastAsk.ja, { reading: lastAsk.reading, meaning: lastAsk.back, sentence: lastAsk.ja, sentenceEn: lastAsk.en }); renderAsk(); }
+});
+$("askform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const en = $("askin").value.trim(); if (!en) return;
+  const useDia = $("askdia").checked && dialectName();
+  $("askgo").disabled = true; $("askout").innerHTML = '<div class="spin">Thinking…</div>';
+  const recent = T.cards.filter(c => !c.prov && c.ja.trim()).slice(-10);
+  try {
+    lastAsk = await askClaude(
+      `You help an English speaker join a casual family dinner conversation in Japanese. ${dialectLine()} Turn what they want to say into one short, natural thing to say out loud at the table, matching who they are talking to (warm and casual with family, a little more polite with elders when that is natural). ${useDia ? `Use ${dialectName()} where it sounds natural, but keep it easy to pronounce.` : "Use casual standard Japanese that anyone in the family will understand."} Keep it short enough to remember.
+- ja: the line in normal Japanese writing.
+- ruby: the same line with the hiragana reading in braces right after each run of kanji, e.g. 美味{おい}しい.
+- reading: the whole line in hiragana.
+- romaji: the whole line in romaji.
+- back: what it means, translated back into plain English.
+- tip: one short tip on saying it (who to say it to, tone, a word to stress), or "".`,
+      contextBlock(`${recent.length ? `Recent lines:\n${recent.map(lineFmt).join("\n")}\n\n` : ""}What the listener wants to say: ${en}`),
+      ASK_SCHEMA, 1500);
+    lastAsk.en = en;
+    renderAsk();
+  } catch (err) { $("askout").innerHTML = `<div class="spin err">${esc(errText(err))}</div>`; }
+  finally { $("askgo").disabled = false; }
+});
+$("askbtn").onclick = () => {
+  const d = dialectName();
+  $("askdialbl").textContent = d ? `Say it in ${shortDialect()}` : "Say it in the family's dialect";
+  $("askdia").closest("label").style.display = d ? "" : "none";
+  renderAsk(); $("askdlg").showModal(); setTimeout(() => $("askin").focus(), 50);
+};
+$("askclose").onclick = () => $("askdlg").close();
+
+// ---------- recap ----------
+const RECAP_SCHEMA = obj({
+  title: str, overview: str,
+  topics: arr(str), moments: arr(str),
+  phrases: arr(obj({ ja: str, reading: str, en: str, note: str })),
+  dialect: arr(str),
+});
+function renderRecap(msg) {
+  const r = T.recap;
+  if (!r) { $("recapbody").innerHTML = `<h2>Recap</h2><div class="spin">${esc(msg || "")}</div>`; return; }
+  $("recapbody").innerHTML = `<h2>${esc(r.title || "Recap")}</h2><p>${esc(r.overview)}</p>
+    ${r.topics?.length ? `<h3>What people talked about</h3><ul>${r.topics.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${r.moments?.length ? `<h3>Moments worth remembering</h3><ul>${r.moments.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${r.phrases?.length ? `<h3>Phrases to learn</h3><div class="words">${r.phrases.map(p => `<div class="word"><div class="w"><b lang="ja">${esc(p.ja)}</b> <span class="sub">${esc(p.reading)}</span><div>${esc(p.en)}</div>${p.note ? `<div class="sub">${esc(p.note)}</div>` : ""}</div><button type="button" class="${hasWord(p.ja) ? "saved" : ""}" data-p="${esc(p.ja)}" aria-label="Save phrase">${hasWord(p.ja) ? "✓" : "+"}</button></div>`).join("")}</div>` : ""}
+    ${r.dialect?.length ? `<h3>Dialect you heard</h3><ul>${r.dialect.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${msg ? `<div class="spin">${esc(msg)}</div>` : ""}`;
+}
+async function makeRecap() {
+  const cards = T.cards.filter(c => !c.prov && c.ja.trim());
+  if (!cards.length) return;
+  T.recap = null; renderRecap("Writing the recap…"); $("recapagain").disabled = true;
+  try {
+    T.recap = await askClaude(
+      `You write a short end-of-dinner recap for an English speaker who was learning Japanese by listening to a family conversation. ${dialectLine()} The transcript comes from speech recognition with automatic speaker numbers, so allow for mistakes.
+- title: a short, warm title for the evening.
+- overview: 2 to 4 sentences on what happened.
+- topics: the main things people talked about, each one line.
+- moments: up to 4 small things worth remembering (a joke, news, plans, something someone asked the listener).
+- phrases: 5 to 8 phrases from the conversation worth learning, exactly as said, with hiragana reading, English meaning, and a short note on use or dialect.
+- dialect: the dialect features that came up, each as "form = meaning (standard: ...)". Empty if none.`,
+      contextBlock(`Full transcript:\n${cards.slice(-300).map(lineFmt).join("\n")}`),
+      RECAP_SCHEMA, 4000);
+    persist(); renderRecap();
+  } catch (e) { renderRecap(`Could not write the recap: ${errText(e)}`); }
+  finally { $("recapagain").disabled = false; }
+}
+function openRecap(auto) {
+  if (!$("recapdlg").open) $("recapdlg").showModal();
+  if (T.recap && !auto) { renderRecap(); return; }
+  if (!S.ak) { renderRecap("Add your Anthropic key in Settings to make a recap."); return; }
+  makeRecap();
+}
+$("recapbtn").onclick = () => openRecap(false);
+$("recapagain").onclick = () => S.ak && makeRecap();
+$("recapbody").addEventListener("click", e => {
+  const b = e.target.closest("[data-p]"); if (!b || !T.recap) return;
+  const p = T.recap.phrases.find(x => x.ja === b.dataset.p); if (!p) return;
+  addWord(p.ja, { reading: p.reading, meaning: p.en, sentence: p.ja, sentenceEn: p.en }); renderRecap();
+});
+
+// ---------- save / export ----------
+async function shareFile(text, name, type, msgEl, okNote) {
+  const file = new File([text], name, { type });
+  msgEl.textContent = "";
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: name });
+      msgEl.textContent = okNote || "Shared.";
+      return;
+    }
+  } catch (e) { if (e?.name === "AbortError") return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msgEl.textContent = `Downloaded ${name}. ${okNote || ""}`;
+}
+function exportText(kind) {
+  const cards = T.cards.filter(c => !c.prov && c.ja.trim());
+  const d0 = new Date(cards[0]?.t0 || cards[0]?.ts || Date.now());
+  const tm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const title = { full: "Dinner table transcript", ja: "食卓の会話", en: "Dinner table transcript (English)" }[kind];
+  const out = [`# ${title}`, `${d0.toLocaleDateString([], { weekday: "long", year: "numeric", month: "long", day: "numeric" })}, ${tm(d0)}`, ""];
+  const spks = [...new Set(cards.map(c => c.spk))];
+  if (kind !== "ja") out.push("Speakers: " + spks.map(s => `${spkLabel(s)}${T.names[s] ? "" : ` (S${s})`}`).join(", "), "");
+  const r = T.recap;
+  if (kind === "full" && r) {
+    out.push(`## ${r.title || "Recap"}`, "", r.overview, "");
+    if (r.topics?.length) out.push("Topics:", ...r.topics.map(t => `- ${t}`), "");
+    if (r.moments?.length) out.push("Moments:", ...r.moments.map(t => `- ${t}`), "");
+    if (r.phrases?.length) out.push("Phrases to learn:", ...r.phrases.map(p => `- ${p.ja} (${p.reading}): ${p.en}${p.note ? `. ${p.note}` : ""}`), "");
+    if (r.dialect?.length) out.push("Dialect:", ...r.dialect.map(t => `- ${t}`), "");
+  } else if (kind === "en" && (r?.overview || T.summary)) out.push("Summary: " + (r?.overview || T.summary), "");
+  else if (kind === "full" && T.summary) out.push("Summary: " + T.summary, "");
+  out.push("---", "");
+  for (const c of cards) {
+    const who = spkLabel(c.spk), en = (c.rw ? c.rw.en : c.en).trim(), rough = c.en.trim();
+    if (kind === "ja") { out.push(`${who}: ${c.ja.trim()}`, ""); continue; }
+    if (kind === "en") { out.push(`${who}: ${en}`, ""); continue; }
+    out.push(`**${who}** · ${tm(c.t0 || c.ts)}`, c.ja.trim());
+    if (en) out.push(`> ${en}`);
+    if (c.rw && rough && rough !== en) out.push(`> Rough: ${rough}`);
+    if (c.rw?.note) out.push(`> Note: ${c.rw.note}`);
+    out.push("");
+  }
+  const stamp = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, "0")}-${String(d0.getDate()).padStart(2, "0")}-${String(d0.getHours()).padStart(2, "0")}${String(d0.getMinutes()).padStart(2, "0")}`;
+  return { text: out.join("\n"), name: `dinner-${stamp}-${kind}.md` };
+}
+$("savebtn").onclick = () => { $("savemsg").textContent = ""; $("savedlg").showModal(); };
+$("savedlg").querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { const { text, name } = exportText(b.dataset.kind); shareFile(text, name, "text/markdown", $("savemsg")); });
 
 // ---------- settings ----------
+const FIELDS = ["sx","ak","model","effort","every","region","names","bg","dialect","dialectOther"];
 function estimate() {
   const [pi, po] = PRICES[$("model").value];
   const calls = 3600 / Number($("every").value);
-  const claude = calls * (2500 * pi + 700 * po) / 1e6;
-  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech + about $${claude.toFixed(2)} rewrites). The real running total shows at the top.`;
+  const claude = calls * (2500 * pi + 900 * po) / 1e6;
+  $("est").textContent = `Rough cost: about $${(claude + SONIOX_PER_HOUR).toFixed(2)} per hour of talking ($${SONIOX_PER_HOUR.toFixed(2)} speech + about $${claude.toFixed(2)} rewrites). Explanations, Ask and Recap cost about a cent each. The real running total shows at the top.`;
 }
+function syncOther() { $("dialectOther").style.display = $("dialect").value === "other" ? "" : "none"; }
 function openSettings() {
-  for (const k of ["sx","ak","model","effort","every","region","names","bg"]) $(k).value = S[k];
-  $("notes").checked = !!S.notes; estimate();
+  for (const k of FIELDS) $(k).value = S[k];
+  if (!$("dialect").value) $("dialect").value = "other";
+  $("notes").checked = !!S.notes; $("autorecap").checked = !!S.autorecap; estimate(); syncOther();
   $("dlg").showModal();
 }
+$("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); $("every").addEventListener("change", estimate);
 $("form").addEventListener("submit", () => {
-  for (const k of ["sx","ak","model","effort","every","region","names","bg"]) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; save("dtt.settings", S);
+  for (const k of FIELDS) S[k] = $(k).value.trim();
+  S.notes = $("notes").checked; S.autorecap = $("autorecap").checked; save("dtt.settings", S);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
 });
 $("gear").onclick = openSettings;
+$("vocabbtn").onclick = openVocab;
+$("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 $("clear").onclick = () => {
   if (running) { $("clear").textContent = "Stop first"; setTimeout(() => $("clear").textContent = "Clear", 1500); return; }
-  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; T.spend = { soniox:0, claude:0 };
+  T.cards = []; T.names = {}; T.guesses = {}; T.summary = ""; T.recap = null; T.spend = { soniox:0, claude:0 };
   st = { cur: -1, last: "none", tIdx: 0 }; nodes.forEach(n => n.remove()); nodes.clear(); render(); $("dlg").close();
 };
 $("copy").onclick = async () => {
-  const txt = T.cards.filter(c => !c.prov).map(c => `${spkLabel(c.spk)}: ${c.ja}\n  ${c.rw ? c.rw.en : c.en.trim()}${c.rw?.note ? `\n  (${c.rw.note})` : ""}`).join("\n\n");
-  try { await navigator.clipboard.writeText(txt); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
+  try { await navigator.clipboard.writeText(exportText("full").text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
 };
 $("go").onclick = () => running ? stopAll() : startLive();
 $("demo").onclick = () => { if (!running) startDemo(); };
 
-// tap a slip to see the rough line; tap a speaker name to rename
+// tap a slip for the explanation sheet; tap a speaker name to rename
 let spkEditing = null;
+function openSpeaker(spk) { spkEditing = spk; $("spkname").value = T.names[spk] || T.guesses[spk] || ""; $("spkdlg").showModal(); }
 $("list").addEventListener("click", e => {
   const slip = e.target.closest(".slip"); if (!slip) return;
-  const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c) return;
-  if (e.target.tagName === "B") { spkEditing = c.spk; $("spkname").value = T.names[c.spk] || T.guesses[c.spk] || ""; $("spkdlg").showModal(); return; }
-  slip.classList.toggle("open");
+  const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
+  if (e.target.tagName === "B") { openSpeaker(c.spk); return; }
+  openLine(c);
 });
 $("spkdlg").addEventListener("close", () => {
   if ($("spkdlg").returnValue === "ok" && spkEditing) {
@@ -553,7 +956,7 @@ $("spkdlg").addEventListener("close", () => {
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
 render();
-window.__dtt = { T, onTokens, runRewrite, st: () => st };
+window.__dtt = { T, V: () => V, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
 </body>
