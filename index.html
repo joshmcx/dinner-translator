@@ -145,6 +145,13 @@ textarea{min-height:70px;resize:vertical}
 .savelist button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer;min-height:56px}
 .savelist b{display:block;font-size:16px}.savelist span{font-size:13px;color:var(--mute)}
 .savelist button:disabled{opacity:.5;cursor:default}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pick button{min-height:56px;padding:2px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;font-weight:600;line-height:1.15;cursor:pointer}
+.pick button.on{border-color:var(--acc);background:var(--note);color:var(--acc2)}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.sethead h3{margin:0}
+.sheet .setlist{margin:0 0 4px;padding:0;list-style:none;font-size:14px;line-height:1.4}.sheet .setlist li{margin:0;padding:5px 0;border-top:1px solid var(--line)}.setlist li:first-child{border-top:0}
+.setlist .why{color:var(--mute)}
+.linkbtn{flex:none;min-height:44px;padding:0;font-size:14px;border:0;background:none;color:var(--acc2);text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .chip{font-family:"Noto Sans JP",sans-serif;font-size:17px;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .chip.saved{background:var(--note);border-color:var(--acc2);color:var(--acc2)}
@@ -248,6 +255,12 @@ textarea{min-height:70px;resize:vertical}
     <label class="chk"><input type="checkbox" id="barhide"> Hide the bottom buttons while listening</label>
     <div class="hint">Gives the lines the whole screen while the phone listens. A small round button in the bottom corner brings Stop, Pause and More back. The buttons always show when the phone is not listening.</div>
 
+    <h3 class="sec">Tonight's table</h3>
+    <label class="chk"><input type="checkbox" id="asktable"> Ask about the table when I start</label>
+    <div class="hint">On: when you start a new dinner, a short sheet asks how many people are at the table and where you are, then sets Speakers, the summary timing and chef cards to fit. You can keep your own settings there too. Off: Start listening begins right away with the settings as they are.</div>
+    <button type="button" class="btn" id="setupnow" style="margin-top:12px">Set up tonight's table now</button>
+    <div class="hint" id="setuplast"></div>
+
     <h3 class="sec">Listening</h3>
     <div class="hint">What the phone listens for. Changes to the listening itself start with the next Start or Resume.</div>
     <label class="chk"><input type="checkbox" id="fast"> Faster English</label>
@@ -281,8 +294,10 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint">A few seconds after each sentence, the rough English is swapped for a more natural line from Claude that knows the conversation so far. Off: the first English stays as it is, so lines never change under you. About $0.25 an hour, shared with notes.</div>
     <label class="chk"><input type="checkbox" id="notes"> Dialect and learning notes</label>
     <div class="hint">A short "word = meaning" note under lines that have dialect or a useful expression. Good for learning, but it adds a row to those lines. Works with Better English off, at the same cost of about $0.25 an hour for either or both.</div>
-    <label class="chk"><input type="checkbox" id="summary"> Summary strip, chime-ins and chef cards</label>
-    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation at the top of the screen, adds a chime-in when it works out something you missed, and groups a chef's talk into one box. <span id="sumcost2"></span></div>
+    <label class="chk"><input type="checkbox" id="summary"> Summary strip and chime-ins</label>
+    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation at the top of the screen and adds a chime-in when it works out something you missed. <span id="sumcost2"></span></div>
+    <label class="chk"><input type="checkbox" id="chef"> Chef cards</label>
+    <div class="hint">For restaurants: what the chef or server says to the table gets its own box, with a line on what it is about and the food words explained. Claude does this while it writes the summary, so the summary strip must be on. Off: no chef boxes for new lines, and each summary costs a little less. Chef boxes in past dinners stay.</div>
     </div>
 
     <h3 class="sec">After dinner</h3>
@@ -380,6 +395,17 @@ textarea{min-height:70px;resize:vertical}
   <p id="startinfo"></p></div>
   <div class="foot"><button type="button" id="startnew">New dinner</button><button type="button" id="startcont" class="pri">Continue</button></div></form></dialog>
 
+<dialog id="setupdlg"><form method="dialog"><div class="sheet"><h2>Tonight's table</h2>
+  <label id="setupnlbl" style="margin-top:0">How many people at the table?</label>
+  <div class="pick" id="setupn" role="group" aria-labelledby="setupnlbl"><button type="button" data-v="2">2</button><button type="button" data-v="4">3 to 4</button><button type="button" data-v="6">5 to 6</button><button type="button" data-v="7">7 or more</button></div>
+  <label id="setupplbl">Where?</label>
+  <div class="pick two" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button></div>
+  <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Change settings</button></div>
+  <ul class="setlist" id="setuplist"></ul>
+  <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
+  <div class="hint">Changes nothing. Listening starts with the settings as they are now.</div></div>
+  <div class="foot"><button value="cancel">Cancel</button><button type="button" id="setupgo" class="pri">Start listening</button></div></form></dialog>
+
 <dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
   <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
 
@@ -414,7 +440,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors") S.spk = "off"; // v1.27: speaker naming removed, only Off or Colors
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
@@ -1048,7 +1074,7 @@ function addClaudeCost(u, model) {
 // Haiku 5.5 thinks before answering unless told not to. A one-line translation doesn't need it, and the thinking is
 // the wait. The quick pass asks for no thinking; if the API ever refuses that, it goes back to the default for good.
 let quickNoThink = true;
-const callKind = schema => schema === QUICK_SCHEMA || schema === QUICK_SCHEMA_NR ? "quick" : schema === REWRITE_SCHEMA ? "pass" : schema === RECAP_SCHEMA ? "recap" : schema === EXPLAIN_SCHEMA ? "explain" : schema === KANJI_SCHEMA ? "kanji" : schema === WORDS_SCHEMA ? "words" : schema === ASK_SCHEMA ? "ask" : "other";
+const callKind = schema => schema === QUICK_SCHEMA || schema === QUICK_SCHEMA_NR ? "quick" : schema === REWRITE_SCHEMA || schema === REWRITE_SCHEMA_NC ? "pass" : schema === RECAP_SCHEMA ? "recap" : schema === EXPLAIN_SCHEMA ? "explain" : schema === KANJI_SCHEMA ? "kanji" : schema === WORDS_SCHEMA ? "words" : schema === ASK_SCHEMA ? "ask" : "other";
 // Every call goes in the debug log: kind, model, ms, input, output, cache read, cache write, cost, and how it ended.
 async function askClaude(system, user, schema, maxTokens = 4000, model = S.model, quick = false) {
   const t0 = Date.now(), kind = callKind(schema);
@@ -1102,6 +1128,11 @@ const lineFmt = c => `[${c.id}] S${c.spk}${c.chefBy ? " (chef)" : ""}: ${c.ja.tr
 function recentTopics() { const seen = []; for (const [, now] of (T.nowLog || []).slice().reverse()) for (const n of now) if (n.topic && !seen.includes(n.topic)) seen.push(n.topic); return seen.slice(0, 8); }
 
 // ---------- rewrite (slow lane) ----------
+// Chef cards are a setting (on for restaurants). When off, the chef rule and the chef part of the reply are left out,
+// so a dinner at home sends and gets back a little less on every summary pass.
+const chefOn = () => S.chef !== false;
+const CHEF_RULE = `
+- chef: restaurant staff (a chef or server) talking to the table. ids: every line id, in "Earlier lines" or "Lines to rewrite", where staff are speaking: dish introductions, and also longer stories from one voice aimed at the table about the food, the ingredients, the producers or the restaurant, which may be casual or in English. Include the whole run of that voice's lines, not only the polite closing (ございます, ありがとうございます). A guest thanking the staff is not the chef. gist: one short phrase, no names, saying what the chef is talking about ("Origin story of the sesame", "Grilled hamo with plum sauce"). dish: a short plain explanation of the Japanese food words and ingredients the chef mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; bainiku = pickled plum paste"), or "". Empty ids and "" when no staff spoke in these lines.`;
 function rewriteSystem() {
   return `You help an English speaker follow, and learn from, a live family conversation in Japanese. ${dialectLine()} People talk casually and over each other. Some lines may be in English.
 
@@ -1114,9 +1145,8 @@ For each line under "Lines to rewrite":
 
 Also return:
 - chime: usually empty. Only when something you worked out about an EARLIER line would really help the listener follow what is being said now: the line meant something quite different from its rough translation, what an earlier remark was about, or a dialect word that keeps coming up. The listener cannot scroll back, so say it in one short sentence that stands on its own, starting with what it is about ("Earlier, 港側 meant the harbor." "The 'delete' talk was about a photo."). Never say who said something and use no names: voice separation at a big table is unreliable. At most 1 per call, and never repeat one from "Already said".
-- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic, a 1 to 3 word lowercase label naming the actual subject ("potato salad", "warren buffett"; reuse one from "Topics so far" only while it still fits, never generic like "chat"), and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Tokyo trip plans, flights are pricey", "Teasing about dating ages", "Origin story of the sesame"). Describe the subject only: never say who is talking and use no people's names, since who said what is unreliable at a big table. Leave the chef's talk out of now.
-- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context. Subjects only; don't credit things to particular people.
-- chef: restaurant staff (a chef or server) talking to the table. ids: every line id, in "Earlier lines" or "Lines to rewrite", where staff are speaking: dish introductions, and also longer stories from one voice aimed at the table about the food, the ingredients, the producers or the restaurant, which may be casual or in English. Include the whole run of that voice's lines, not only the polite closing (ございます, ありがとうございます). A guest thanking the staff is not the chef. gist: one short phrase, no names, saying what the chef is talking about ("Origin story of the sesame", "Grilled hamo with plum sauce"). dish: a short plain explanation of the Japanese food words and ingredients the chef mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; bainiku = pickled plum paste"), or "". Empty ids and "" when no staff spoke in these lines.`;
+- now: the conversations going on in the most recent lines, 1 to 3, most active first. Each has topic, a 1 to 3 word lowercase label naming the actual subject ("potato salad", "warren buffett"; reuse one from "Topics so far" only while it still fits, never generic like "chat"), and gist: one short specific phrase, under 12 words, saying what is being discussed right now, the way you'd whisper it to someone who just sat down ("Tokyo trip plans, flights are pricey", "Teasing about dating ages", "Origin story of the sesame"). Describe the subject only: never say who is talking and use no people's names, since who said what is unreliable at a big table.${chefOn() ? " Leave the chef's talk out of now." : ""}
+- summary: an updated running summary of the conversation so far, under 120 words, that a later call can use for context. Subjects only; don't credit things to particular people.${chefOn() ? CHEF_RULE : ""}`;
 }
 const REWRITE_SCHEMA = obj({
   rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str })),
@@ -1125,6 +1155,7 @@ const REWRITE_SCHEMA = obj({
   chime: arr(obj({ text: str })),
   summary: str,
 });
+const REWRITE_SCHEMA_NC = obj((({ chef, ...rest }) => rest)(REWRITE_SCHEMA.properties)); // the same without chef
 function scheduleRewrite() {
   clearTimeout(rewriteTimer);
   if (!running) return;
@@ -1227,9 +1258,9 @@ async function runRewrite(all) {
     T.chimes?.length && `Already said (chime): ${T.chimes.slice(-5).map(c => c[1]).join(" | ")}`,
     `Lines to rewrite:\n${todo.length ? "" : "(none this time; just update now, chime and summary)"}${todo.map(c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
-  const lens = new Map(todo.map(c => [c.id, c.ja.length]));
+  const lens = new Map(todo.map(c => [c.id, c.ja.length])), chef = chefOn();
   try {
-    const out = await askClaude(rewriteSystem(), user, REWRITE_SCHEMA, 6000);
+    const out = await askClaude(rewriteSystem(), user, chef ? REWRITE_SCHEMA : REWRITE_SCHEMA_NC, 6000);
     for (const r of out.rewrites || []) {
       const c = T.cards.find(k => k.id === r.id);
       if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length };
@@ -1238,8 +1269,9 @@ async function runRewrite(all) {
     // Chef/staff talk is judged here, with the conversation around it, not line by line (a real log flagged stray
     // "えー" and missed a long story about the sesame). Lines it saw and didn't mark are not the chef.
     const seenMax = Math.max(0, ...[...earlier, ...todo].map(c => c.id));
-    const ids = new Set((out.chef?.ids || []).filter(Number.isInteger));
-    for (const c of [...earlier, ...todo]) c.chefBy = ids.has(c.id);
+    // With chef cards off nothing new is marked, and lines marked earlier (or in a past dinner) keep their box.
+    const ids = new Set(chef ? (out.chef?.ids || []).filter(Number.isInteger) : []);
+    if (chef) for (const c of [...earlier, ...todo]) c.chefBy = ids.has(c.id);
     T.chefSeen = Math.max(T.chefSeen || 0, seenMax);
     if (ids.size) { const lastC = T.cards.find(c => c.id === Math.max(...ids)); if (lastC) { lastC.chefGist = (out.chef.gist || "").trim().slice(0, 80); lastC.chefDish = (out.chef.dish || "").trim().slice(0, 200); } }
     for (const ch of (out.chime || []).slice(0, 1)) if (ch.text?.trim()) chimeIn(ch.text.trim());
@@ -1646,6 +1678,7 @@ const FIELDS = ["sx","ak","model","effort","every","region","names","bg","dialec
 function estimate() {
   const on = $("rwon").checked, better = $("better").checked, notes = $("notes").checked, sum = $("summary").checked;
   for (const id of ["better", "notes", "summary"]) $(id).disabled = !on;
+  $("chef").disabled = !on || !sum;
   $("claudeopts").classList.toggle("off", !on);
   $("every").disabled = !on || !sum;
   $("furiwarn").style.display = $("furi").checked && !(on && (better || notes)) ? "" : "none";
@@ -1661,18 +1694,19 @@ function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; renderSizes(); // the Reading part
-  $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk === "colors" ? "colors" : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
+  $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = S.spk === "colors" ? "colors" : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
+  $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${TABLE_N[S.tableN]}, ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide"];
+const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; return o; }
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
   const before = setSnap();
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme(); logSettings(before);
+  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.chef = $("chef").checked; S.asktable = $("asktable").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme(); logSettings(before);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
@@ -1728,7 +1762,7 @@ function loadDinner(d) {
   Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0, savedSig: "" }, d || {});
   st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
   nodes.forEach(n => n.remove()); nodes.clear(); gnodes.forEach(n => n.remove()); gnodes.clear();
-  lsTooBig = false; render(); saveNow();
+  lsTooBig = false; setupDone = false; render(); saveNow();
 }
 // ---------- past dinners ----------
 // One night can be over half a megabyte and a web page gets about 5 MB of localStorage, so ended dinners go to
@@ -1868,6 +1902,59 @@ $("wrapclaude").onclick = async () => { if (await shareClaude($("wrapmsg"))) $("
 $("wrapdbg").onclick = async () => { if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
 $("wraprecap").onclick = () => { $("wraprecap").classList.add("done"); openRecap(false); };
 $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false); };
+// ---------- tonight's table ----------
+// A new dinner starts with two questions (how many people, where) and a few settings are set to fit. The sheet lists
+// exactly what it sets and why. It only touches Speakers, the summary timing and chef cards: never the reading
+// choices, notes, Better English, the model or the keys. The last answers are remembered, so a repeat dinner is two taps.
+const TABLE_N = { "2": "2 people", "4": "3 to 4 people", "6": "5 to 6 people", "7": "7 or more people" };
+const TABLE_P = { home: "at home", out: "at a restaurant" };
+function tablePlan(n, place) {
+  const few = n === "2" || n === "4", sumOff = summaryOn() ? "" : " The summary strip is off in Settings right now, so this only counts once you turn it on.";
+  const every = few ? "45" : n === "6" ? "30" : "20";
+  return [
+    few ? { k: "spk", v: "colors", t: "Speakers: a color for each voice.", why: "With this few people the phone can tell the voices apart." }
+        : { k: "spk", v: "off", t: "Speakers: no voice colors.", why: "With this many voices the colors get mixed up." },
+    { k: "every", v: every, t: `Summary strip: refreshed every ${every} seconds.`, why: (few ? "One conversation changes slowly, and this costs less." : n === "6" ? "There may be two conversations going at once." : "A big table moves fast, so the strip is kept as fresh as it goes.") + sumOff },
+    place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + sumOff }
+                    : { k: "chef", v: false, t: "Chef cards: off.", why: "There is no restaurant staff at home, and Claude has a little less to read." },
+  ];
+}
+let setupDone = false, setupMode = "start", setupN = "", setupP = "";
+function renderSetup() {
+  for (const b of $("setupn").children) b.classList.toggle("on", b.dataset.v === setupN);
+  for (const b of $("setupp").children) b.classList.toggle("on", b.dataset.v === setupP);
+  const keep = $("setupkeep").checked, ready = !!(setupN && setupP);
+  $("setuph").textContent = keep ? "Nothing changes" : "What this sets";
+  $("setuplist").innerHTML = keep ? '<li class="why">Your settings stay exactly as they are.</li>'
+    : !ready ? '<li class="why">Pick both, and the changes are listed here before anything is set.</li>'
+    : tablePlan(setupN, setupP).map(p => `<li><b>${esc(p.t)}</b> <span class="why">${esc(p.why)}</span></li>`).join("");
+  $("setupgo").disabled = !keep && !ready;
+}
+function openSetup(mode) {
+  setupMode = mode; setupN = S.tableN || ""; setupP = S.tablePlace || ""; $("setupkeep").checked = !!S.tableKeep;
+  $("setupgo").textContent = mode === "start" ? "Start listening" : "Use these";
+  renderSetup(); $("setupdlg").showModal();
+}
+// Sets what the sheet listed (or nothing, with "Keep my own settings"), remembers the answers and logs them.
+function applySetup() {
+  const before = setSnap(), keep = $("setupkeep").checked, ready = !!(setupN && setupP);
+  if (ready) { S.tableN = setupN; S.tablePlace = setupP; }
+  S.tableKeep = keep;
+  if (ready && !keep) for (const p of tablePlan(setupN, setupP)) S[p.k] = p.v;
+  save("dtt.settings", S); logEv("set", "table", setupN, setupP, !ready ? "skipped" : keep ? "kept own settings" : "tuned"); logSettings(before);
+  setupDone = true; // asked once per new dinner: what is changed by hand in Settings after this stays for the dinner
+  if (running) scheduleRewrite();
+  render();
+}
+$("setupn").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { setupN = b.dataset.v; renderSetup(); } });
+$("setupp").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { setupP = b.dataset.v; renderSetup(); } });
+$("setupkeep").addEventListener("change", renderSetup);
+$("setupgo").onclick = () => { applySetup(); $("setupdlg").close(); if (setupMode === "start") startLive(); };
+$("setupmore").onclick = () => { applySetup(); $("setupdlg").close(); openSettings(); };
+$("setupnow").onclick = () => { $("form").requestSubmit($("form").querySelector("[type=submit]")); openSetup("settings"); }; // saves what was changed in Settings first
+// A new dinner (nothing on screen): ask about tonight's table first, unless that is switched off, already answered
+// for this dinner, or the keys are missing (then Start shows Settings instead).
+function startFresh() { if (S.asktable !== false && !setupDone && S.sx && S.ak) openSetup("start"); else startLive(); }
 // On Start, if the transcript on screen is from a while ago, ask whether this is the same dinner.
 function startPressed() {
   const n = realCards().length;
@@ -1877,10 +1964,10 @@ function startPressed() {
     $("startinfo").textContent = `There are ${n} lines on screen from ${t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Continue that conversation, or end it and start a new dinner? Ending moves it to Past dinners in Settings.`;
     $("startdlg").showModal(); return;
   }
-  startLive();
+  if (n) startLive(); else startFresh(); // lines from the last half hour on screen: same dinner, no questions
 }
 $("startcont").onclick = () => { $("startdlg").close(); startLive(); };
-$("startnew").onclick = async () => { $("startdlg").close(); if (await newDinner(false)) startLive(); };
+$("startnew").onclick = async () => { $("startdlg").close(); if (await newDinner(false)) startFresh(); };
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText(exportText("full").text); $("copy").textContent = "Copied"; } catch { $("copy").textContent = "Copy failed"; }
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
