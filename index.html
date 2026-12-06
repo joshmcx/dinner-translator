@@ -118,10 +118,10 @@ ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white
 .go{flex:1;height:46px;border-radius:14px;border:0;background:var(--acc);color:#fff;font-size:18px;font-weight:600;cursor:pointer;box-shadow:0 6px 18px #e0662f55;white-space:nowrap}
 .go.stop{background:#3a2e25;color:#fff;box-shadow:none}
 .ghost{height:46px;padding:0 13px;border-radius:14px;border:1px solid var(--line);background:var(--slip);cursor:pointer;white-space:nowrap}
-#hidebar{width:40px;padding:0;display:grid;place-items:center;color:var(--mute)}
+#hidebar{width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
 /* Bar hidden while listening: the lines get the whole screen, and a small round button in the corner brings the bar back. */
 body.barhid .bar{display:none}
-body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
+body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 52px)}
 #barshow{position:fixed;right:4px;bottom:calc(env(safe-area-inset-bottom) + 2px);z-index:5;display:none;width:44px;height:44px;padding:0;border:0;background:none;place-items:center;cursor:pointer}
 #barshow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--slip) 80%,transparent);border:1px solid var(--line);color:var(--mute);box-shadow:0 2px 8px #0003}
 body.barhid #barshow{display:grid}
@@ -287,7 +287,7 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint">Colors gives each voice its own colored edge, and a new box starts each time the voice changes, so you can see who is answering whom. It works with 2 to 4 people. At a big table the voices get mixed up, so Off is better there.</div>
     <div class="hint">With names, each box also says "Voice 1", "Voice 2" in its color. Tap that label and type who it is, and that voice's lines show the name. The phone never guesses a name, only you set them. They show on this screen only, never in the summary, recap or any export. The catch: the phone gives the voices new numbers after every pause, resume or lost connection, so a name only lasts until the next pause. After that, tap the label again and pick the name from the ones you used: two taps.</div>
     <label class="chk"><input type="checkbox" id="barhide"> Hide the bottom buttons while listening</label>
-    <div class="hint">Gives the lines the whole screen while the phone listens. A small round button in the bottom corner brings Stop, Pause and More back. The buttons always show when the phone is not listening.</div>
+    <div class="hint">Gives the lines the whole screen while the phone listens. A small round button in the bottom corner brings Stop, Pause and More back for now. This setting stays on, so they hide again the next time you start or resume. The small arrow at the left of the buttons hides them again sooner. The buttons always show when the phone is not listening.</div>
 
     <h3 class="sec">Tonight's table</h3>
     <label class="chk"><input type="checkbox" id="asktable"> Ask about the table when I start</label>
@@ -920,6 +920,7 @@ function render(recentOnly) {
   persist();
   updateMeta(); updateBar();
 }
+var barPeek = false; // the bar is showing for now although the setting says hide
 function updateBar() {
   const has = T.cards.some(c => !c.prov && c.ja.trim());
   if (!running) $("go").textContent = T.state === "paused" ? "Resume" : "Start listening";
@@ -927,7 +928,8 @@ function updateBar() {
   $("hidebar").style.display = running ? "" : "none";
   // The bar can only be hidden while listening. Stopped or paused it always shows, so Start is never out of reach,
   // and while it is hidden the round corner button is always there to bring Stop back.
-  const hid = running && !!S.barhide;
+  // The round button shows the bar for now only (barPeek): the saved setting stays on, and the bar hides again the next time listening starts or resumes.
+  const hid = running && !!S.barhide && !barPeek;
   if (document.body.classList.contains("barhid") !== hid) keepBottom(() => document.body.classList.toggle("barhid", hid));
   // The More sheet lists the same five things every time; the ones that can't be used right now are greyed, with why.
   const off = running ? " Pause or stop first." : has ? "" : " Nothing here yet.";
@@ -937,7 +939,7 @@ function updateBar() {
   $("savesub").textContent = "A text file of the transcript for Files, Notes or email, or for your Claude app." + off;
   $("newsub").textContent = "Moves this dinner to Past dinners in Settings and clears the screen for the next one." + off;
 }
-function setBarHidden(h) { S.barhide = h; logEv("set", "barhide", h); save("dtt.settings", S); updateBar(); }
+function setBarHidden(h) { barPeek = false; S.barhide = h; logEv("set", "barhide", h); save("dtt.settings", S); updateBar(); }
 // How far the English runs behind: time from a line's last Japanese word to its English sentence ending, median of recent lines.
 const lags = [];
 function noteLag(ms) { if (ms < 0 || ms > 60000 || demoMode) return; logEv("lag", Math.round(ms)); lags.push(ms); if (lags.length > 9) lags.shift(); }
@@ -1105,6 +1107,7 @@ function fakeRewrite(cards) {
 
 // ---------- session control ----------
 async function begin() {
+  barPeek = false;
   running = true; startedAt = billAt = Date.now(); lags.length = 0; lastTokAt = 0;
   logEv("audio", demoMode ? "demo" : "start", T.cards.length ? "resume" : "new");
   logEv("set", "*", setSnap());
@@ -1704,7 +1707,7 @@ $("morebtn").onclick = () => { updateBar(); $("studysub").textContent = ($("stud
 // Picking anything in More closes it first, so the next sheet opens on its own.
 $("morelist").addEventListener("click", e => { if (e.target.closest("button")) $("moredlg").close(); }, true);
 $("hidebar").onclick = () => setBarHidden(true);
-$("barshow").onclick = () => setBarHidden(false);
+$("barshow").onclick = () => { barPeek = true; logEv("tap", "barshow"); updateBar(); };
 $("askbtn").onclick = () => {
   const d = dialectName();
   $("askdialbl").textContent = d ? `Say it in ${shortDialect()}` : "Say it in the family's dialect";
