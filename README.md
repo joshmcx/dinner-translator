@@ -61,6 +61,7 @@ The version shows next to the title. It goes up with every push.
 - 1.30: chime-in card moved from above the buttons to a row under the summary strip, so it never covers the newest lines
 - 1.31: settings: "Use Claude while listening" with three separate options (Better English, Dialect and learning notes, Summary strip / chime-ins / chef cards); notes work with Better English off; options grey out when Claude is off; cost estimate follows the options
 - 1.32: reading earlier lines stays put: the first line on screen is held in place while new lines, better English, notes, box regrouping, the summary strip or the chime row change; redraws wait while the list is being flicked; turning furigana on fetches readings for recent lines
+- 1.33: furigana matched onto the line reading by reading (one off character no longer drops a whole line's readings); readings that swallow a number (7人{しちにん}) are skipped so lines don't stretch apart; braces stripped from notes
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word

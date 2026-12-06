@@ -91,7 +91,7 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #chime button{flex:none;border:0;background:none;color:var(--mute);font-size:16px;padding:0 4px;cursor:pointer}
 .jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:5;display:none;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 16px #0005;cursor:pointer}
 .jump.show{display:block}
-rt{font-size:.5em;color:var(--mute);font-weight:400}
+ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white-space:nowrap;letter-spacing:-.03em}
 .p{color:var(--mute)}
 .rep{color:var(--mute);font-size:.85em}
 .en{margin-top:4px;font-size:calc(16px * var(--fs,1))}
@@ -335,7 +335,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.32"; // bump on every push
+const VERSION = "1.33"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -525,10 +525,21 @@ const KANJI = "[\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff々〆ヶ]";
 const RUBY_RE = new RegExp(`(${KANJI}+)\\{([^}]+)\\}`, "g");
 const plain = s => String(s || "").replace(/\{[^}]*\}/g, "").replace(/\s+/g, "");
 function rubyHtml(r) { return esc(r).replace(RUBY_RE, "<ruby>$1<rt>$2</rt></ruby>"); }
+// Readings are matched onto the line run by run, so a small difference elsewhere in Claude's copy of the line (a space,
+// a dropped 。) no longer throws away all of its furigana. A reading longer than 3 kana per kanji is skipped: that is
+// Claude folding a number into it (7人{しちにん}), which stretched the line apart.
+const KANA_ONLY = /^[\u3040-\u30ffー]+$/;
 function jaHtml(c) {
-  if (S.furi && c.rw && c.rw.ruby && plain(c.rw.ruby) === c.ja.replace(/\s+/g, "")) return rubyHtml(c.rw.ruby);
-  return squash(c.ja);
+  if (!(S.furi && c.rw?.ruby)) return squash(c.ja);
+  const ja = c.ja; let pos = 0, out = "", hit = 0;
+  for (const [, base, rd] of c.rw.ruby.matchAll(RUBY_RE)) {
+    if (!KANA_ONLY.test(rd) || rd.length > base.length * 3) continue;
+    const i = ja.indexOf(base, pos); if (i < 0) continue;
+    out += esc(ja.slice(pos, i)) + `<ruby>${esc(base)}<rt>${esc(rd)}</rt></ruby>`; pos = i + base.length; hit++;
+  }
+  return hit ? out + esc(ja.slice(pos)) : squash(ja);
 }
+const plainNote = t => String(t || "").replace(/\{[^}]*\}/g, ""); // notes sometimes come back with furigana braces in them
 
 // ---------- rendering ----------
 const nodes = new Map();
@@ -653,7 +664,7 @@ function render(recentOnly) {
     else if (c.rw && S.better !== false) { if (!en.classList.contains("rw")) en.className = "en rw swap"; en.textContent = c.rw.en; }
     else { en.className = "en rough"; en.innerHTML = rough ? squash(rough) : ""; }
     const note = el.querySelector(".note");
-    const n = S.notes && c.rw && c.rw.note ? c.rw.note : "";
+    const n = S.notes && c.rw && c.rw.note ? plainNote(c.rw.note) : "";
     note.textContent = n; note.style.display = n ? "" : "none";
   }
   for (const [id, el] of nodes) if (!live.has(id)) { el.remove(); nodes.delete(id); }
@@ -970,7 +981,7 @@ You receive lines from a real-time speech recognizer. Each line has an id, a voi
 For each line under "Lines to rewrite":
 - en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the whole conversation so far: what "it" refers to, family roles, running jokes. Sound like natural spoken English at a dinner table, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with dialect: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". Translate only the words of that one line: never add anything from other lines or from what you know about the conversation. If the line is already English, return it cleaned up.
 - note: when the line has a dialect form, a casual contraction, or an expression worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".
-- ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Do not change any other characters. If there is no kanji, return the transcript unchanged.
+- ruby: the Japanese transcript exactly as given, character for character, with the hiragana reading in braces right after each run of kanji, for example 今日{きょう}は寒{さむ}かった. Give a reading for every kanji run. The reading covers only that kanji run, never digits or kana next to it (7人{にん}, not 7人{しちにん}). Do not change any other characters. Notes are plain text, with no braces. If there is no kanji, return the transcript unchanged.
 
 Also return:
 - chime: usually empty. Only when something you worked out about an EARLIER line would really help the listener follow what is being said now: the line meant something quite different from its rough translation, what an earlier remark was about, or a dialect word that keeps coming up. The listener cannot scroll back, so say it in one short sentence that stands on its own, starting with what it is about ("Earlier, 港側 meant the harbor." "The 'delete' talk was about a photo."). Never say who said something and use no names: voice separation at a big table is unreliable. At most 1 per call, and never repeat one from "Already said".
@@ -1170,7 +1181,7 @@ function renderLine() {
     </div>` : ""}
     ${c.rw ? `<div style="margin-top:12px">${esc(c.rw.en)}</div>` : ""}
     ${rough ? `<div class="sub">Rough: ${esc(rough)}</div>` : ""}
-    ${c.rw?.note ? `<div class="note">${esc(c.rw.note)}</div>` : ""}
+    ${c.rw?.note ? `<div class="note">${esc(plainNote(c.rw.note))}</div>` : ""}
     ${ex ? `
       ${ex.standard ? `<h3>In standard Japanese</h3><div class="box" lang="ja">${esc(ex.standard)}</div>` : ""}
       ${ex.literal ? `<h3>Word for word</h3><div class="box">${esc(ex.literal)}</div>` : ""}
