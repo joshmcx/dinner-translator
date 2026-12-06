@@ -1350,13 +1350,13 @@ function analyzeLine(c) {
 // 5 MB download would compete with the audio going up.
 function getMore(asked) {
   if (!DICT || DICT.has("more")) return;
-  const el = $("morebtn"); if (el) { el.disabled = true; el.textContent = "Getting it…"; }
+  const el = $("dictmore"); if (el) { el.disabled = true; el.textContent = "Getting it…"; } // not "morebtn": that id is the bottom bar's More button
   DICT.load("more").then(() => {
     const c = lineCard; if (!c || claudeWords(c) || !$("linedlg").open) return;
     const old = localWords.get(c.id)?.toks[selWord]; analyzeLine(c);
     selWord = old ? localWords.get(c.id).toks.findIndex(t => !t.gap && t.start <= old.start && old.start < t.start + t.text.length) : -1;
     selKanji = ""; renderLine();
-  }).catch(() => { if (asked && $("morebtn")) { $("morebtn").disabled = false; $("morebtn").textContent = "Could not get it. Try again"; } });
+  }).catch(() => { if (asked && $("dictmore")) { $("dictmore").disabled = false; $("dictmore").textContent = "Could not get it. Try again"; } });
 }
 
 // Lay the words over the line text so each one is tappable. Gaps (punctuation, misses) stay plain.
@@ -1397,7 +1397,7 @@ function kanjiHtml(text) {
 function localPanel(t) {
   if (t.miss) return `<div class="panel"><span class="pw" lang="ja">${esc(t.text)}</span>
       <div class="pm">Not in the dictionary. It may be dialect or misheard.</div>
-      <div class="acts">${ASK_BTN}${DICT && !DICT.has("more") ? `<button type="button" class="btn" id="morebtn">Get the bigger dictionary, ${DICT.FILES.more.mb} MB, one time</button>` : ""}</div></div>`;
+      <div class="acts">${ASK_BTN}${DICT && !DICT.has("more") ? `<button type="button" class="btn" id="dictmore">Get the bigger dictionary, ${DICT.FILES.more.mb} MB, one time</button>` : ""}</div></div>`;
   const w = t.w;
   const alt = o => `<span lang="ja">${esc(o.kanji || o.base)}</span>${o.reading && o.reading !== (o.kanji || o.base) ? ` <span lang="ja">(${esc(o.reading)})</span>` : ""} ${esc(o.meanings[0] || "")}`;
   const under = [w.reading && w.reading !== w.surface ? `<span lang="ja">${esc(w.reading)}</span>` : "", esc(w.pos), esc(w.why.join(", "))].filter(Boolean).join(" · ");
@@ -1544,7 +1544,7 @@ $("linebody").addEventListener("click", async e => {
   const kt = e.target.closest("[data-k]");
   if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
   if (e.target.id === "askwords") { askWords(c); return; }
-  if (e.target.id === "morebtn") { getMore(true); return; }
+  if (e.target.id === "dictmore") { getMore(true); return; }
   if (e.target.id === "dictretry") { dictState = ""; loadWords(c); return; }
   if (e.target.id === "explainbtn") {
     if (!S.ak) { askMsg = NEED_KEY; renderLine(); return; }
