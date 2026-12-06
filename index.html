@@ -41,7 +41,7 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 #status{flex:1;font-size:13px;color:var(--mute);padding:4px 6px 10px;min-height:1.5em}
 #newtop{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:1px solid var(--line);background:var(--slip);font-size:14px;cursor:pointer}
 #status.err{color:#d23c3c}
-.slip{font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:10px 12px 11px;margin:0 0 10px;cursor:pointer}
+.slip{font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:calc(10px * min(var(--fs,1),1)) 12px calc(11px * min(var(--fs,1),1));margin:0 0 calc(10px * min(var(--fs,1),1));cursor:pointer}
 .slip.prov{opacity:.6}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
 .who b{color:var(--c);font-weight:600;cursor:pointer}
@@ -51,8 +51,8 @@ main{flex:1;overflow-y:auto;padding:12px 12px 140px;-webkit-overflow-scrolling:t
 .compact .slip .who{margin-bottom:0}.compact .slip .who .ts{display:none}
 .compact .slip .ja{line-height:1.45}.compact.furi .slip .ja{line-height:1.9}
 .compact .slip .en{margin-top:1px}.compact .slip .note{margin-top:3px;padding:2px 6px}
-.sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
-.sizes button{min-height:52px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-family:"Noto Sans JP",sans-serif}
+.sizes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:6px}
+.sizes button{min-height:52px;padding:0;white-space:nowrap;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-family:"Noto Sans JP",sans-serif}
 .sizes button.on{border-color:var(--acc);background:var(--note);color:var(--acc2);font-weight:600}
 .jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 86px);z-index:5;display:none;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 16px #0005;cursor:pointer}
 .jump.show{display:block}
@@ -151,6 +151,7 @@ textarea{min-height:70px;resize:vertical}
   <button class="ghost" id="askbtn">Ask</button>
   <button class="ghost" id="recapbtn" style="display:none">Recap</button>
   <button class="ghost" id="savebtn" style="display:none">Save</button>
+  <button class="ghost" id="pausebtn" style="display:none">Pause</button>
   <button class="go" id="go">Start</button>
 </div>
 
@@ -174,6 +175,8 @@ textarea{min-height:70px;resize:vertical}
       <option value="off">Off, no speaker separation</option>
     </select>
     <div class="hint" id="spkhint"></div>
+    <button type="button" class="btn" id="spkreset" style="margin-top:8px">Reset speakers</button>
+    <div class="hint">Forgets every speaker name and guess, including Claude's. The lines stay.</div>
     <label for="dialect">Dialect or region</label>
     <select id="dialect">
       <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
@@ -288,7 +291,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.8"; // bump on every push
+const VERSION = "1.9"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -359,6 +362,8 @@ function onTokens(tokens) {
   while (T.cards.length && T.cards[T.cards.length - 1].prov) T.cards.pop();
   for (const c of T.cards) { c.jaP = ""; c.enP = ""; }
   st.cur = Math.min(st.cur, T.cards.length - 1);
+  // Soniox restarts voice numbers each session, so tag them per session (2, then 2b, 2c…) to keep old names from sticking to new voices.
+  if (T.spkTag) tokens = tokens.map(t => t.speaker ? { ...t, speaker: t.speaker + T.spkTag } : t);
   for (const t of tokens) if (t.is_final && t.text !== "<end>" && t.text !== "<fin>") assign(t, st, true);
   const tmp = { ...st };
   for (const t of tokens) if (!t.is_final) assign(t, tmp, false);
@@ -380,6 +385,11 @@ function jaHtml(c) {
 const nodes = new Map();
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
 function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${s}`); }
+function newVoiceSession() {
+  if (!realCards().length) { T.sess = 1; T.spkTag = ""; return; }
+  T.sess = (T.sess || 1) + 1;
+  T.spkTag = T.sess <= 26 ? String.fromCharCode(96 + T.sess) : `-${T.sess}`;
+}
 // Who said a line. With many people the recognizer's voice numbers drift, so "context" mode names each line
 // on its own (from the listener's pick, or Claude reading the conversation) instead of trusting voice numbers.
 function knownWho(c) { return c.whoUser || (c.rw?.who && c.rw.sure ? c.rw.who : ""); }
@@ -444,6 +454,8 @@ function render() {
 }
 function updateBar() {
   const has = T.cards.some(c => !c.prov && c.ja.trim());
+  if (!running) $("go").textContent = T.state === "paused" ? "Resume" : "Start";
+  $("pausebtn").style.display = running && rec ? "" : "none";
   $("savebtn").style.display = !running && has ? "" : "none";
   $("recapbtn").style.display = !running && has ? "" : "none";
   $("newtop").style.display = !running && has ? "" : "none";
@@ -496,6 +508,7 @@ async function startLive() {
   status("Loading speech engine…"); dot("wait");
   let mod;
   try { mod = await import(SONIOX_URL); } catch (e) { status("Could not load the Soniox library. Check the connection.", "err"); dot("err"); return; }
+  newVoiceSession();
   const client = new mod.SonioxClient({ config: async () => ({ api_key: await mintKey(), region: S.region || undefined }) });
   rec = client.realtime.record({
     model: STT_MODEL,
@@ -509,9 +522,10 @@ async function startLive() {
   rec.on("connected", () => { status(S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites)."); dot("on"); });
   rec.on("result", r => onTokens(r.tokens || []));
   rec.on("reconnecting", e => { status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
-  rec.on("reconnected", () => { status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
+  rec.on("reconnected", () => { newVoiceSession(); st.cur = T.cards.length - 1; status(S.rewrites ? "Listening." : "Listening (Soniox only)."); dot("on"); });
   rec.on("error", e => { status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
-  rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running) stopAll(); } });
+  const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
+  rec.on("state_change", ({ new_state }) => { if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) stopAll(); } });
   begin();
 }
 
@@ -570,26 +584,33 @@ function fakeRewrite(cards) {
 // ---------- session control ----------
 async function begin() {
   running = true; startedAt = Date.now();
+  if (!demoMode) { T.state = "live"; persist(); }
   $("go").textContent = "Stop"; $("go").classList.add("stop"); updateBar();
   tickTimer = setInterval(updateMeta, 1000);
   scheduleRewrite();
   try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
 }
-async function stopAll() {
+// Pause stops the mic and Soniox (no cost) but keeps the dinner going: no recap, no New dinner prompt on Resume.
+// A reload while listening also comes back as paused, so a new build can pick up the same conversation.
+async function pauseAll() { if (running) await stopAll(true); }
+async function stopAll(pause) {
   const wasLive = !!rec;
+  T.state = pause === true && wasLive ? "paused" : ""; persist();
   running = false;
   clearInterval(tickTimer); clearInterval(demoTimer); demoTimer = null; clearTimeout(rewriteTimer);
   if (wasLive) T.spend.soniox += (Date.now() - startedAt) / 3600e3 * SONIOX_PER_HOUR;
   const r = rec; rec = null;
-  $("go").textContent = "Start"; $("go").classList.remove("stop"); updateBar();
-  dot(""); status("Stopped. Finishing the last rewrite…");
+  $("go").classList.remove("stop"); updateBar();
+  dot(""); status(T.state === "paused" ? "Paused. Finishing the last rewrite…" : "Stopped. Finishing the last rewrite…");
   if (r) {
     const timeout = new Promise(res => setTimeout(() => res("timeout"), 4000));
     try { if (await Promise.race([r.stop(), timeout]) === "timeout") r.cancel(); } catch {}
   }
   try { await wakeLock?.release(); } catch {} wakeLock = null;
   await runRewrite(true);
+  if (running) return; // Resume was tapped while this stop was still finishing
   const n = T.cards.filter(c => !c.prov && c.ja.trim()).length;
+  if (T.state === "paused") { status("Paused. Tap Resume to keep going with the same dinner."); render(); demoMode = false; return; }
   status(n ? "Stopped. Tap Recap for a summary or Save to keep the transcript." : "Stopped.");
   render();
   if (wasLive && S.autorecap && S.ak && n >= 4) openRecap(true);
@@ -1139,6 +1160,18 @@ function spkHint() {
   }[m];
 }
 $("spkmode").addEventListener("change", spkHint);
+let resetArm = 0;
+$("spkreset").onclick = () => {
+  const b = $("spkreset");
+  if (Date.now() - resetArm > 4000) { resetArm = Date.now(); b.textContent = "Tap again to reset"; setTimeout(() => { if (Date.now() - resetArm >= 4000) b.textContent = "Reset speakers"; }, 4100); return; }
+  resetArm = 0; resetSpeakers(); b.textContent = "Speakers reset";
+  setTimeout(() => b.textContent = "Reset speakers", 1500);
+};
+function resetSpeakers() {
+  T.names = {}; T.guesses = {};
+  for (const c of T.cards) { delete c.whoUser; if (c.rw) { c.rw.who = ""; c.rw.sure = false; } }
+  persist(); render();
+}
 function syncOther() { $("dialectOther").style.display = $("dialect").value === "other" ? "" : "none"; }
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
@@ -1158,7 +1191,7 @@ $("form").addEventListener("submit", () => {
 $("gear").onclick = openSettings;
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
-const SIZES = [0.75, 0.85, 1, 1.15, 1.3];
+const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
   document.documentElement.style.setProperty("--fs", S.fs);
   document.body.classList.toggle("compact", !!S.compact);
@@ -1245,6 +1278,7 @@ $("pastlist").addEventListener("click", e => {
 // On Start, if the transcript on screen is from a while ago, ask whether this is the same dinner.
 function startPressed() {
   const n = realCards().length;
+  if (T.state === "paused" && Date.now() - lastActivity() < 6 * 3600e3) { startLive(); return; }
   if (n && Date.now() - lastActivity() > 30 * 60e3) {
     const t = new Date(lastActivity());
     $("startinfo").textContent = `There are ${n} lines on screen from ${t.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })} at ${t.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}. Continue that conversation, or clear the screen for a new dinner? A new dinner moves the old one to Past dinners.`;
@@ -1259,6 +1293,7 @@ $("copy").onclick = async () => {
   setTimeout(() => $("copy").textContent = "Copy text", 1500);
 };
 $("go").onclick = () => running ? stopAll() : startPressed();
+$("pausebtn").onclick = pauseAll;
 $("demo").onclick = () => { if (!running) startDemo(); };
 
 // tap a slip for the explanation sheet; tap a speaker name to rename
@@ -1283,7 +1318,9 @@ $("spkdlg").addEventListener("close", () => {
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
 $("ver").textContent = `v${VERSION}`;
+if (T.state === "live") T.state = "paused";
 render();
+if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
 window.__dtt = { T, A: () => A, V: () => V, onTokens, runRewrite, exportText, st: () => st };
 }
 </script>
