@@ -163,7 +163,8 @@ textarea{min-height:70px;resize:vertical}
 .pick button.on{border-color:var(--acc);background:var(--note);color:var(--acc2)}
 .sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.sethead h3{margin:0}
 .sheet .setlist{margin:0 0 4px;padding:0;list-style:none;font-size:14px;line-height:1.4}.sheet .setlist li{margin:0;padding:5px 0;border-top:1px solid var(--line)}.setlist li:first-child{border-top:0}
-.setlist .why{color:var(--mute)}
+.setlist .why{color:var(--mute)}.setlist .chg{color:var(--acc2);font-weight:600}
+.sethead .linkbtn{flex:0 1 auto;text-align:right;line-height:1.25}
 .linkbtn{flex:none;min-height:44px;padding:0;font-size:14px;border:0;background:none;color:var(--acc2);text-decoration:underline;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
 .chip{font-family:"Noto Sans JP",sans-serif;font-size:17px;min-height:40px;padding:4px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
@@ -290,7 +291,7 @@ textarea{min-height:70px;resize:vertical}
 
     <h3 class="sec">Tonight's table</h3>
     <label class="chk"><input type="checkbox" id="asktable"> Ask about the table when I start</label>
-    <div class="hint">On: when you start a new dinner, a short sheet asks how many people are at the table and where you are, then sets Speakers, small replies, the summary timing and chef cards to fit. You can keep your own settings there too. Off: Start listening begins right away with the settings as they are.</div>
+    <div class="hint">On: when you start a new dinner, a short sheet asks how many people are at the table and where you are, then sets Speakers, small replies, the summary timing and chef cards to fit. You can keep your own settings there too, and if you changed one of those four yourself since the last setup, the sheet starts with "Keep my own settings" switched on. Off: Start listening begins right away with the settings as they are.</div>
     <button type="button" class="btn" id="setupnow" style="margin-top:12px">Set up tonight's table now</button>
     <div class="hint" id="setuplast"></div>
 
@@ -437,10 +438,11 @@ textarea{min-height:70px;resize:vertical}
   <div class="pick" id="setupn" role="group" aria-labelledby="setupnlbl"><button type="button" data-v="2">2</button><button type="button" data-v="4">3 to 4</button><button type="button" data-v="6">5 to 6</button><button type="button" data-v="7">7 or more</button></div>
   <label id="setupplbl">Where?</label>
   <div class="pick two" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button></div>
-  <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Change settings</button></div>
+  <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Open Settings</button></div>
   <ul class="setlist" id="setuplist"></ul>
   <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
-  <div class="hint">Changes nothing. Listening starts with the settings as they are now.</div></div>
+  <div class="hint">Changes nothing. Listening starts with the settings as they are now.</div>
+  <div class="hint warn" id="setupwhy" style="display:none"></div></div>
   <div class="foot"><button value="cancel">Cancel</button><button type="button" id="setupgo" class="pri">Start listening</button></div></form></dialog>
 
 <dialog id="studydlg"><form method="dialog"><div class="sheet"><h2>Study cards</h2>
@@ -492,7 +494,7 @@ const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSO
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
@@ -2254,12 +2256,17 @@ $("wrapstudy").onclick = openStudy;
 $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false); };
 // ---------- tonight's table ----------
 // A new dinner starts with two questions (how many people, where) and a few settings are set to fit. The sheet lists
-// exactly what it sets and why. It only touches Speakers (colors with name labels at a small table, off at a big one), small replies, the summary timing and chef cards: never the reading
+// exactly what it sets and why, and marks each line that differs from the setting as it is now. It only touches Speakers (colors with name labels at a small table, off at a big one), small replies, the summary timing and chef cards: never the reading
 // choices, notes, Better English, the model or the keys. The last answers are remembered, so a repeat dinner is two taps.
 const TABLE_N = { "2": "2 people", "4": "3 to 4 people", "6": "5 to 6 people", "7": "7 or more people" };
 const TABLE_P = { home: "at home", out: "at a restaurant" };
 function tablePlan(n, place) {
-  const few = n === "2" || n === "4", sumOff = summaryOn() ? "" : " The summary strip is off in Settings right now, so this only counts once you turn it on.";
+  const few = n === "2" || n === "4";
+  // Why the summary lines may do nothing right now: say which switch it really is.
+  const claudeOff = S.rewrites === false, sumOff = summaryOn() ? "" : claudeOff ? ' "Use Claude while listening" is off in Settings right now, so there is no summary strip until you turn that on.'
+    : " The summary strip is off in Settings right now, so this only counts once you turn it on.";
+  const chefOff = summaryOn() ? "" : claudeOff ? ' "Use Claude while listening" is off in Settings right now, so there are no chef cards until you turn that on.'
+    : " The summary strip is off in Settings right now, and chef cards need it.";
   const every = few ? "45" : n === "6" ? "30" : "20";
   return [
     few ? { k: "spk", v: "names", t: "Speakers: a color for each voice, with a label you can tap to name it.", why: "With this few people the phone can tell the voices apart. A name is only what you type, and it lasts until the next pause." }
@@ -2267,10 +2274,17 @@ function tablePlan(n, place) {
     n === "7" ? { k: "backch", v: "hide", t: "Small replies (うん, はい): hidden.", why: "At a big table about one line in seven is one of these. They stay in the saved transcript." }
               : { k: "backch", v: "show", t: "Small replies (うん, はい): shown small and grey.", why: "At a table this size they are part of the back and forth." },
     { k: "every", v: every, t: `Summary strip: refreshed every ${every} seconds.`, why: (few ? "One conversation changes slowly, and this costs less." : n === "6" ? "There may be two conversations going at once." : "A big table moves fast, so the strip is kept as fresh as it goes.") + sumOff },
-    place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + sumOff }
+    place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + chefOff }
                     : { k: "chef", v: false, t: "Chef cards: off.", why: "There is no restaurant staff at home, and Claude has a little less to read." },
   ];
 }
+// What the four settings the sheet controls are right now, in the sheet's own words.
+const tableNow = () => ({ spk: spkOn() ? S.spk : "off", backch: S.backch === "hide" ? "hide" : "show", every: String(S.every), chef: chefOn() });
+const TABLE_NOW = { spk: v => v === "names" ? "colors with name labels" : v === "colors" ? "colors, no names" : "off", backch: v => v === "hide" ? "hidden" : "shown small and grey", every: v => `every ${v} seconds`, chef: v => v ? "on" : "off" };
+const TABLE_WHAT = { spk: "Speakers", backch: "Small replies", every: "Summary every", chef: "Chef cards" };
+// The settings changed by hand (in Settings) since this sheet last set them. Then the sheet must not quietly put its
+// own values back: it opens with "Keep my own settings" on, and says why.
+function tableTouched() { const was = S.tableSet, now = tableNow(); return was ? Object.keys(TABLE_WHAT).filter(k => k in was && was[k] !== now[k]) : []; }
 let setupDone = false, setupMode = "start", setupN = "", setupP = "";
 function renderSetup() {
   for (const b of $("setupn").children) b.classList.toggle("on", b.dataset.v === setupN);
@@ -2279,11 +2293,16 @@ function renderSetup() {
   $("setuph").textContent = keep ? "Nothing changes" : "What this sets";
   $("setuplist").innerHTML = keep ? '<li class="why">Your settings stay exactly as they are.</li>'
     : !ready ? '<li class="why">Pick both, and the changes are listed here before anything is set.</li>'
-    : tablePlan(setupN, setupP).map(p => `<li><b>${esc(p.t)}</b> <span class="why">${esc(p.why)}</span></li>`).join("");
+    : (now => tablePlan(setupN, setupP).map(p => `<li><b>${esc(p.t)}</b>${now[p.k] !== p.v ? ` <span class="chg">This is a change (now: ${esc(TABLE_NOW[p.k](now[p.k]))}).</span>` : ""} <span class="why">${esc(p.why)}</span></li>`).join(""))(tableNow());
   $("setupgo").disabled = !keep && !ready;
+  // The link sets what is listed first, then opens Settings. Its label says so.
+  $("setupmore").textContent = keep || !ready ? "Open Settings" : "Set these, then open Settings";
+  const hand = tableTouched();
+  $("setupwhy").textContent = keep && hand.length ? `On because you changed ${hand.map(k => TABLE_WHAT[k]).join(", ").replace(/, ([^,]*)$/, " and $1")} yourself in Settings since the last setup. Switch it off to use the table's settings.` : "";
+  $("setupwhy").style.display = $("setupwhy").textContent ? "" : "none";
 }
 function openSetup(mode) {
-  setupMode = mode; setupN = S.tableN || ""; setupP = S.tablePlace || ""; $("setupkeep").checked = !!S.tableKeep;
+  setupMode = mode; setupN = S.tableN || ""; setupP = S.tablePlace || ""; $("setupkeep").checked = !!S.tableKeep || tableTouched().length > 0;
   $("setupgo").textContent = mode === "start" ? "Start listening" : "Use these";
   renderSetup(); $("setupdlg").showModal();
 }
@@ -2292,7 +2311,7 @@ function applySetup() {
   const before = setSnap(), keep = $("setupkeep").checked, ready = !!(setupN && setupP);
   if (ready) { S.tableN = setupN; S.tablePlace = setupP; }
   S.tableKeep = keep;
-  if (ready && !keep) for (const p of tablePlan(setupN, setupP)) S[p.k] = p.v;
+  if (ready && !keep) { for (const p of tablePlan(setupN, setupP)) S[p.k] = p.v; S.tableSet = tableNow(); } // remembered, to notice hand changes later
   save("dtt.settings", S); logEv("set", "table", setupN, setupP, !ready ? "skipped" : keep ? "kept own settings" : "tuned"); logSettings(before);
   setupDone = true; // asked once per new dinner: what is changed by hand in Settings after this stays for the dinner
   if (running) scheduleRewrite();
