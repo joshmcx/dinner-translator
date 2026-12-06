@@ -219,6 +219,8 @@ textarea{min-height:70px;resize:vertical}
     <div class="cost" id="est"></div>
     <label for="theme">Look</label>
     <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
+    <button type="button" class="btn" id="dbgbtn" style="margin-top:12px">Send debug log</button>
+    <div class="hint" id="dbgmsg">The raw speech and translation stream from recent listening, so problems can be tuned with real data. No audio, no keys.</div>
     <label for="names">Family names and words</label>
     <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
     <div class="hint">Helps both the speech recognizer and Claude spell names right.</div>
@@ -302,7 +304,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.12"; // bump on every push
+const VERSION = "1.13"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.12;
 // $ per million tokens: input, output, cache write (5m), cache read. Checked against Anthropic pricing page, Dec 2026.
@@ -350,6 +352,7 @@ function assign(tok, s, fin) {
   const text = tok.text; if (!text) return;
   const status = tok.translation_status || "none";
   if (status === "translation") {
+    if (/^[\s.。…・,、]+$/.test(text)) { const h = transTarget(tok.speaker), e = h ? (h.en + h.enP).trim() : ""; if (!e || /[.?!…"]$/.test(e)) return; } // drop stray ".." chunks
     const tc = transTarget(tok.speaker);
     if (!tc) return;
     if (fin) { tc.en += text; if (tc.oEnd && ENDS_EN.test(tc.en.trim())) noteLag(Date.now() - tc.oEnd); } else tc.enP += text;
@@ -383,12 +386,38 @@ function transTarget(spk) {
     const c = q[i], newer = i < q.length - 1;
     if (!newer) return c;
     const age = Date.now() - (c.oEnd || c.ts), en = c.en.trim();
-    if (transSatisfied(c) || (!en && age > 10000) || (ENDS_EN.test(en) && age > 15000)) { c.tdone = true; continue; }
+    const wait = S.fast !== false ? 4000 : 10000; // with Faster English, translations land within a second or two
+    if (transSatisfied(c) || (!en && age > wait) || (ENDS_EN.test(en) && age > wait + 5000)) { c.tdone = true; continue; }
     return c;
   }
   return null;
 }
+// Sometimes Soniox gives a short line (不思議。) no English of its own, and the next line's English lands on it.
+// Tell by length: a 3-character line doesn't get a 40-letter sentence. If the next waiting line from that voice has
+// no English yet and the English fits it, move it there.
+const jaLen = c => c.ja.replace(/[\s。、？！?!.,…]/g, "").length;
+function rebalance() {
+  const recent = T.cards.slice(-40).filter(c => c.need && !c.prov);
+  const bySpk = new Map();
+  for (const c of recent) { const k = S.spk !== "off" ? c.spk : "*"; if (!bySpk.has(k)) bySpk.set(k, []); bySpk.get(k).push(c); }
+  for (const q of bySpk.values()) for (let i = 0; i < q.length - 1; i++) {
+    const a = q[i], b = q[i + 1], en = a.en.trim();
+    if (!ENDS_EN.test(en) || b.en.trim() || !jaLen(a) || !jaLen(b) || a.rw) continue;
+    const ra = en.length / jaLen(a), rb = en.length / jaLen(b);
+    if (ra > 7 && en.length > 18 && rb >= 0.7 && rb <= 5) { b.en = a.en; a.en = ""; a.tdone = true; }
+  }
+}
+// Last few thousand final tokens, kept so a real dinner's stream can be sent back for tuning (Settings, Send debug log).
+const DBG = load("dtt.debug", []);
+let dbgSoon = null;
+function logTokens(tokens) {
+  const t = Date.now();
+  for (const k of tokens) if (k.is_final) DBG.push([t, k.translation_status || "", k.speaker || "", k.language || k.source_language || "", k.text]);
+  if (DBG.length > 4000) DBG.splice(0, DBG.length - 4000);
+  if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; save("dtt.debug", DBG); }, 5000);
+}
 function onTokens(tokens) {
+  if (rec) logTokens(tokens);
   provIds = [];
   while (T.cards.length && T.cards[T.cards.length - 1].prov) provIds.unshift(T.cards.pop().id);
   for (const c of T.cards) { c.jaP = ""; c.enP = ""; }
@@ -398,6 +427,7 @@ function onTokens(tokens) {
   for (const t of tokens) if (t.is_final && t.text !== "<end>" && t.text !== "<fin>") assign(t, st, true);
   const tmp = { ...st };
   for (const t of tokens) if (!t.is_final) assign(t, tmp, false);
+  rebalance();
   scheduleRender();
 }
 
@@ -415,7 +445,7 @@ function jaHtml(c) {
 // ---------- rendering ----------
 const nodes = new Map();
 function spkColor(s) { const n = parseInt(s, 10); return COLORS[(isNaN(n) ? 7 : n - 1) % COLORS.length]; }
-function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${s}`); }
+function spkLabel(s) { return T.names[s] || (T.guesses[s] ? `${T.guesses[s]}?` : `Speaker ${String(s).replace(/(\d+)\D.*$/, "$1")}`); }
 function newVoiceSession() {
   if (!realCards().length) { T.sess = 1; T.spkTag = ""; return; }
   T.sess = (T.sess || 1) + 1;
@@ -1242,6 +1272,7 @@ $("form").addEventListener("submit", () => {
   render();
 });
 $("gear").onclick = openSettings;
+$("dbgbtn").onclick = () => shareFile(JSON.stringify({ version: VERSION, settings: { fast: S.fast, spk: S.spk, model: S.model }, tokens: DBG }), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", $("dbgmsg"), "Send it in the project chat.");
 $("vocabbtn").onclick = openVocab;
 $("furi").onclick = () => { S.furi = !S.furi; save("dtt.settings", S); render(); };
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
