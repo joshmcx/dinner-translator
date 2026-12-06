@@ -65,11 +65,12 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .slip.empty{display:none}
 .grp.flow .slip.bc>.ja,.grp.flow .slip.bc>.en{font-size:calc(13px * var(--fs,1));color:var(--mute);font-style:normal;font-weight:400;padding:0}.grp:not(:has(.slip:not(.empty))){display:none}
 /* Small replies hidden (a setting). Display only: the lines stay in the dinner. A box with nothing else in it goes too,
-   and the first line still showing in a box gets no divider above it. */
-.nobc .grp .slip.bc{display:none}
-.nobc .grp:not(:has(.slip:not(.empty):not(.bc))){display:none}
+   and the first line still showing in a box gets no divider above it. Only pure filler (.fil: うん, はい, yeah) is hidden.
+   A reply that says something (.bc without .fil: ううん, いいね, すごい) stays, small and grey. */
+.nobc .grp .slip.fil{display:none}
+.nobc .grp:not(:has(.slip:not(.empty):not(.fil))){display:none}
 .nobc .grp.flow .slip+.slip>.ja,.nobc .grp.flow .slip+.slip>.en{border-top:0}
-.nobc .grp.flow .slip:not(.bc):not(.empty)~.slip>.ja,.nobc .grp.flow .slip:not(.bc):not(.empty)~.slip>.en{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.ja,.nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.en{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
 .grp.chef{--chef:#b7791f;background:light-dark(#fbf3e2,#33281a)}.grp.chef .who b{color:var(--chef)}
 .grp.chef .note.dish{display:block;margin:2px 0 6px;padding:4px 8px}.grp.chef .who b{white-space:normal}
 .who{display:flex;gap:8px;align-items:baseline;font-size:calc(13px * var(--fs,1));color:var(--mute);margin-bottom:2px}
@@ -272,7 +273,7 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint">Less space around each box and no times, so a few more lines fit on screen.</div>
     <label for="backch">Small replies (うん, はい, yeah)</label>
     <select id="backch"><option value="show">Show small and grey</option><option value="hide">Hide</option></select>
-    <div class="hint">Lines that are nothing but a small reply. At the 7-person dinner about one line in seven was one of these. Hide takes them off the screen, so the real sentences are easier to follow and more of them fit. Nothing is lost: they stay in the saved transcript and the debug log, and they come back when you pick Show.</div>
+    <div class="hint">Lines that are nothing but filler, like うん, はい, そうそう, へえ, yeah or ok. At the 7-person dinner about one line in seven was one of these. Hide takes them off the screen, so the real sentences are easier to follow and more of them fit. A short reply that says something always stays: ううん (no), いいね, すごい, なるほど, no, sure, really. Nothing is lost: hidden lines stay in the saved transcript and the debug log, and they come back when you pick Show.</div>
     <label for="theme">Look</label>
     <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <div class="hint">Light or dark colors. "Match the phone" follows the phone's own light or dark mode. Dark glares less in a dim room.</div>
@@ -534,6 +535,11 @@ function unmergeIfLong(s) {
 // Pure back-channel: うん, はい, そうそう, へえ, yeah, right… nothing else.
 const BACK_RE = /^(?:うん|ううん|はい|はーい|ええ|えー|そう|そうね|そうだね|そうなんだ|そっか|へえ|へー|ああ|あー|あぁ|おお|ね|ねえ|ねー|なるほど|ほんと|ほんま|まじ|確かに|すごい|いいね|yeah|yes|yep|yup|right|ok|okay|uh|um|oh|wow|really|mhm|uhhuh|no|nope|sure)+$/i;
 const isBack = t => { const n = String(t).replace(/[\s。、？！?!.,…ー〜'"-]/g, "").toLowerCase(); return !!n && BACK_RE.test(n); };
+// Pure filler: a small reply that carries no answer. This narrower test decides what "Hide" takes off the screen and what
+// the export for the Claude app folds. isBack above is wider on purpose (the pairing code leans on it) and also matches
+// real answers and reactions: ううん (no), いいね, すごい, なるほど, no, sure, really. Those are never hidden or folded.
+const FILL_RE = /^(?:うん|はい|ええ|そう|そうね|そうだね|そうなんだ|そっか|へえ|ああ|あぁ|おお|ね|ねえ|yeah|yes|yep|yup|right|ok|okay|uh|um|oh|mhm|uhhuh)+$/;
+const isFiller = t => isBack(t) && FILL_RE.test(String(t).replace(/[\s。、？！?!.,…ー〜'"-]/g, "").toLowerCase());
 const shortLine = c => (c.ja + c.jaP).replace(/[\s。、？！?!.,…ー〜]/g, "").length <= 10;
 // "Yeah. Yeah. Yeah." shows as "Yeah. ×3"
 function squash(t) {
@@ -766,7 +772,7 @@ const atBottom = () => { const m = $("main"); return m.scrollHeight - m.scrollTo
 // iPhone Safari has no built-in scroll anchoring, so this does it by hand.
 function anchorNow(skipBc) { // skipBc: small replies are about to be hidden, so hold on to a real line
   const m = $("main"), top = m.getBoundingClientRect().top;
-  for (const el of m.querySelectorAll(skipBc ? ".slip:not(.bc) > .ja" : ".slip > .ja")) { const r = el.getBoundingClientRect(); if (r.height && r.bottom > top + 4) return { el, y: r.top - top }; }
+  for (const el of m.querySelectorAll(skipBc ? ".slip:not(.fil) > .ja" : ".slip > .ja")) { const r = el.getBoundingClientRect(); if (r.height && r.bottom > top + 4) return { el, y: r.top - top }; }
   return null;
 }
 let ownScroll = -1; // anchor positions are relative to the list, which moves when the strip above it grows
@@ -842,6 +848,7 @@ function render(recentOnly) {
     el.classList.toggle("prov", c.prov);
     el.classList.toggle("eng", eng);
     el.classList.toggle("bc", isBack(c.ja + c.jaP)); // うん / Yeah: small grey row, so the real sentences stand out
+    el.classList.toggle("fil", isFiller(c.ja + c.jaP)); // pure filler: the only lines "Hide" takes off the screen
     el.classList.toggle("empty", !(c.ja + c.jaP).trim() && !rough);
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
     const en = el.querySelector(".en");
@@ -879,7 +886,7 @@ function render(recentOnly) {
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
   const hideBc = S.backch === "hide"; // with small replies hidden, "newest" is the newest line that shows
-  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !(hideBc && isBack(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
+  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
   if (lastEl && !lastEl.classList.contains("last")) { document.querySelectorAll(".slip.last").forEach(e => e.classList.remove("last")); lastEl.classList.add("last"); }
   renderNow();
   // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
@@ -1744,7 +1751,7 @@ function claudeExport(D = T) {
     S.bg.trim() && `Background: ${S.bg.trim()}`,
     S.names.trim() && `Names and words that come up:
 ${S.names.trim()}`,
-    `The Japanese comes from live speech recognition, so expect misheard words. The English is a quick machine translation, sometimes improved by Claude. Several conversations often overlap, and the recording can't tell who is speaking, so please don't credit lines to particular people. Runs of small replies (うん, はい, yeah) are folded into one line with a count.`,
+    `The Japanese comes from live speech recognition, so expect misheard words. The English is a quick machine translation, sometimes improved by Claude. Several conversations often overlap, and the recording can't tell who is speaking, so please don't credit lines to particular people. Runs of small replies that are only filler (うん, はい, yeah) are folded into one line that lists them, like "(small replies: うん ×3, はい)". Answers such as ううん (no) are kept as lines.`,
     `Please write:
 1. A timeline recap of the evening by topic, with rough times.
 2. Key moments worth remembering (news, plans, jokes, anything asked of me).
@@ -1755,12 +1762,18 @@ ${S.names.trim()}`,
   if (tl.length) out.push("", "## Timeline from the live summaries", ...tl.map(e => `- ${span(e)}: ${e.gist}`));
   if (D.summary) out.push("", "## Running summary at the end", D.summary);
   out.push("", "## Transcript (time, Japanese, English)");
-  // A run of pure small replies becomes one line with a count (about 1,500 of 10,600 lines at one dinner), whatever the
-  // on-screen setting is. Only this export does that; Save, Copy and the debug log stay complete.
-  let bc = 0, bcAt = 0;
-  const flush = () => { if (bc) out.push(`[${hm(bcAt)}] (${bc === 1 ? "small reply" : `small replies ×${bc}`})`); bc = 0; };
+  // A run of pure filler replies becomes one line that still says what they were, in order of first appearance:
+  // "(small replies: うん ×3, はい, そうそう)". About 1,500 of 10,600 lines at one dinner were these. It is the same
+  // whatever the on-screen setting is. A reply that answers something (ううん, いいね, no) is not filler and keeps its
+  // own line with its English. Only this export folds; Save, Copy and the debug log stay complete.
+  const run = new Map(); let bc = 0, bcAt = 0;
+  const flush = () => { if (bc) out.push(`[${hm(bcAt)}] (small ${bc === 1 ? "reply" : "replies"}: ${[...run.values()].map(([w, n]) => n > 1 ? `${w} ×${n}` : w).join(", ")})`); bc = 0; run.clear(); };
   for (const c of cards) {
-    if (isBack(c.ja)) { if (!bc) bcAt = c.t0 || c.ts; bc++; continue; }
+    if (isFiller(c.ja)) {
+      if (!bc) bcAt = c.t0 || c.ts;
+      for (const w of c.ja.split(/[\s。、？！?!.,…]+/).filter(Boolean)) { const k = w.toLowerCase(), e = run.get(k); if (e) e[1]++; else run.set(k, [w, 1]); bc++; } // one line can hold several ("うん。うん。")
+      continue;
+    }
     flush();
     const en = (c.rw && S.better !== false ? c.rw.en : c.en).trim();
     out.push(`[${hm(c.t0 || c.ts)}]${c.chefBy ? " (chef)" : ""} ${c.ja.trim()}${en && en !== c.ja.trim() ? `\n    ${en}` : ""}`);
@@ -2314,7 +2327,7 @@ $("list").addEventListener("click", e => {
   // With names on, the voice label in the header is its own button. The rest of the header works as before.
   const vb = e.target.closest(".who b[data-spk]"); if (vb && S.spk === "names") { openVoice(vb.dataset.spk); return; }
   // Tapping the box header (name, time) opens its first line; tapping a line opens that line.
-  const slip = e.target.closest(".slip") || box.querySelector(S.backch === "hide" ? ".slip:not(.bc)" : ".slip"); if (!slip) return;
+  const slip = e.target.closest(".slip") || box.querySelector(S.backch === "hide" ? ".slip:not(.fil)" : ".slip"); if (!slip) return;
   const c = T.cards.find(k => k.id === Number(slip.dataset.id)); if (!c || c.prov) return;
   openLine(c, tappedIndex(e, slip));
 });
