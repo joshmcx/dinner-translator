@@ -406,6 +406,7 @@ textarea{min-height:70px;resize:vertical}
       <button type="button" data-kind="full"><b>Everything</b><span>Recap, Japanese, better English, rough English and notes</span></button>
       <button type="button" data-kind="ja"><b>Japanese only</b><span>For study or rereading</span></button>
       <button type="button" data-kind="en"><b>English only</b><span>The better English</span></button>
+      <button type="button" id="savefull"><b>Recap and app check for Claude</b><span>The Claude app file plus everything the app recorded, for a recap and a report on what went wrong.</span></button>
       <button type="button" id="saveclaude"><b>For your Claude app</b><span>Whole transcript and timeline with a request for a full-dinner recap. Pick Claude in the share sheet; it runs on your plan.</span></button>
     </div>
     <div class="hint" id="savemsg"></div>
@@ -421,6 +422,7 @@ textarea{min-height:70px;resize:vertical}
 <dialog id="wrapdlg"><form method="dialog"><div class="sheet"><h2>Dinner stopped</h2>
   <p id="wrapinfo" style="margin-top:0"></p>
   <div class="savelist">
+    <button type="button" id="wrapfull"><b>Recap and app check for Claude</b><span>One file: the whole transcript and timeline plus everything the app recorded (lag, costs, dropouts, settings, the raw speech stream). Claude writes the recap and a report on what went wrong. Runs on your plan.</span></button>
     <button type="button" id="wrapclaude"><b>Send to your Claude app</b><span>Whole transcript and timeline, with a request for a full recap and phrases to learn. Pick Claude in the share sheet. Runs on your plan.</span></button>
     <button type="button" id="wraprecap"><b>Quick recap here</b><span id="wraprecapsub">A short recap on this phone.</span></button>
     <button type="button" id="wrapstudy"><b>Study cards</b><span id="wrapstudysub"></span></button>
@@ -472,7 +474,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.39"; // bump on every push
+const VERSION = "1.40"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -653,7 +655,7 @@ let dbgSoon = null, dbgWarned = false;
 function logTokens(tokens) {
   const t = Date.now();
   for (const k of tokens) if (k.is_final) DBG.push([t, k.translation_status || "", k.speaker || "", k.language || k.source_language || "", k.text]);
-  if (DBG.length > 4000) DBG.splice(0, DBG.length - 4000);
+  if (DBG.length > 8000) DBG.splice(0, DBG.length - 8000);
   if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; if (!save("dtt.debug", DBG) && !dbgWarned) { dbgWarned = true; logEv("storage", "debug-stream-full", DBG.length); } }, 5000);
 }
 function onTokens(tokens) {
@@ -771,7 +773,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let drawSoon = null;
 function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(drawNow, 250); }
 // While the reader is scrolled up and still moving the list, wait: changing the page mid-flick fights iPhone momentum.
-function drawNow() { drawSoon = null; if (!atBottom() && (touching || Date.now() - lastScroll < 500)) { drawSoon = setTimeout(drawNow, 300); return; } render(true); }
+function drawNow() { drawSoon = null; if ((tapDown && Date.now() - tapDown.t < 1000) || (!atBottom() && (touching || Date.now() - lastScroll < 500))) { drawSoon = setTimeout(drawNow, 300); return; } render(true); }
 let lastScroll = 0;
 const atBottom = () => { const m = $("main"); return m.scrollHeight - m.scrollTop - m.clientHeight < 120; };
 // Reading earlier lines: pick the first line showing at the top of the list and keep it at the same spot on screen
@@ -1123,6 +1125,18 @@ function fakeRewrite(cards) {
 }
 
 // ---------- session control ----------
+// Keep the screen on while listening: iPhone stops sending speech when the screen locks (Dec 7: gaps of 1 to 2 minutes).
+// The lock is let go whenever the page hides, and it can be refused when listening restarts on its own (after an
+// update or a dropped connection) because no one tapped. So ask again on coming back and on the next tap anywhere.
+let wakeFails = 0;
+async function keepAwake() {
+  if (!running || (wakeLock && !wakeLock.released) || !navigator.wakeLock) return;
+  try {
+    wakeLock = await navigator.wakeLock.request("screen"); wakeFails = 0;
+    wakeLock.addEventListener?.("release", () => { if (running) logEv("audio", "wakelock-released"); wakeLock = null; });
+  } catch (e) { wakeLock = null; if (wakeFails++ < 3) logEv("audio", "no-wakelock", String(e?.message || e).slice(0, 100)); }
+}
+addEventListener("pointerdown", () => { if (running && !wakeLock) keepAwake(); }, { capture: true, passive: true });
 async function begin() {
   barPeek = false;
   running = true; startedAt = billAt = Date.now(); lags.length = 0; lastTokAt = 0;
@@ -1133,7 +1147,7 @@ async function begin() {
   $("go").textContent = "Stop"; $("go").classList.add("stop"); updateBar();
   tickTimer = setInterval(updateMeta, 1000);
   scheduleRewrite();
-  try { wakeLock = await navigator.wakeLock?.request("screen"); wakeLock?.addEventListener?.("release", () => running && logEv("audio", "wakelock-released")); } catch (e) { logEv("audio", "no-wakelock", String(e?.message || e).slice(0, 100)); }
+  await keepAwake();
 }
 // Pause stops the mic and Soniox (no cost) but keeps the dinner going: no recap, no New dinner prompt on Resume.
 // A reload while listening also comes back as paused, so a new build can pick up the same conversation.
@@ -1166,7 +1180,7 @@ async function stopAll(pause) {
 }
 document.addEventListener("visibilitychange", async () => {
   if (running || T.state === "paused") logEv("audio", document.visibilityState);
-  if (document.visibilityState === "visible" && running && !wakeLock) { try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {} }
+  if (document.visibilityState === "visible") keepAwake();
 });
 
 // ---------- Claude ----------
@@ -2052,6 +2066,65 @@ function debugJSON() {
     lines: realCards().map(c => [c.id, c.ja, c.en, c.rw?.en || "", "", "", "", c.spk, c.chefBy ? (c.chefGist || "chef") : "", c.t0 || 0, c.oEnd || 0]),
     now: T.nowLog || [], chimes: T.chimes || [], rejects: T.rejects || [], log: T.log || {} });
 }
+// One file for the Claude app: the recap request and transcript (claudeExport) plus an app check. The phone works out
+// the numbers first (lag, calls, costs, dropouts, gaps, settings changes) so Claude doesn't have to dig through raw
+// JSON, and the raw log follows for detail. Times are local clock times.
+function debugDigest(D = T) {
+  const L = D.log || {}, tm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  const q = (a, f) => { if (!a.length) return "n/a"; const v = a.slice().sort((x, y) => x - y); return (v[Math.min(v.length - 1, Math.floor(v.length * f))] / 1000).toFixed(1) + "s"; };
+  const cs = D.cards.filter(c => !c.prov && c.ja.trim());
+  const out = ["## App check data", "",
+    `- App version ${VERSION}, ${matchMedia("(display-mode: standalone)").matches ? "home screen app" : "Safari tab"}. ${cs.length} lines from ${cs[0] ? tm(cs[0].t0 || cs[0].ts) : "?"} to ${cs.at(-1) ? tm(cs.at(-1).ts) : "?"}.`,
+    `- Cost: speech $${(D.spend?.soniox || 0).toFixed(3)}, Claude $${(D.spend?.claude || 0).toFixed(3)}.`,
+    `- Settings now: ${JSON.stringify(setSnap())}`];
+  const lag = (L.lag || []).map(e => e[1]), ql = (L.qlag || []).map(e => e[1]);
+  out.push(`- English behind the Japanese: median ${q(lag, .5)}, 90% under ${q(lag, .9)}, worst ${q(lag, 1)} (${lag.length} lines).`,
+    `- Claude's notes/better English after a line ended: median ${q(ql, .5)}, 90% under ${q(ql, .9)}, worst ${q(ql, 1)}.`);
+  const by = {};
+  for (const e of L.calls || []) { const k = `${e[1]} (${e[2]})`, b = by[k] || (by[k] = { n: 0, ms: [], cost: 0, fail: 0 }); b.n++; b.ms.push(e[3]); b.cost += e[8] || 0; if (e[9] !== "ok") b.fail++; }
+  out.push("", "### Claude calls", ...Object.entries(by).map(([k, b]) => `- ${k}: ${b.n} calls, median ${q(b.ms, .5)}, slowest ${q(b.ms, 1)}, $${b.cost.toFixed(3)}, ${b.fail} failed`));
+  const fails = (L.calls || []).filter(e => e[9] !== "ok").slice(-30);
+  if (fails.length) out.push("", "Failures:", ...fails.map(e => `- ${tm(e[0])} ${e[1]}: ${e[9]}`));
+  if (D.rejects?.length) out.push("", `Rewrites rejected as too long (possible invented text): ${D.rejects.length}`, ...D.rejects.slice(-10).map(r => `- line ${r[0]}: ${r[1]}`));
+  const au = (L.audio || []).filter(e => e[1] !== "state");
+  out.push("", "### Listening, connection and screen events", ...au.slice(-300).map(e => `- ${tm(e[0])} ${e.slice(1).join(" ")}`));
+  out.push("", "(gap N = N seconds with no speech coming back while listening; hidden/visible = the page left or came back to the screen; wakelock-released = the screen was allowed to sleep.)");
+  if (L.set?.length) out.push("", "### Settings changes", ...L.set.filter(e => e[1] !== "*").map(e => `- ${tm(e[0])} ${e[1]} = ${JSON.stringify(e[2])}${e.length > 3 ? " " + e.slice(3).join(" ") : ""}`));
+  if (L.storage?.length) out.push("", "### Storage", ...L.storage.map(e => `- ${tm(e[0])} ${e.slice(1).join(" ")}`));
+  // Same sentence from two voices within 1.5 s: real echoes happen a couple of times a minute; many more means a double session.
+  const dup = {}; let n = 0;
+  cs.forEach((c, i) => { const j = c.ja.trim(); if (j.length > 3 && !isFiller(j) && cs.slice(Math.max(0, i - 5), i).some(p => p.ja.trim() === j && p.spk !== c.spk && (c.t0 || c.ts) - (p.t0 || p.ts) < 1500)) { const k = hm(c.t0 || c.ts); dup[k] = (dup[k] || 0) + 1; n++; } });
+  out.push("", `### Same sentence twice from two voices within 1.5 s: ${n} times`, Object.entries(dup).filter(([, v]) => v >= 3).map(([k, v]) => `${k}: ${v}`).join(", ") || "never 3 or more in a minute");
+  const fil = {}; for (const c of cs) if (isFiller(c.ja)) { const k = hm(c.t0 || c.ts); fil[k] = (fil[k] || 0) + (c.ja.match(/[。.!?？！]/g) || [1]).length; }
+  const noisy = Object.entries(fil).filter(([, v]) => v >= 30);
+  out.push("", `### Minutes with 30 or more filler replies (likely noise heard as うん): ${noisy.length ? noisy.map(([k, v]) => `${k}: ${v}`).join(", ") : "none"}`);
+  // Per minute, so slow stretches line up with what was happening: lines, filler, Claude calls, their time and cost, English lag.
+  const pm = new Map(), slot = t => { const k = hm(t); if (!pm.has(k)) pm.set(k, { l: 0, f: 0, c: 0, ms: [], $: 0, lag: [] }); return pm.get(k); };
+  for (const c of cs) { const m = slot(c.t0 || c.ts); m.l++; if (isFiller(c.ja)) m.f++; }
+  for (const e of L.calls || []) { const m = slot(e[0]); m.c++; m.ms.push(e[3]); m.$ += e[8] || 0; }
+  for (const e of L.lag || []) slot(e[0]).lag.push(e[1]);
+  out.push("", "### Per minute: time | lines | filler | Claude calls | median call | Claude $ | median English lag",
+    ...[...pm.entries()].map(([k, m]) => `${k} | ${m.l} | ${m.f} | ${m.c} | ${q(m.ms, .5)} | ${m.$.toFixed(4)} | ${q(m.lag, .5)}`));
+  // Raw data, trimmed so the file fits in one Claude chat: the transcript above already has every line, so here only
+  // lines where Soniox's and Claude's English differ or there is a note, the summary-pass calls, and recent speech tokens.
+  const diff = cs.filter(c => !isFiller(c.ja) && c.rw && (c.rw.note || c.rw.en.trim() !== c.en.trim())).map(c => [c.id, hm(c.t0 || c.ts), c.spk, c.en.trim(), c.rw.en, c.rw.note || ""]);
+  out.push("", "### Raw data (JSON)", "```json", JSON.stringify({
+    lines_fmt: "[id, time, voice, soniox english, claude english, note] for lines where they differ or have a note", lines: diff,
+    pass_calls_fmt: "[ms, kind, model, duration ms, input, output, cache read, cache write, $, result]", pass_calls: (L.calls || []).filter(e => e[1] !== "quick" || e[9] !== "ok"),
+    audio: L.audio || [], set: L.set || [], storage: L.storage || [], voice: L.voice || [], tap: L.tap || [],
+    chimes: D.chimes || [], now: D.nowLog || [], rejects: D.rejects || [],
+    tokens_fmt: "[ms, status, speaker, language, text] last final tokens from Soniox", tokens: D === T ? DBG.slice(-2500) : [] }), "```");
+  return out.join("\n");
+}
+function claudeFull(D = T) {
+  return claudeExport(D).replace("3. Learning notes:", "3. Learning notes:").replace(/(3\. Learning notes:[^\n]*)/, `$1
+4. An app check, after the recap: I'm testing this translator app. From the "App check data" section at the end, tell me what went wrong tonight and when (dropouts, gaps, the screen sleeping, slow or failed Claude calls, lag, doubled lines, noise heard as うん, mistranslations you can see in the transcript), the likely cause of each, and what to change in settings or in the app. Put it under its own heading so I can pass it to the developer.`) + "\n\n" + debugDigest(D);
+}
+function shareFull(msgEl, D = T) {
+  const c0 = D.cards.find(c => !c.prov && c.ja.trim()), d = new Date(c0?.t0 || c0?.ts || Date.now());
+  const name = `dinner-and-app-check-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}.md`;
+  return shareFile(claudeFull(D), name, "text/markdown", msgEl, "In the share sheet, pick the Claude app, then send.");
+}
 const saveDebug = msgEl => shareFile(debugJSON(), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", msgEl, "Send it in the project chat.");
 $("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
 // The Reading part of Settings applies each change the moment it is tapped (no Save needed), so the effect shows at once.
@@ -2260,7 +2333,7 @@ function openWrap() {
   const cs = realCards(), m = Math.round(((cs.at(-1)?.ts || 0) - (cs[0]?.t0 || cs[0]?.ts || 0)) / 60000);
   $("wrapinfo").textContent = `${cs.length} lines${m > 0 ? ` over ${m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`}` : ""}, about $${(T.spend.soniox + T.spend.claude).toFixed(2)}. It all stays on screen until you end the dinner.`;
   $("wrapmsg").textContent = "";
-  for (const id of ["wrapclaude", "wraprecap", "wrapdbg"]) $(id).classList.remove("done");
+  for (const id of ["wrapfull", "wrapclaude", "wraprecap", "wrapdbg"]) $(id).classList.remove("done");
   $("wraprecap").style.display = S.ak ? "" : "none"; $("wrapstudysub").textContent = studySub();
   $("wraprecapsub").textContent = `A short recap on this phone, ${centsFor(S.model)}.`;
   if (!$("wrapdlg").open) $("wrapdlg").showModal();
@@ -2269,6 +2342,8 @@ function openWrap() {
     makeRecap().then(() => { $("wraprecapsub").textContent = T.recap ? "Ready. Tap to read it." : "Couldn't write it. Tap to try again."; $("wrapstudysub").textContent = studySub(); }); // the recap's phrases are cards too
   }
 }
+$("wrapfull").onclick = async () => { if (await shareFull($("wrapmsg"))) $("wrapfull").classList.add("done"); };
+$("savefull").onclick = () => shareFull($("savemsg"), saveSrc || T);
 $("wrapclaude").onclick = async () => { if (await shareClaude($("wrapmsg"))) $("wrapclaude").classList.add("done"); };
 $("wrapdbg").onclick = async () => { if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
 $("wraprecap").onclick = () => { $("wraprecap").classList.add("done"); openRecap(false); };
@@ -2383,7 +2458,24 @@ function renderNow() {
   bar.innerHTML = gists ? gists.map(n => `<div class="row" style="--t:${n.topic ? topicColor(n.topic) : "var(--mute)"}"><span class="dot"></span><span class="g">${esc(n.gist)}</span></div>`).join("") : "";
 }
 // tap a line for the explanation sheet
+// One tap must always open a line. New lines used to redraw the box under the finger between touch down and up, and
+// iPhone then drops the tap. So the tap is also caught at pointerup (remembering what was under the finger at
+// pointerdown), redraws wait while a finger is down (drawNow), and the click that may follow is ignored.
+let tapDown = null, tapDoneAt = 0;
+$("list").addEventListener("pointerdown", e => {
+  const slip = e.target.closest(".slip"), box = e.target.closest(".grp");
+  tapDown = box ? { x: e.clientX, y: e.clientY, t: Date.now(), top: $("main").scrollTop, el: e.target, id: slip?.dataset.id, box: box.querySelector(S.backch === "hide" ? ".slip:not(.fil)" : ".slip")?.dataset.id, ti: slip ? tappedIndex(e, slip) : -1 } : null;
+}, { passive: true });
+$("list").addEventListener("pointercancel", () => { tapDown = null; }, { passive: true });
+$("list").addEventListener("pointerup", e => {
+  const d = tapDown; tapDown = null;
+  if (!d || e.pointerType === "mouse" || Date.now() - d.t > 700 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || Math.abs($("main").scrollTop - d.top) > 12) return;
+  if (d.el.isConnected) return; // nothing changed under the finger: the normal click handles it
+  const c = T.cards.find(k => k.id === Number(d.id || d.box)); if (!c || c.prov) return;
+  tapDoneAt = Date.now(); logEv("tap", "rescued"); openLine(c, d.ti);
+}, { passive: true });
 $("list").addEventListener("click", e => {
+  if (Date.now() - tapDoneAt < 700) return;
   const box = e.target.closest(".grp"); if (!box) return;
   // With names on, the voice label in the header is its own button. The rest of the header works as before.
   const vb = e.target.closest(".who b[data-spk]"); if (vb && S.spk === "names") { openVoice(vb.dataset.spk); return; }
@@ -2424,7 +2516,7 @@ liveInit().then(() => {
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
   if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
-window.__dtt = { T, PL: () => PL, debugJSON, saveNow, startLive, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
+window.__dtt = { T, PL: () => PL, debugJSON, claudeFull, saveNow, startLive, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
 }
 </script>
 </body>
