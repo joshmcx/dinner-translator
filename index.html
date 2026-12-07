@@ -472,7 +472,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.38"; // bump on every push
+const VERSION = "1.39"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -1017,7 +1017,16 @@ if (navigator.mediaDevices?.getUserMedia) {
   };
 }
 function releaseMic() { clearTimeout(micIdle); micStream?.getTracks().forEach(t => t.stop()); micStream = null; }
+// Dec 7: a second Start ran while the first session was still listening, and both fed the same screen, so every line
+// came twice (one per session, different voice numbers). Only one session at a time now, and any results from a
+// session that is no longer the current one are dropped and that session is shut.
+let startingLive = false;
 async function startLive() {
+  if (startingLive || (running && rec)) { logEv("audio", "start-while-live", (new Error().stack || "").split("\n").slice(1, 5).join(" | ").slice(0, 400)); return; }
+  startingLive = true;
+  try { await startLive1(); } finally { startingLive = false; }
+}
+async function startLive1() {
   if (!S.sx || !S.ak) { openSettings(); status("Add both API keys first.", "err"); return; }
   status("Loading speech engine…"); dot("wait");
   let mod;
@@ -1037,11 +1046,14 @@ async function startLive() {
     max_reconnect_attempts: 8, // SDK default is 3 (about 7 s of trying), which a restaurant's wifi can outlast
   });
   rec.on("connected", () => { logEv("audio", "connected"); wasConnected = true; dropTries = 0; status((S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites).") + renameNote()); dot("on"); });
-  rec.on("result", r => onTokens(r.tokens || []));
+  const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
+  rec.on("result", r => {
+    if (rec === me || (!rec && !running)) { onTokens(r.tokens || []); return; }
+    if (!me.orphan) { me.orphan = true; logEv("audio", "orphan-results"); try { me.cancel(); } catch {} }
+  });
   rec.on("reconnecting", e => { logEv("audio", "reconnecting", e?.attempt, e?.max_attempts); status(`Connection dropped, retrying (${e.attempt}/${e.max_attempts})…`); dot("wait"); });
   rec.on("reconnected", () => { logEv("audio", "reconnected"); newVoiceSession(); st.cur = T.cards.length - 1; status((S.rewrites ? "Listening." : "Listening (Soniox only).") + renameNote()); dot("on"); });
   rec.on("error", e => { logEv("audio", "error", String(e?.message || e).slice(0, 200)); status(`Speech error: ${e.message || e}`, "err"); dot("err"); });
-  const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
   rec.on("state_change", ({ new_state }) => { logEv("audio", "state", new_state); if (new_state === "error" || new_state === "stopped" || new_state === "canceled") { if (running && rec === me) { if (new_state === "error" && wasConnected) connectionLost(); else stopAll(); } } });
   begin();
 }
@@ -2412,7 +2424,7 @@ liveInit().then(() => {
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
   if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
-window.__dtt = { T, PL: () => PL, debugJSON, saveNow, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
+window.__dtt = { T, PL: () => PL, debugJSON, saveNow, startLive, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
 }
 </script>
 </body>
