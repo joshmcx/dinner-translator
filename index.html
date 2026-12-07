@@ -121,7 +121,7 @@ ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white
 #hidebar{width:44px;padding:0;display:grid;place-items:center;color:var(--mute)}
 /* Bar hidden while listening: the lines get the whole screen, and a small round button in the corner brings the bar back. */
 body.barhid .bar{display:none}
-body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 52px)}
+body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 #barshow{position:fixed;right:4px;bottom:calc(env(safe-area-inset-bottom) + 2px);z-index:5;display:none;width:44px;height:44px;padding:0;border:0;background:none;place-items:center;cursor:pointer}
 #barshow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--slip) 80%,transparent);border:1px solid var(--line);color:var(--mute);box-shadow:0 2px 8px #0003}
 body.barhid #barshow{display:grid}
@@ -472,7 +472,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.37"; // bump on every push
+const VERSION = "1.38"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
