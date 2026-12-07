@@ -68,6 +68,9 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
    and the first line still showing in a box gets no divider above it. Only pure filler (.fil: うん, はい, yeah) is hidden.
    A reply that says something (.bc without .fil: ううん, いいね, すごい) stays, small and grey. */
 .nobc .grp .slip.fil{display:none}
+/* The same sentence again within a few seconds (crosstalk, echo, two people saying it): shown once with ×N. */
+.grp .slip.dup,.grp .slip.dup>*{display:none!important}
+.grp:not(:has(.slip:not(.dup))){display:none}
 .nobc .grp:not(:has(.slip:not(.empty):not(.fil))){display:none}
 .nobc .grp.flow .slip+.slip>.ja,.nobc .grp.flow .slip+.slip>.en{border-top:0}
 .nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.ja,.nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.en{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
@@ -474,7 +477,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.41"; // bump on every push
+const VERSION = "1.42"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -745,15 +748,33 @@ function saveNow() {
     saveFailed = !lsOk;
   });
 }
+// The dinner goes to IndexedDB in pieces of 300 lines ("live:0", "live:1"...) plus a small "live" record, and only the
+// pieces that changed are written. Writing the whole dinner every 15 s made Safari's storage grow to about 800 MB in
+// one evening (Dec 7). All pieces of one save go in one transaction, so a save is all or nothing.
+const CHUNK = 300; let chunkSent = [];
 async function livePut(d) {
   const db = await openPastDB(); if (!db) throw new Error("no IndexedDB");
-  const t = db.transaction("data", "readwrite"); t.objectStore("data").put(d, "live"); await txDone(t);
+  const { cards, ...meta } = d, n = Math.ceil(cards.length / CHUNK), json = [];
+  for (let i = 0; i < n; i++) json.push(JSON.stringify(cards.slice(i * CHUNK, (i + 1) * CHUNK)));
+  const t = db.transaction("data", "readwrite"), st = t.objectStore("data");
+  for (let i = 0; i < n; i++) if (chunkSent[i] !== json[i]) st.put(JSON.parse(json[i]), "live:" + i);
+  for (let i = n; i < chunkSent.length; i++) st.delete("live:" + i);
+  st.put({ ...meta, chunks: n }, "live");
+  await txDone(t); chunkSent = json;
+}
+async function liveGet(db) {
+  const d = await reqP(db.transaction("data").objectStore("data").get("live"));
+  if (!d || !d.chunks) return d; // older builds kept the whole dinner in one record
+  const st = db.transaction("data").objectStore("data"), parts = await Promise.all([...Array(d.chunks).keys()].map(i => reqP(st.get("live:" + i))));
+  if (parts.some(p => !Array.isArray(p))) throw new Error("a piece of the saved dinner is missing");
+  chunkSent = parts.map(p => JSON.stringify(p));
+  const { chunks, ...rest } = d; return { ...rest, cards: parts.flat() };
 }
 // Startup: use whichever copy is newer, localStorage (already on screen) or IndexedDB.
 async function liveInit() {
   try {
     const db = await openPastDB();
-    const d = db && await reqP(db.transaction("data").objectStore("data").get("live"));
+    const d = db && await liveGet(db);
     if (d && !running && (d.savedAt || 0) > (T.savedAt || 0) && d.cards?.length >= 0) {
       for (const k of Object.keys(T)) delete T[k];
       Object.assign(T, { cards: [], names: {}, guesses: {}, summary: "", recap: null, spend: { soniox: 0, claude: 0 }, seq: 0 }, d);
@@ -837,7 +858,7 @@ function render(recentOnly) {
   const live = new Set(), liveG = new Set(), touched = new Set();
   const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
   // Work out the boxes first (cheap, no DOM), so a box's header can use any of its lines.
-  const gOf = new Array(T.cards.length), groups = new Map();
+  const gOf = new Array(T.cards.length), groups = new Map(), keyOf = [], rootOf = [], reps = new Map(), dups = new Set();
   let g = null, chefSpk = null;
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
@@ -848,6 +869,11 @@ function render(recentOnly) {
     const fresh = c.id > (T.chefSeen || 0); // not yet judged by the context pass
     c._chef = !!c.chefBy || (fresh && !!pc?._chef && (c.spk === chefSpk || isBack(c.ja + c.jaP)) && (c.t0 || c.ts) - (pc.oEnd || pc.ts) < 15000)
       || (!fresh && !!pc?._chef && isBack(c.ja + c.jaP) && T.cards[i + 1]?.chefBy); // うん between two chef lines
+    // Same words as the line just before, within 6 s, from any voice: fold into that line as ×N (data unchanged).
+    // (Kept in local maps, not on the cards, so nothing extra is saved.)
+    const key = c.prov ? "" : (c.ja + c.jaP).replace(/[\s。、？！?!.,…ー〜'"-]/g, "").toLowerCase();
+    const root = pc && !pc.prov && key.length >= 2 && keyOf[i - 1] === key && (c.t0 || c.ts) - (pc.oEnd || pc.ts) < 6000 ? (rootOf[i - 1] || pc) : null;
+    keyOf[i] = key; rootOf[i] = root; reps.set(c.id, 1); if (root) { dups.add(c.id); reps.set(root.id, reps.get(root.id) + 1); }
     if (!g || !flowsOn(T.cards[i - 1], c, g)) { g = { id: c.id, cards: [], n: 0, len: 0 }; groups.set(g.id, g); }
     g.cards.push(c); g.n++; g.len += (c.ja + c.jaP).length; gOf[i] = g;
   }
@@ -856,7 +882,7 @@ function render(recentOnly) {
     const c = T.cards[i], gr = gOf[i];
     live.add(c.id); liveG.add(gr.id);
     let el = nodes.get(c.id);
-    if (i < from && el && el._g === gr.id) { prevEl = el; continue; }
+    if (i < from && el && el._g === gr.id && el._reps === reps.get(c.id)) { prevEl = el; continue; }
     let box = gnodes.get(gr.id);
     if (!box) {
       box = document.createElement("div"); box.className = "grp fresh"; box.dataset.g = gr.id;
@@ -876,19 +902,21 @@ function render(recentOnly) {
     else if (el.previousElementSibling !== prevEl) prevEl.after(el);
     el._g = gr.id; prevEl = el;
     const eng = enSource(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better].join("\u0001");
+    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id)].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
-    el._sig = sig;
+    el._sig = sig; el._reps = reps.get(c.id);
     el.classList.toggle("prov", c.prov);
     el.classList.toggle("eng", eng);
     el.classList.toggle("bc", isBack(c.ja + c.jaP)); // うん / Yeah: small grey row, so the real sentences stand out
     el.classList.toggle("fil", isFiller(c.ja + c.jaP)); // pure filler: the only lines "Hide" takes off the screen
     el.classList.toggle("empty", !(c.ja + c.jaP).trim() && !rough);
-    el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "");
+    el.classList.toggle("dup", dups.has(c.id));
+    const xn = reps.get(c.id) > 1 ? `<span class="rep"> ×${reps.get(c.id)}</span>` : "";
+    el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "") + xn;
     const en = el.querySelector(".en");
     if (eng) { en.className = "en"; en.textContent = ""; }
-    else if (c.rw && S.better !== false) { if (!en.classList.contains("rw")) en.className = "en rw swap"; en.textContent = c.rw.en; }
-    else { en.className = "en rough"; en.innerHTML = rough ? squash(rough) : ""; }
+    else if (c.rw && S.better !== false) { if (!en.classList.contains("rw")) en.className = "en rw swap"; en.innerHTML = esc(c.rw.en) + xn; }
+    else { en.className = "en rough"; en.innerHTML = rough ? squash(rough) + xn : ""; }
     const note = el.querySelector(".note");
     const n = S.notes && c.rw && c.rw.note ? plainNote(c.rw.note) : "";
     note.textContent = n; note.style.display = n ? "" : "none";
@@ -920,7 +948,7 @@ function render(recentOnly) {
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
   const hideBc = S.backch === "hide"; // with small replies hidden, "newest" is the newest line that shows
-  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
+  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !dups.has(k.id) && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
   if (lastEl && !lastEl.classList.contains("last")) { document.querySelectorAll(".slip.last").forEach(e => e.classList.remove("last")); lastEl.classList.add("last"); }
   renderNow();
   // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
@@ -1181,9 +1209,20 @@ async function stopAll(pause) {
   if (wasLive && n >= 4) openWrap();
   demoMode = false;
 }
+// iPhone can stop the mic while the screen is off (Dec 7: 1 to 2 minute gaps). On coming back: if nothing at all came
+// through while hidden for over 20 s, restart listening right away; if only a little came through, say so.
+let hiddenAt = 0, tokAtHide = 0;
 document.addEventListener("visibilitychange", async () => {
   if (running || T.state === "paused") logEv("audio", document.visibilityState);
-  if (document.visibilityState === "visible") keepAwake();
+  if (document.visibilityState === "hidden") { hiddenAt = Date.now(); tokAtHide = lastTokAt; return; }
+  keepAwake();
+  const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
+  if (!running || !rec || away < 20000) return;
+  const mins = Math.max(1, Math.round(away / 60000));
+  if (lastTokAt === tokAtHide) {
+    logEv("audio", "restart-after-hidden", Math.round(away / 1000));
+    await stopAll(true); if (!running && T.state === "paused") { await startLive(); status(`The phone stopped listening while the screen was off (about ${mins} min), so it restarted. Setting Auto-Lock to Never during dinner avoids this.`); }
+  } else if (Date.now() - lastTokAt > 8000 || away > 60000) status(`The screen was off for about ${mins} min, and iPhone may have missed some talk. Setting Auto-Lock to Never during dinner avoids this.`);
 });
 
 // ---------- Claude ----------
@@ -1366,6 +1405,7 @@ async function runQuick() {
   try {
     const out = await askClaude(quickSystem() + (S.furi ? "" : "\nSkip ruby this time."), user, S.furi ? QUICK_SCHEMA : QUICK_SCHEMA_NR, 1500, QUICK_MODEL, true);
     for (const r of out.rewrites || []) {
+      r.en = cleanEn(r.en);
       const c = T.cards.find(k => k.id === r.id);
       if (c?.rw && !c.rw.ruby && r.ruby) { c.rw.ruby = r.ruby; continue; }
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
@@ -1377,8 +1417,10 @@ async function runQuick() {
 const qlags = [];
 // A better-English line can't be much longer than what was said. A real log (v1.25) had "あの、インペーション。"
 // come back as "Yeah, the Marukio thing. Shin thought it was hilarious too.", text borrowed from other lines.
+// Claude sometimes adds a note in brackets inside the English ("No, wait. (Correcting herself.)"): that is not the line.
+const cleanEn = en => String(en || "").replace(/\s*[(（][^)）]*[)）]\s*/g, " ").replace(/\s+/g, " ").trim() || String(en || "");
 function fitsLine(c, en) {
-  const ok = en.trim().length <= Math.max(36, 2.5 * c.en.trim().length, 3 * c.ja.trim().length);
+  const ok = en.trim().length <= Math.max(c.ja.trim().length <= 8 ? 70 : 36, 2.5 * c.en.trim().length, 3 * c.ja.trim().length);
   if (!ok) (T.rejects = T.rejects || []).push([c.id, en, Date.now()]);
   return ok;
 }
@@ -1404,8 +1446,9 @@ async function runRewrite(all) {
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length])), chef = chefOn();
   try {
-    const out = await askClaude(rewriteSystem(), user, chef ? REWRITE_SCHEMA : REWRITE_SCHEMA_NC, 6000);
+    const out = await askClaude(rewriteSystem(), user, chef ? REWRITE_SCHEMA : REWRITE_SCHEMA_NC, 12000);
     for (const r of out.rewrites || []) {
+      r.en = cleanEn(r.en);
       const c = T.cards.find(k => k.id === r.id);
       if (c && r.en) c.rw = { en: fitsLine(c, r.en) ? r.en : (c.en.trim() || r.en), note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length };
     }
