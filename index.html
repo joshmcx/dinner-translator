@@ -474,7 +474,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.40"; // bump on every push
+const VERSION = "1.41"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -775,7 +775,10 @@ function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(drawNow, 250); 
 // While the reader is scrolled up and still moving the list, wait: changing the page mid-flick fights iPhone momentum.
 function drawNow() { drawSoon = null; if ((tapDown && Date.now() - tapDown.t < 1000) || (!atBottom() && (touching || Date.now() - lastScroll < 500))) { drawSoon = setTimeout(drawNow, 300); return; } render(true); }
 let lastScroll = 0;
-const atBottom = () => { const m = $("main"); return m.scrollHeight - m.scrollTop - m.clientHeight < 120; };
+// After "New lines" is tapped, stay on the newest line until the reader scrolls up again (followUntil). A smooth
+// scroll used to end at the old bottom while new boxes kept arriving, so it never caught up.
+let followUntil = 0;
+const atBottom = () => { const m = $("main"); return Date.now() < followUntil || m.scrollHeight - m.scrollTop - m.clientHeight < 120; };
 // Reading earlier lines: pick the first line showing at the top of the list and keep it at the same spot on screen
 // after the page changes (better English landing, notes, boxes regrouping, the strip or chime row resizing).
 // iPhone Safari has no built-in scroll anchoring, so this does it by hand.
@@ -2147,10 +2150,10 @@ $("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs
 $("compact").addEventListener("change", () => { S.compact = $("compact").checked; logEv("set", "compact", S.compact); save("dtt.settings", S); holdView(applyView); });
 let touching = false;
 $("main").addEventListener("touchstart", () => { touching = true; }, { passive: true });
-$("main").addEventListener("scroll", e => { if (Math.abs(e.target.scrollTop - ownScroll) < 2) { ownScroll = -1; return; } lastScroll = Date.now(); }, { passive: true });
+$("main").addEventListener("scroll", e => { if (Math.abs(e.target.scrollTop - ownScroll) < 2) { ownScroll = -1; return; } if (touching) followUntil = 0; lastScroll = Date.now(); }, { passive: true });
 $("main").addEventListener("touchend", () => { setTimeout(() => { touching = false; }, 800); }, { passive: true });
 $("main").addEventListener("scroll", () => { const m = $("main"); if (m.scrollHeight - m.scrollTop - m.clientHeight < 120) $("jump").classList.remove("show"); }, { passive: true });
-$("jump").onclick = () => { const m = $("main"); m.scrollTo({ top: m.scrollHeight, behavior: "smooth" }); $("jump").classList.remove("show"); };
+$("jump").onclick = () => { const m = $("main"); followUntil = Date.now() + 2500; touching = false; m.scrollTop = m.scrollHeight; ownScroll = m.scrollTop; $("jump").classList.remove("show"); logEv("tap", "jump"); render(true); m.scrollTop = m.scrollHeight; ownScroll = m.scrollTop; };
 // When a sheet closes, catch up to the newest line if the reader was following along.
 document.querySelectorAll("dialog").forEach(d => d.addEventListener("close", () => { if (running && !$("jump").classList.contains("show")) { const m = $("main"); m.scrollTop = m.scrollHeight; } }));
 applyView();
