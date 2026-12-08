@@ -599,7 +599,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.50"; // bump on every push
+const VERSION = "1.51"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -784,6 +784,8 @@ function transTarget(spk) {
 // Per-dinner event log for the debug file: English lag, Claude calls (time, tokens, cost, failures), settings changes,
 // and the audio side (start, pause, drops, reconnects, screen lock, gaps with no speech coming back).
 // Each entry starts with the time. Kept with the dinner, so it goes to Past dinners with it.
+// v1.51: what gets used, so the app check can say which features Josh never touches (log.use: [t, feature, detail]).
+const use = (what, ...v) => logEv("use", what, ...v);
 function logEv(kind, ...v) {
   const L = T.log || (T.log = {}), a = L[kind] || (L[kind] = []);
   a.push([Date.now(), ...v]); if (a.length > 5000) a.splice(0, a.length - 5000);
@@ -1646,7 +1648,7 @@ function holdView(fn, skipBc) {
   let n = 8; const tick = () => { fix(); if (--n > 0) requestAnimationFrame(tick); };
   fn(); fix(); requestAnimationFrame(tick);
 }
-$("chimex").onclick = hideChime;
+$("chimex").onclick = () => { use("chime-close"); hideChime(); };
 // ---------- "That was for you" and "Just now" (v1.49) ----------
 // Josh, Dec 8: what is said to him matters most, and "did you catch that?" needs the last real lines in one spot.
 // The box holds the newest line Claude flagged as said to him, for a minute or until ✕. The strip holds the last few
@@ -2058,7 +2060,7 @@ $("linehide").onclick = () => {
   toast("That voice is hidden for this dinner.", "Undo", () => { T.hideSpk = (T.hideSpk || []).filter(v => v !== c.spk); persist(); fullRedraw(); });
 };
 function openLine(c, idx = -1) {
-  lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; askMsg = "";
+  lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; askMsg = ""; use("line", c.id);
   // idx counts from the start of c.ja; the sheet shows the line without its leading space
   tapIndex = idx >= 0 ? Math.max(0, idx - (c.ja.length - c.ja.trimStart().length)) : -1;
   pickTapped(c); if (selWord >= 0) tapIndex = -1;
@@ -2067,13 +2069,14 @@ function openLine(c, idx = -1) {
 $("linebody").addEventListener("click", async e => {
   const c = lineCard; if (!c) return;
   const wd = e.target.closest("[data-wi]");
-  if (wd) { const i = Number(wd.dataset.wi); selWord = selWord === i ? -1 : i; selKanji = ""; askMsg = ""; renderLine(); return; }
+  if (wd) { const i = Number(wd.dataset.wi); if (selWord !== i) use("word"); selWord = selWord === i ? -1 : i; selKanji = ""; askMsg = ""; renderLine(); return; }
   const kt = e.target.closest("[data-k]");
-  if (kt) { const ch = kt.dataset.k; selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
-  if (e.target.id === "askwords") { askWords(c); return; }
-  if (e.target.id === "dictmore") { getMore(true); return; }
+  if (kt) { const ch = kt.dataset.k; if (selKanji !== ch) use("kanji"); selKanji = selKanji === ch ? "" : ch; renderLine(); if (selKanji) loadKanji(ch); return; }
+  if (e.target.id === "askwords") { use("ask-claude-line"); askWords(c); return; }
+  if (e.target.id === "dictmore") { use("dict-more"); getMore(true); return; }
   if (e.target.id === "dictretry") { dictState = ""; loadWords(c); return; }
   if (e.target.id === "explainbtn") {
+    use("explain");
     if (!S.ak) { askMsg = NEED_KEY; renderLine(); return; }
     e.target.disabled = true; $("explainmsg").textContent = "Thinking…";
     try {
@@ -2110,13 +2113,14 @@ function speak(text, rate) {
 }
 $("askout").addEventListener("click", e => {
   if (!lastAsk) return;
-  if (e.target.id === "playbtn") speak(lastAsk.ja, 0.95);
-  if (e.target.id === "slowbtn") speak(lastAsk.ja, 0.6);
+  if (e.target.id === "playbtn") { use("ask-play"); speak(lastAsk.ja, 0.95); }
+  if (e.target.id === "slowbtn") { use("ask-play-slow"); speak(lastAsk.ja, 0.6); }
 });
 $("askform").addEventListener("submit", async e => {
   e.preventDefault();
   const en = $("askin").value.trim(); if (!en) return;
   const useDia = $("askdia").checked && dialectName();
+  use("ask", useDia ? "dialect" : "standard");
   $("askgo").disabled = true; $("askout").innerHTML = '<div class="spin">Thinking…</div>';
   const recent = T.cards.filter(c => !c.prov && c.ja.trim()).slice(-10);
   try {
@@ -2140,7 +2144,7 @@ $("morebtn").onclick = () => { updateBar(); $("studysub").textContent = ($("stud
 $("morelist").addEventListener("click", e => { if (e.target.closest("button")) $("moredlg").close(); }, true);
 $("hidebar").onclick = () => setBarHidden(true);
 $("barshow").onclick = () => { barPeek = true; logEv("tap", "barshow"); updateBar(); };
-$("askbtn").onclick = () => {
+$("askbtn").onclick = () => { use("ask-open");
   const d = dialectName();
   $("askdialbl").textContent = d ? `Say it in ${shortDialect()}` : "Say it in the family's dialect";
   $("askdia").closest("label").style.display = d ? "" : "none";
@@ -2253,6 +2257,7 @@ $("copyclaude").onclick = async () => {
   window.open("https://claude.ai/new", "_blank");
 };
 function openRecap(auto) {
+  if (!auto) use("recap");
   if (!$("recapdlg").open) $("recapdlg").showModal();
   renderTimeline(); $("claudemsg").textContent = "";
   if (recapBusy) return;
@@ -2312,6 +2317,7 @@ function studyFile(D = T) {
 }
 let study = null; // the deck being gone through: cards, queue (card numbers still to do), again (seen, not yet known), done, flip
 function openStudy() {
+  use("study");
   const { cards, total } = studyDeck(), sig = (T.cards[0]?.t0 || T.cards[0]?.ts || 0) + "|" + cards.map(k => studyKey(k.ja)).join("|");
   // Closing and opening again carries on where it was, as long as the deck is the same.
   if (!study || study.sig !== sig) study = { sig, cards, total, queue: cards.map((_, i) => i), again: new Set(), done: 0, flip: false };
@@ -2404,6 +2410,7 @@ function exportText(kind, D = T) {
 // The Save sheet exports the dinner on screen, or a past dinner when opened from Past dinners (saveSrc).
 let saveSrc = null;
 function openSave(src, title) {
+  use("save", src ? "past" : "now");
   saveSrc = src || null; $("savetitle").textContent = title ? `Export: ${title}` : "Save transcript";
   $("savemsg").textContent = ""; $("savedlg").showModal();
 }
@@ -2459,7 +2466,7 @@ $("form").addEventListener("submit", () => {
   if (running) scheduleRewrite();
   render();
 });
-$("gear").onclick = openSettings;
+$("gear").onclick = () => { use("settings"); openSettings(); };
 // log: lag [t, ms], qlag [t, ms] (sentence end to better English), calls [t, kind, model, ms, in, out, cacheRead, cacheWrite, $, result],
 // set [t, key, value] ("*" = all at start), audio [t, event, detail]; gap = seconds with no speech results while listening.
 function debugJSON() {
@@ -2479,6 +2486,18 @@ function debugDigest(D = T) {
     `- App version ${VERSION}, ${matchMedia("(display-mode: standalone)").matches ? "home screen app" : "Safari tab"}. ${cs.length} lines from ${cs[0] ? tm(cs[0].t0 || cs[0].ts) : "?"} to ${cs.at(-1) ? tm(cs.at(-1).ts) : "?"}.`,
     `- Cost: speech $${(D.spend?.soniox || 0).toFixed(3)}, Claude $${(D.spend?.claude || 0).toFixed(3)}.`,
     `- Settings now: ${JSON.stringify(setSnap())}`];
+  // What was used tonight, and what wasn't: for "is this feature worth keeping, or does Josh not know it's there?"
+  const cnt = {}; for (const e of [...(L.use || []), ...(L.tap || [])]) { const k = String(e[1]); cnt[k] = (cnt[k] || 0) + 1; }
+  const ran = { "chime-ins shown": (D.chimes || []).length, '"For you" flags': (L.foryou || []).length, "chef lines": cs.filter(c => c.chefBy).length, "chef boxes (gists)": cs.filter(c => c.chefGist).length };
+  const FEATS = { line: "open a line", word: "tap a word (free dictionary)", kanji: "tap a kanji", explain: "Explain the grammar", "ask-claude-line": "Ask Claude about this line", "dict-more": "bigger dictionary",
+    "ask-open": "Ask in Japanese (opened)", ask: "Ask in Japanese (asked)", "ask-play": "Ask: play", recap: "Recap", study: "Study cards", save: "Save or export", "past-open": "Past dinners: open",
+    "past-export": "Past dinners: export", settings: "Settings", "chime-close": "close a chime-in", "end-dinner": "End dinner", report: "Report to Claude", view: "View button",
+    "split-open": "Split: open a line", "foryou-reply": '"For you": hear a reply', "foryou-open": '"For you": open', "foryou-close": '"For you": close', justnow: '"Just now": open a line', jump: "New lines button", barshow: "show hidden buttons" };
+  out.push("", "### Features used (taps this dinner; v1.51 and later log all of them)",
+    `- Used: ${Object.entries(FEATS).filter(([k]) => cnt[k]).map(([k, n]) => `${n} ${cnt[k]}x`).join(", ") || "nothing tapped"}`,
+    `- Never tapped: ${Object.entries(FEATS).filter(([k]) => !cnt[k]).map(([, n]) => n).join(", ") || "none"}`,
+    `- Ran by itself: ${Object.entries(ran).map(([k, v]) => `${k} ${v}`).join(", ")}`,
+    "(Please say in the app check which features look unused or not working, so they can be fixed, flagged to Josh to try, or removed.)");
   const lag = (L.lag || []).map(e => e[1]), ql = (L.qlag || []).map(e => e[1]);
   out.push(`- English behind the Japanese: median ${q(lag, .5)}, 90% under ${q(lag, .9)}, worst ${q(lag, 1)} (${lag.length} lines).`,
     `- Claude's notes/better English after a line ended: median ${q(ql, .5)}, 90% under ${q(ql, .9)}, worst ${q(ql, 1)}.`);
@@ -2513,7 +2532,7 @@ function debugDigest(D = T) {
   out.push("", "### Raw data (JSON)", "```json", JSON.stringify({
     lines_fmt: "[id, time, voice, soniox english, claude english, note] for lines where they differ or have a note", lines: diff,
     pass_calls_fmt: "[ms, kind, model, duration ms, input, output, cache read, cache write, $, result]", pass_calls: (L.calls || []).filter(e => e[1] !== "quick" || e[9] !== "ok"),
-    audio: L.audio || [], foryou: L.foryou || [], set: L.set || [], storage: L.storage || [], voice: L.voice || [], tap: L.tap || [],
+    audio: L.audio || [], foryou: L.foryou || [], use: L.use || [], set: L.set || [], storage: L.storage || [], voice: L.voice || [], tap: L.tap || [],
     chimes: D.chimes || [], now: D.nowLog || [], rejects: D.rejects || [],
     tokens_fmt: "[ms, status, speaker, language, text] last final tokens from Soniox", tokens: D === T ? DBG.slice(-2500) : [] }), "```");
   return out.join("\n");
@@ -2584,7 +2603,7 @@ function reportText(r, note) {
   const since = r.at - 10 * 60e3, L = T.log || {};
   const recent = T.cards.filter(c => !c.prov && c.ja.trim() && (c.t0 || c.ts) >= since).map(c => `- [${tm(c.t0 || c.ts)}] (v${c.spk ?? "?"}) ${c.ja.trim()} | ${(c.en || "").trim()}${c.rw ? ` | Claude: ${c.rw.en}` : ""}`);
   const ev = [];
-  for (const k of ["audio", "calls", "set", "tap", "storage", "voice", "foryou"]) for (const e of L[k] || []) if (e[0] >= since) ev.push([e[0], k, e.slice(1)]);
+  for (const k of ["audio", "calls", "set", "tap", "use", "storage", "voice", "foryou"]) for (const e of L[k] || []) if (e[0] >= since) ev.push([e[0], k, e.slice(1)]);
   ev.sort((a, b) => a[0] - b[0]);
   const build = BUILD ? `test build "${BUILD.name}" (${location.pathname})` : "main page";
   return [`# Dinner translator: report from the table`, "",
@@ -2778,7 +2797,7 @@ function askNewDinner() {
 $("newok").onclick = () => { $("newdlg").close(); newDinner(false); };
 $("newsave").onclick = () => { $("newdlg").close(); openSave(); };
 $("clear").onclick = () => { $("dlg").close(); askNewDinner(); };
-$("newtop").onclick = askNewDinner;
+$("newtop").onclick = () => { use("end-dinner"); askNewDinner(); };
 function renderPast() {
   const fmtMins = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
   $("pastlist").innerHTML = PL.length ? PL.map(m => `<div class="word" data-id="${m.id}"><div class="w">${esc(m.title)}<div class="sub">${m.n} lines${m.mins ? `, ${fmtMins(m.mins)}` : ""}${m.cost ? `, $${m.cost.toFixed(2)}` : ""}</div></div>
@@ -2789,6 +2808,7 @@ function renderPast() {
 $("pastlist").addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const id = Number(b.closest("[data-id]").dataset.id), m = PL.find(x => x.id === id); if (!m) return;
+  use("past-" + b.dataset.act);
   if (b.dataset.act === "del") {
     if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Tap again to delete"; setTimeout(() => { b.classList.remove("sure"); b.textContent = "Delete"; }, 4000); return; }
     await pastDel(id); return;
@@ -2852,12 +2872,12 @@ function openWrap() {
     makeRecap().then(() => { $("wraprecapsub").textContent = T.recap ? "Ready. Tap to read it." : "Couldn't write it. Tap to try again."; $("wrapstudysub").textContent = studySub(); }); // the recap's phrases are cards too
   }
 }
-$("wrapfull").onclick = async () => { if (await shareFull($("wrapmsg"))) $("wrapfull").classList.add("done"); };
+$("wrapfull").onclick = async () => { use("wrap-full"); if (await shareFull($("wrapmsg"))) $("wrapfull").classList.add("done"); };
 $("savefull").onclick = () => shareFull($("savemsg"), saveSrc || T);
-$("wrapclaude").onclick = async () => { if (await shareClaude($("wrapmsg"))) $("wrapclaude").classList.add("done"); };
-$("wrapdbg").onclick = async () => { if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
+$("wrapclaude").onclick = async () => { use("wrap-claude"); if (await shareClaude($("wrapmsg"))) $("wrapclaude").classList.add("done"); };
+$("wrapdbg").onclick = async () => { use("wrap-debug"); if (await saveDebug($("wrapmsg"))) $("wrapdbg").classList.add("done"); };
 $("wraprecap").onclick = () => { $("wraprecap").classList.add("done"); openRecap(false); };
-$("wrapstudy").onclick = openStudy;
+$("wrapstudy").onclick = () => { use("wrap-study"); openStudy(); };
 $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false); };
 // ---------- tonight's table ----------
 // A new dinner starts with two questions (how many people, where) and a few settings are set to fit. The sheet lists
