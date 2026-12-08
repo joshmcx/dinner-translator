@@ -53,6 +53,16 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .slip.eng .ja{font-family:inherit;font-size:calc(15.5px * var(--fs,1));line-height:1.45}.slip.eng.last>.ja{font-weight:400}.slip.eng .en{display:none}
 /* Flow boxes are a two-column table: Japanese left, English right, one row per line, so the eye can run down
    the English column alone. English speech sits in the English column. */
+/* Paragraph box: all the Japanese runs together, then all the English, then the notes (flex order on the same lines). */
+.grp.para .parts{display:flex;flex-wrap:wrap;column-gap:.4em;align-items:baseline}
+.grp.para .parts::before{content:"";order:2;flex-basis:100%;height:6px}
+.grp.para .slip{display:contents}
+.grp.para .slip>.ja{order:1;padding:0;margin:0;max-width:100%}
+.grp.para .slip>.en{order:3;padding:0;margin:0;max-width:100%}
+.grp.para .slip.eng>.ja{order:3;font-size:calc(15.5px * var(--fs,1))}
+.grp.para .slip.eng>.en{display:none}
+.grp.para .slip>.note{order:4;flex-basis:100%;margin:4px 0 0}
+.grp.para .slip.bc>.ja,.grp.para .slip.bc>.en{color:var(--mute);font-size:calc(13px * var(--fs,1))}
 .grp.flow .parts{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);column-gap:12px}
 .grp.flow .slip{display:contents}
 .grp.flow .slip>.ja,.grp.flow .slip>.en{padding:3px 0;margin:0;font-size:calc(17px * var(--fs,1));line-height:1.4}
@@ -69,8 +79,8 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
    A reply that says something (.bc without .fil: ううん, いいね, すごい) stays, small and grey. */
 .nobc .grp .slip.fil{display:none}
 /* The same sentence again within a few seconds (crosstalk, echo, two people saying it): shown once with ×N. */
-.grp .slip.dup,.grp .slip.dup>*{display:none!important}
-.grp:not(:has(.slip:not(.dup))){display:none}
+.grp .slip.dup,.grp .slip.dup>*,.grp .slip.muted,.grp .slip.muted>*{display:none!important}
+.grp:not(:has(.slip:not(.dup):not(.muted))){display:none}
 .nobc .grp:not(:has(.slip:not(.empty):not(.fil))){display:none}
 .nobc .grp.flow .slip+.slip>.ja,.nobc .grp.flow .slip+.slip>.en{border-top:0}
 .nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.ja,.nobc .grp.flow .slip:not(.fil):not(.empty)~.slip>.en{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
@@ -275,9 +285,12 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint">How big the Japanese and English are. Smaller fits more lines on screen. Bigger is easier to read from where the phone sits.</div>
     <label class="chk"><input type="checkbox" id="compact"> Compact slips</label>
     <div class="hint">Less space around each box and no times, so a few more lines fit on screen.</div>
+    <label class="chk"><input type="checkbox" id="para"> Paragraphs</label>
+    <div class="hint">Lines from the last 15 seconds or so join one paragraph: the Japanese together, then the English together. The screen moves a paragraph at a time instead of a row for every short line, which is easier to keep up with when people talk fast. Off: a row per line with the Japanese and English side by side.</div>
     <label for="backch">Small replies (うん, はい, yeah)</label>
     <select id="backch"><option value="show">Show small and grey</option><option value="hide">Hide</option></select>
     <div class="hint">Lines that are nothing but filler, like うん, はい, そうそう, へえ, yeah or ok. At the 7-person dinner about one line in seven was one of these. Hide takes them off the screen, so the real sentences are easier to follow and more of them fit. A short reply that says something always stays: ううん (no), いいね, すごい, なるほど, no, sure, really. Nothing is lost: hidden lines stay in the saved transcript and the debug log, and they come back when you pick Show.</div>
+    <div class="hint" id="hidvoices" style="display:none"><span id="hidvtxt"></span> <button type="button" class="btn" id="unhide" style="width:auto;display:inline-block;margin-left:6px">Show them again</button></div>
     <label for="theme">Look</label>
     <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
     <div class="hint">Light or dark colors. "Match the phone" follows the phone's own light or dark mode. Dark glares less in a dim room.</div>
@@ -383,7 +396,7 @@ textarea{min-height:70px;resize:vertical}
 </dialog>
 
 <dialog id="linedlg"><form method="dialog"><div class="sheet" id="linebody"></div>
-  <div class="foot"><button value="close">Close</button></div></form></dialog>
+  <div class="foot"><button type="button" id="linehide">Not at our table</button><button value="close">Close</button></div></form></dialog>
 
 <dialog id="askdlg"><form method="dialog" id="askform"><div class="sheet"><h2>Ask in Japanese</h2>
   <label for="askin" style="margin-top:0">What do you want to say?</label>
@@ -477,7 +490,7 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.42"; // bump on every push
+const VERSION = "1.43"; // bump on every push
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -504,6 +517,7 @@ const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", 
   notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
+if (!S.v143) { S.para = true; S.backch = "hide"; S.v143 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Dec 8: Josh picked paragraphs and a quieter screen (v1.43)
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
 let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
@@ -794,7 +808,22 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let drawSoon = null;
 function scheduleRender() { if (!drawSoon) drawSoon = setTimeout(drawNow, 250); }
 // While the reader is scrolled up and still moving the list, wait: changing the page mid-flick fights iPhone momentum.
-function drawNow() { drawSoon = null; if ((tapDown && Date.now() - tapDown.t < 1000) || (!atBottom() && (touching || Date.now() - lastScroll < 500))) { drawSoon = setTimeout(drawNow, 300); return; } render(true); }
+// Reading hold (v1.43): while the reader is scrolled up, nothing on the page changes. New lines wait, counted on the
+// "↓ N new" button; reaching the bottom (or tapping the button) brings them in.
+let shownId = 0;
+function drawNow() {
+  drawSoon = null;
+  if (tapDown && Date.now() - tapDown.t < 1000) { drawSoon = setTimeout(drawNow, 300); return; }
+  if (!atBottom()) { holdCount(); drawSoon = setTimeout(drawNow, 400); return; }
+  render(true);
+}
+function holdCount() {
+  const hid = new Set(T.hideSpk || []), hideBc = S.backch === "hide";
+  const n = T.cards.filter(c => c.id > shownId && !c.prov && c.ja.trim() && !hid.has(c.spk) && !(hideBc && isFiller(c.ja + c.jaP))).length;
+  const j = $("jump"); if (!n) return;
+  const t = `↓ ${n} new`; if (j.textContent !== t) j.textContent = t; j.classList.add("show");
+}
+function fullRedraw() { const m = $("main"), near = atBottom(); render(); if (near) m.scrollTop = m.scrollHeight; }
 let lastScroll = 0;
 // After "New lines" is tapped, stay on the newest line until the reader scrolls up again (followUntil). A smooth
 // scroll used to end at the old bottom while new boxes kept arriving, so it never caught up.
@@ -840,8 +869,12 @@ const HAS_JA = /[぀-ヿ㐀-鿿]/;
 const enSource = c => !c.need && !(c.en + c.enP).trim() && !HAS_JA.test(c.ja + c.jaP); // English speech: shown once, no translation row
 const shortCard = c => { const t = (c.ja + c.jaP).trim(); return isBack(t) || (enSource(c) ? t.length <= 45 : t.replace(/[\s。、？！?!.,…ー〜]/g, "").length <= 16); };
 const FLOW_GAP = 4000, FLOW_MAX = 8, FLOW_CHARS = 90;
+// Paragraphs (v1.43): any voice, while the talk keeps going (gaps under 4 s), up to about 15 s or 220 characters.
+const PARA_GAP = 4000, PARA_SPAN = 15000, PARA_CHARS = 220;
+const paraOn = () => S.para !== false;
 function flowsOn(p, c, g) {
   if (p && (p._chef || c._chef)) return !!(p._chef && c._chef) && (c.t0 || c.ts) - (p.oEnd || p.ts) < 15000; // a chef's announcement is one box of its own
+  if (paraOn()) return !!p && (c.t0 || c.ts) - (p.oEnd || p.ts) <= PARA_GAP && (c.t0 || c.ts) - g.t0 <= PARA_SPAN && g.len + (c.ja + c.jaP).length <= PARA_CHARS;
   if (!p || !shortCard(p) || !shortCard(c)) return false;
   if ((c.t0 || c.ts) - (p.oEnd || p.ts) > FLOW_GAP) return false;
   if (g.n >= FLOW_MAX || g.len + (c.ja + c.jaP).length > FLOW_CHARS) return false;
@@ -858,7 +891,7 @@ function render(recentOnly) {
   const live = new Set(), liveG = new Set(), touched = new Set();
   const from = recentOnly ? Math.max(0, T.cards.length - 40) : 0; // live updates only touch the last few lines
   // Work out the boxes first (cheap, no DOM), so a box's header can use any of its lines.
-  const gOf = new Array(T.cards.length), groups = new Map(), keyOf = [], rootOf = [], reps = new Map(), dups = new Set();
+  const gOf = new Array(T.cards.length), groups = new Map(), keyOf = [], rootOf = [], reps = new Map(), dups = new Set(), hid = new Set(T.hideSpk || []);
   let g = null, chefSpk = null;
   for (let i = 0; i < T.cards.length; i++) {
     const c = T.cards[i];
@@ -874,7 +907,7 @@ function render(recentOnly) {
     const key = c.prov ? "" : (c.ja + c.jaP).replace(/[\s。、？！?!.,…ー〜'"-]/g, "").toLowerCase();
     const root = pc && !pc.prov && key.length >= 2 && keyOf[i - 1] === key && (c.t0 || c.ts) - (pc.oEnd || pc.ts) < 6000 ? (rootOf[i - 1] || pc) : null;
     keyOf[i] = key; rootOf[i] = root; reps.set(c.id, 1); if (root) { dups.add(c.id); reps.set(root.id, reps.get(root.id) + 1); }
-    if (!g || !flowsOn(T.cards[i - 1], c, g)) { g = { id: c.id, cards: [], n: 0, len: 0 }; groups.set(g.id, g); }
+    if (!g || !flowsOn(T.cards[i - 1], c, g)) { g = { id: c.id, cards: [], n: 0, len: 0, t0: c.t0 || c.ts }; groups.set(g.id, g); }
     g.cards.push(c); g.n++; g.len += (c.ja + c.jaP).length; gOf[i] = g;
   }
   let prevEl = null;
@@ -902,7 +935,7 @@ function render(recentOnly) {
     else if (el.previousElementSibling !== prevEl) prevEl.after(el);
     el._g = gr.id; prevEl = el;
     const eng = enSource(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id)].join("\u0001");
+    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id), hid.has(c.spk)].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig; el._reps = reps.get(c.id);
     el.classList.toggle("prov", c.prov);
@@ -910,7 +943,7 @@ function render(recentOnly) {
     el.classList.toggle("bc", isBack(c.ja + c.jaP)); // うん / Yeah: small grey row, so the real sentences stand out
     el.classList.toggle("fil", isFiller(c.ja + c.jaP)); // pure filler: the only lines "Hide" takes off the screen
     el.classList.toggle("empty", !(c.ja + c.jaP).trim() && !rough);
-    el.classList.toggle("dup", dups.has(c.id));
+    el.classList.toggle("dup", dups.has(c.id)); el.classList.toggle("muted", hid.has(c.spk));
     const xn = reps.get(c.id) > 1 ? `<span class="rep"> ×${reps.get(c.id)}</span>` : "";
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "") + xn;
     const en = el.querySelector(".en");
@@ -928,12 +961,13 @@ function render(recentOnly) {
     const c0 = gr.cards[0], chef = !!c0._chef;
     const cg = chef ? gr.cards.findLast(k => k.chefGist) : null;
     const color = chef ? "var(--chef)" : lineColor(c0);
-    const flow = gr.n > 1 || (!chef && shortCard(c0)); // short lines use the two columns even alone, long ones stack
+    const para = !chef && paraOn();
+    const flow = !para && (gr.n > 1 || (!chef && shortCard(c0))); // short lines use the two columns even alone, long ones stack
     const named = !chef && S.spk === "names", label = named ? voiceLabel(c0.spk) : "";
-    const sig = [gr.n, flow, color, chef, cg?.chefGist, cg?.chefDish, c0.t0 || c0.ts, gr.cards.every(k => k.prov), named, label].join("\u0001");
+    const sig = [gr.n, flow, para, color, chef, cg?.chefGist, cg?.chefDish, c0.t0 || c0.ts, gr.cards.every(k => k.prov), named, label].join("\u0001");
     if (box._sig === sig) continue;
     box._sig = sig;
-    box.classList.toggle("flow", flow);
+    box.classList.toggle("flow", flow); box.classList.toggle("para", para);
     box.classList.toggle("prov", gr.cards.every(k => k.prov));
     box.style.setProperty("--c", color);
     box.classList.toggle("chef", chef);
@@ -948,8 +982,9 @@ function render(recentOnly) {
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
   const hideBc = S.backch === "hide"; // with small replies hidden, "newest" is the newest line that shows
-  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !dups.has(k.id) && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
+  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !dups.has(k.id) && !hid.has(k.spk) && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
   if (lastEl && !lastEl.classList.contains("last")) { document.querySelectorAll(".slip.last").forEach(e => e.classList.remove("last")); lastEl.classList.add("last"); }
+  shownId = Math.max(0, ...T.cards.filter(k => !k.prov).slice(-1).map(k => k.id));
   renderNow();
   // Follow new lines only when the reader is already at the bottom, not touching the list, and no sheet is open.
   const busy = touching || document.querySelector("dialog[open]");
@@ -1377,7 +1412,7 @@ const HAS_KANJI = /[\u3400-\u9fff々]/;
 function quickReady(c, i) {
   // Furigana turned on after a line was done: fetch just its readings (lines from before were done without them).
   if (S.furi && c.rw && !c.rw.ruby && !c.rubyTried && HAS_KANJI.test(c.ja) && i >= T.cards.length - 20) return true;
-  if (c.prov || c.rw || c.qTried || !c.ja.trim() || isBack(c.ja) || enSource(c)) return false; // English speech needs no better English
+  if (c.prov || c.rw || c.qTried || !c.ja.trim() || isBack(c.ja) || enSource(c) || (T.hideSpk || []).includes(c.spk)) return false; // English speech needs no better English
   const done = i < T.cards.length - 1 || st.last === "translation"; // a newer line exists, or its English already came
   return done && (ENDS_JA.test(c.ja) || ENDS_EN.test(c.ja.trim())) && (!c.need || c.en.trim() || Date.now() - (c.oEnd || c.ts) > 2500);
 }
@@ -1702,6 +1737,15 @@ function tappedIndex(e, slip) {
   }
   return -1;
 }
+// Someone who isn't part of the dinner (Dec 7: two other people in the room): hide their voice number for this dinner.
+// Voice numbers change when listening restarts, so this can need doing again, and a number can now and then belong
+// to a guest too. Hidden lines stay in the saved transcript and get no Claude notes.
+$("linehide").onclick = () => {
+  const c = lineCard; if (!c) return;
+  T.hideSpk = [...new Set([...(T.hideSpk || []), c.spk])]; logEv("voice", "hidden", (T.hideSpk || []).length); persist();
+  $("linedlg").close(); fullRedraw();
+  toast("That voice is hidden for this dinner.", "Undo", () => { T.hideSpk = (T.hideSpk || []).filter(v => v !== c.spk); persist(); fullRedraw(); });
+};
 function openLine(c, idx = -1) {
   lineCard = c; selWord = -1; selKanji = ""; kanjiErr = ""; askMsg = "";
   // idx counts from the start of c.ja; the sheet shows the line without its leading space
@@ -2085,6 +2129,7 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
+  $("para").checked = S.para !== false; renderHidden();
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
   $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${TABLE_N[S.tableN]}, ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
@@ -2092,7 +2137,7 @@ function openSettings() {
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
+const LOGGED = ["model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; o.voiceNames = (S.voiceNames || []).length; return o; } // counts only: no names in the log
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
@@ -2177,6 +2222,9 @@ $("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
 $("furi").addEventListener("change", () => { S.furi = $("furi").checked; logEv("set", "furi", S.furi); save("dtt.settings", S); estimate(); render(); queueQuick(); });
 $("barhide").addEventListener("change", () => setBarHidden($("barhide").checked));
 // Small replies: hiding is display-only (a class on the page). The line being read stays where it is on screen.
+$("para").addEventListener("change", () => { S.para = $("para").checked; logEv("set", "para", S.para); save("dtt.settings", S); holdView(() => { applyView(); fullRedraw(); }, true); });
+function renderHidden() { const n = (T.hideSpk || []).length; $("hidvoices").style.display = n ? "" : "none"; $("hidvtxt").textContent = `${n} voice${n === 1 ? " is" : "s are"} hidden for this dinner ("Not at our table").`; }
+$("unhide").onclick = () => { T.hideSpk = []; logEv("voice", "*", "shown"); persist(); renderHidden(); fullRedraw(); };
 $("backch").addEventListener("change", () => { S.backch = $("backch").value; logEv("set", "backch", S.backch); save("dtt.settings", S); holdView(() => { applyView(); render(); }, true); });
 $("theme").addEventListener("change", () => { S.theme = $("theme").value; logEv("set", "theme", S.theme); save("dtt.settings", S); applyTheme(); });
 $("spkmode").addEventListener("change", () => { S.spk = $("spkmode").value; logEv("set", "spk", S.spk); save("dtt.settings", S); render(); });
@@ -2412,8 +2460,7 @@ function tablePlan(n, place) {
   return [
     few ? { k: "spk", v: "names", t: "Speakers: a color for each voice, with a label you can tap to name it.", why: "With this few people the phone can tell the voices apart. A name is only what you type, and it lasts until the next pause." }
         : { k: "spk", v: "off", t: "Speakers: no voice colors.", why: "With this many voices the colors get mixed up." },
-    n === "7" ? { k: "backch", v: "hide", t: "Small replies (うん, はい): hidden.", why: "At a big table about one line in seven is one of these. They stay in the saved transcript." }
-              : { k: "backch", v: "show", t: "Small replies (うん, はい): shown small and grey.", why: "At a table this size they are part of the back and forth." },
+    { k: "backch", v: "hide", t: "Small replies (うん, はい): hidden.", why: n === "7" ? "At a big table about one line in seven is one of these. They stay in the saved transcript." : "They move the screen without saying much, and noise often comes through as うん. They stay in the saved transcript." },
     { k: "every", v: every, t: `Summary strip: refreshed every ${every} seconds.`, why: (few ? "One conversation changes slowly, and this costs less." : n === "6" ? "There may be two conversations going at once." : "A big table moves fast, so the strip is kept as fresh as it goes.") + sumOff },
     place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + chefOff }
                     : { k: "chef", v: false, t: "Chef cards: off.", why: "There is no restaurant staff at home, and Claude has a little less to read." },
