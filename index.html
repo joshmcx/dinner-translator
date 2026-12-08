@@ -74,6 +74,16 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .grp.flow .slip.eng>.en{display:none}
 .grp.flow .slip>.note{grid-column:1/-1;margin:0 0 3px;padding:2px 6px;font-size:calc(13px * var(--fs,1))}
 .slip.last>.ja,.slip.last>.en{font-weight:600}
+/* Rows (v1.52, the default): one line per row, English first and big, the Japanese under it, like Gist's "Last said". */
+.grp.rows .slip{display:flex;flex-direction:column}
+.grp.rows .slip>.en{order:1;margin:0;font-size:calc(17.5px * var(--fs,1));line-height:1.35}
+.grp.rows .slip>.ja{order:2;font-size:calc(15px * var(--fs,1));line-height:1.5;color:color-mix(in srgb,var(--ink) 72%,transparent)}
+.furi .grp.rows .slip>.ja{line-height:2}
+.grp.rows .slip>.note{order:3}
+.grp.rows .slip+.slip{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);margin-top:5px;padding-top:5px}
+.grp.rows .slip.eng>.ja{color:var(--ink);font-size:calc(17.5px * var(--fs,1))}
+.grp.rows .slip.bc>.en,.grp.rows .slip.bc>.ja{font-size:calc(13px * var(--fs,1));color:var(--mute)}
+.grp.rows .slip.last>.ja{font-weight:400}
 .slip.empty{display:none}
 .grp.flow .slip.bc>.ja,.grp.flow .slip.bc>.en{font-size:calc(13px * var(--fs,1));color:var(--mute);font-style:normal;font-weight:400;padding:0}.grp:not(:has(.slip:not(.empty))){display:none}
 /* Small replies hidden (a setting). Display only: the lines stay in the dinner. A box with nothing else in it goes too,
@@ -115,6 +125,11 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 .sizes button.on{border-color:var(--acc);background:var(--note);color:var(--acc2);font-weight:600}
 #foryou{flex:none;display:none;margin:6px 8px 0;padding:8px 10px 9px 12px;border-radius:12px;background:color-mix(in srgb,#e0662f 16%,var(--bg));border:2px solid #e0662f;cursor:pointer}
 #foryou.show{display:block}
+#foryou.chip{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-width:1px;border-radius:99px;font-size:14px}
+#foryou.chip .fcl{flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#c2410c}
+#foryou.chip .fct{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foryou.chip button{border:0;background:transparent;font-size:16px;color:var(--mute);padding:2px 6px;cursor:pointer}
+.slip.flash>.en,.slip.flash>.ja,#split .sl.flash{background:color-mix(in srgb,#e0662f 30%,transparent);transition:background 1.5s}
 #foryou .fh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#c2410c}
 #foryou .fh .ago{font-weight:400;text-transform:none;letter-spacing:0;color:var(--mute)}
 #foryou .fh button{margin-left:auto;border:0;background:transparent;font-size:18px;line-height:1;padding:2px 4px;color:var(--mute);cursor:pointer}
@@ -123,22 +138,25 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #foryou .fr{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 #foryou .fr button{flex:1 1 40%;min-width:0;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:5px 8px;font-size:15px;cursor:pointer}
 #foryou .fr button span{display:block;font-size:12px;color:var(--mute)}
-#justnow{flex:none;display:none;padding:4px 10px 5px;border-bottom:1px solid var(--line);background:var(--bg)}
+#justnow{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:4;display:none;padding:6px 10px 6px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px #0003;max-height:45vh;overflow:auto}
+body.barhid #justnow{bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#justnow .jh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 #justnow.show{display:block}
 #justnow .jx{flex:1}
 #justnow .jl{display:flex;gap:8px;align-items:baseline;padding:3px 0;cursor:pointer;line-height:1.3}
 #justnow .jl+.jl{border-top:1px dashed color-mix(in srgb,var(--line) 70%,transparent)}
 #justnow .jt{flex:none;font-size:11px;color:var(--mute);width:2.6em}
 #justnow .jx{min-width:0}
-#justnow .je{display:block;font-size:calc(16px * min(var(--fs,1) + .15, 1.1));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#justnow .jj{display:block;font-size:calc(13px * min(var(--fs,1) + .15, 1.1));color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#justnow .je{display:block;font-size:calc(16px * min(var(--fs,1) + .15, 1.1));font-weight:600}
+#justnow .jj{display:block;font-size:calc(13px * min(var(--fs,1) + .15, 1.1));color:var(--mute)}
 #justnow u,#foryou u{text-decoration:underline dotted 1.5px;text-underline-offset:3px;text-decoration-color:#e0662f}
-body.gist #justnow{display:none!important}
+body.gist #justnow,body.split #justnow{display:none!important}
+#nowbar{display:none!important} /* v1.52: the summary lives in Gist view; Lines gives the transcript the screen */
 #chime{flex:none;display:none;gap:8px;align-items:flex-start;padding:7px 10px 7px 12px;background:var(--note);color:var(--ink);border-bottom:1px solid var(--line);font-size:calc(14px * min(var(--fs,1) + .15, 1.1));line-height:1.35}
 #chime.show{display:flex}
 #chime .ic{flex:none}#chime #chimetxt{flex:1}
 #chime button{flex:none;border:0;background:none;color:var(--mute);font-size:16px;padding:0 4px;cursor:pointer}
-.jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);z-index:5;display:none;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 16px #0005;cursor:pointer}
+.jump{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px + var(--jnh,0px));z-index:5;display:none;min-height:40px;padding:0 16px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 16px #0005;cursor:pointer}
 .jump.show{display:block}
 /* Split view (v1.48): Japanese pane on top, English pane below, each scrolling on its own. */
 #split{display:none}
@@ -192,7 +210,8 @@ ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white
 .p{color:var(--mute)}
 .rep{color:var(--mute);font-size:.85em}
 .en{margin-top:4px;font-size:calc(16px * var(--fs,1))}
-.en.rough{color:var(--mute);font-style:italic}
+.en.rough{color:var(--ink);font-style:normal}
+.en.rough::before{content:"≈ ";color:var(--mute);font-weight:400} /* rough: Soniox's instant English, until the better line lands */
 .tag{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--line);color:var(--mute);font-style:normal;margin-left:6px;vertical-align:1px}
 .note{margin-top:6px;font-size:calc(14px * var(--fs,1));background:var(--note);border-radius:6px;padding:4px 8px;color:var(--ink)}
 .empty{margin:16vh auto 0;max-width:30em;text-align:center;color:var(--mute);padding:0 12px}
@@ -209,7 +228,7 @@ body.barhid main{padding-bottom:calc(env(safe-area-inset-bottom) + 8px)}
 #barshow{position:fixed;right:4px;bottom:calc(env(safe-area-inset-bottom) + 2px);z-index:5;display:none;width:44px;height:44px;padding:0;border:0;background:none;place-items:center;cursor:pointer}
 #barshow span{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--slip) 80%,transparent);border:1px solid var(--line);color:var(--mute);box-shadow:0 2px 8px #0003}
 body.barhid #barshow{display:grid}
-body.barhid .jump{bottom:calc(env(safe-area-inset-bottom) + 10px)}
+body.barhid .jump{bottom:calc(env(safe-area-inset-bottom) + 10px + var(--jnh,0px))}
 body.barhid .toast{bottom:calc(env(safe-area-inset-bottom) + 54px)}
 dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90dvh;background:var(--slip);color:var(--ink);overflow:hidden}
 dialog form{display:flex;flex-direction:column;max-height:90dvh}
@@ -314,7 +333,6 @@ textarea{min-height:70px;resize:vertical}
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="foryou" role="status" aria-live="assertive"></div>
-<div id="justnow" aria-label="Just now"></div>
 <div id="nowbar" style="display:none"></div>
 <!-- Chime-ins sit under the summary strip, in the page flow, so they never cover the newest lines. -->
 <div id="chime" role="status" aria-live="polite"><span class="ic">💡</span><span id="chimetxt"></span><button type="button" id="chimex" aria-label="Dismiss">✕</button></div>
@@ -364,14 +382,14 @@ textarea{min-height:70px;resize:vertical}
     <label class="chk"><input type="checkbox" id="compact"> Compact slips</label>
     <div class="hint">Less space around each box and no times on them, so a few more lines fit on screen. You give up: the times, and boxes are a little harder to tell apart. Free.</div>
     <label class="chk"><input type="checkbox" id="foryouon"> "That was for you"</label>
-    <div class="hint">When Claude thinks a line was said to you (your name, a question right after you spoke, a switch into English for you), it stays in an orange box at the top for a minute with two short replies you could say. Tap a reply to hear it, ✕ to close. You give up: the box pushes the lines down while it shows, and expect misses and false alarms at first (each flag goes in the logs so it can be tuned). Almost no extra cost: it rides on the same quick Claude call as Better English, so that call (or notes) must be on. Set "What people call you" further down.</div>
+    <div class="hint">A line with your name in it (from "What people call you") lights up at once, checked on the phone for free; Claude also flags lines said to you without your name (a question right after you spoke, a switch into English for you) a few seconds later. It shows as an orange box with two short replies you could say for 15 seconds, then shrinks to a slim bar for the rest of a minute. Tap a reply to hear it, the box to jump to the line, the bar to open it again, ✕ to close. You give up: the box pushes the lines down while it is open, and expect misses and false alarms at first (each flag goes in the logs so it can be tuned). Almost no extra cost: it rides on the same quick Claude call as Better English, so that call (or notes) must be on. Set "What people call you" further down.</div>
     <label class="chk"><input type="checkbox" id="justnowon"> "Just now" strip</label>
-    <div class="hint">The last 2 or 3 lines that said something (a question, a name, a number, a plan), 30 seconds each, always in the same spot under the header, big. For a two-second glance or "did you catch that?". A dotted underline marks words the speech engine wasn't sure it heard right. You give up: about three rows of screen at a busy table, so fewer lines fit below. Free (it uses Claude's answers when they are there, and guesses from the Japanese until then). Not shown in Gist view, which has its own list.</div>
+    <div class="hint">When you have scrolled up to read, the last 2 or 3 lines that said something (a question, a name, a number, a plan) float at the bottom, in full, for 30 seconds each. For "did you catch that?" while you are reading back. Lines you can already see never show in it, so at the newest line it stays out of the way. A dotted underline marks words the speech engine wasn't sure it heard right. You give up: it covers the bottom of what you are reading while it shows. Free (it uses Claude's answers when they are there, and guesses from the Japanese until then). Lines view only: Gist has its own list and Split has no room.</div>
     <label for="viewsel">View</label>
     <select id="viewsel"><option value="">Lines (boxes with both languages)</option><option value="split">Split (Japanese on top, English below)</option><option value="gist">Gist (right now, and the last few sentences)</option></select>
     <div class="hint">Also the button at the top, next to the gear. <b>Lines</b> shows everything, both languages together. <b>Split</b> puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. You give up: each half shows about half as much, and speaker colors are only a thin edge. <b>Gist</b> is for when you can't keep up: what each conversation is about right now, the summary so far, and the last 6 real sentences in big English. You give up: everything older than those 6 lines is off screen (switch back to see it), and the top part needs "Summary strip" on. None of the three costs anything, and listening is the same in all three.</div>
     <label class="chk"><input type="checkbox" id="para"> Paragraphs</label>
-    <div class="hint">On: lines from about 15 seconds of talk join one paragraph, the Japanese together then the English together, so the screen moves a paragraph at a time, which is easier to keep up with when people talk fast. You give up: a paragraph mixes everyone who spoke in those seconds, so with Speakers on each paragraph only takes the first voice's color, and a Japanese line is farther from its English. Off: a row per line with the Japanese and English side by side, and a new box each time the voice changes when Speakers is on. Free either way.</div>
+    <div class="hint">Off (the default): one row per line, the English first and the Japanese right under it, so each line reads as one unit; a new box each time the voice changes when Speakers is on. On: lines from about 15 seconds of talk join one paragraph, all the Japanese together then all the English, so the screen moves a paragraph at a time. You give up with it on: you have to count down both blocks to match a line to its English, and a paragraph mixes voices (it takes the first voice's color). Good if you only read the English. Free either way.</div>
     <label for="backch">Small replies (うん, はい, yeah)</label>
     <select id="backch"><option value="show">Show small and grey</option><option value="hide">Hide</option></select>
     <div class="hint">Lines that are nothing but filler, like うん, はい, そうそう, へえ, yeah or ok. At the 7-person dinner about one line in seven was one of these. Hide takes them off the screen, so the real sentences are easier to follow and more of them fit. A short reply that says something always stays: ううん (no), いいね, すごい, なるほど, no, sure, really. Nothing is lost: hidden lines stay in the saved transcript and the debug log, and they come back when you pick Show.</div>
@@ -432,8 +450,8 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint">A few seconds after each sentence, the rough English is swapped for a more natural line from Claude that knows the conversation so far. You give up: lines change a few seconds after you read them. It also writes furigana and the "That was for you" flag. Off: the first English stays as it is. About $0.20 to $0.25 an hour (Haiku), shared with notes.</div>
     <label class="chk"><input type="checkbox" id="notes"> Dialect and learning notes</label>
     <div class="hint">A short "word = meaning" note under lines that have dialect or a useful expression. Good for learning. You give up: an extra row on those lines, so fewer fit on screen. Works with Better English off, at the same cost of about $0.20 to $0.25 an hour for either or both.</div>
-    <label class="chk"><input type="checkbox" id="summary"> Summary strip and chime-ins</label>
-    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation at the top of the screen and adds a chime-in when it works out something you missed. It also feeds Gist view, chef cards and the recap's timeline. You give up: one or two rows at the top; with many conversations at once or other tables nearby the summary can blend them. <span id="sumcost2"></span></div>
+    <label class="chk"><input type="checkbox" id="summary"> Summary (Gist view) and chime-ins</label>
+    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation (shown in Gist view, so Lines keeps the screen for the talk) and adds a chime-in when it works out something you missed. It also feeds Gist view, chef cards and the recap's timeline. You give up: with many conversations at once or other tables nearby the summary can blend them. <span id="sumcost2"></span></div>
     <label class="chk"><input type="checkbox" id="chef"> Chef cards</label>
     <div class="hint">For restaurants: what the chef or server says to the table gets its own box, with a line on what it is about and the food words explained. Needs the summary strip on. You give up: now and then table talk is mistaken for the chef. Off: no chef boxes for new lines, and each summary costs a little less. Chef boxes in past dinners stay.</div>
     </div>
@@ -589,6 +607,7 @@ textarea{min-height:70px;resize:vertical}
 <dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
   <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
 
+<div id="justnow" aria-label="Just now"></div>
 <button type="button" class="jump" id="jump">↓ New lines</button>
 
 <div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
@@ -599,7 +618,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.51"; // bump on every push
+const VERSION = "1.52"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -639,6 +658,7 @@ const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", 
 if (BUILD) { if (MAIN_SET.sx) S.sx = MAIN_SET.sx; if (MAIN_SET.ak) S.ak = MAIN_SET.ak; }
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
+if (!S.v152) { S.para = false; S.v152 = true; save(NS + "settings", S); } // Dec 8 review: one row per line by default; Paragraphs stays an option
 if (!S.v143) { S.para = true; S.backch = "hide"; S.v143 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Dec 8: Josh picked paragraphs and a quieter screen (v1.43)
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load((NS + "transcript"), {}));
 let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
@@ -1208,12 +1228,12 @@ function render(recentOnly) {
     const cg = chef ? gr.cards.findLast(k => k.chefGist) : null;
     const color = chef ? "var(--chef)" : lineColor(c0);
     const para = !chef && paraOn();
-    const flow = !para && (gr.n > 1 || (!chef && shortCard(c0))); // short lines use the two columns even alone, long ones stack
+    const flow = false; // v1.52: rows (English first, Japanese under) replaced the two columns, so each line reads as one unit
     const named = !chef && S.spk === "names", label = named ? voiceLabel(c0.spk) : "";
     const sig = [gr.n, flow, para, color, chef, cg?.chefGist, cg?.chefDish, c0.t0 || c0.ts, gr.cards.every(k => k.prov), named, label].join("\u0001");
     if (box._sig === sig) continue;
     box._sig = sig;
-    box.classList.toggle("flow", flow); box.classList.toggle("para", para);
+    box.classList.toggle("flow", flow); box.classList.toggle("para", para); box.classList.toggle("rows", !para);
     box.classList.toggle("prov", gr.cards.every(k => k.prov));
     box.style.setProperty("--c", color);
     box.classList.toggle("chef", chef);
@@ -1478,6 +1498,7 @@ async function stopAll(pause) {
   billSoniox(); billAt = 0;
   const r = rec; rec = null;
   $("go").classList.remove("stop"); updateBar();
+  fyCard = null; $("jump").classList.remove("show"); renderTop(); // a clean screen: nothing left over from listening
   dot(""); status(T.state === "paused" ? "Paused. Finishing the last rewrite…" : "Stopped. Finishing the last rewrite…");
   if (r) {
     const timeout = new Promise(res => setTimeout(() => res("timeout"), 4000));
@@ -1653,15 +1674,40 @@ $("chimex").onclick = () => { use("chime-close"); hideChime(); };
 // Josh, Dec 8: what is said to him matters most, and "did you catch that?" needs the last real lines in one spot.
 // The box holds the newest line Claude flagged as said to him, for a minute or until ✕. The strip holds the last few
 // lines worth a glance (Claude's "key", or before it answers: a question or a longer sentence), 30 s each.
-const FY_HOLD = 60e3, JN_HOLD = 30e3, JN_MAX = 3;
-let fyCard = null, fyAt = 0, jnSig = "";
+const FY_HOLD = 60e3, FY_FULL = 15e3, JN_HOLD = 30e3, JN_MAX = 3;
+let fyCard = null, fyAt = 0, fyOpen = 0, jnSig = "", fySig = "";
+// Your name in the line is the surest sign it's for you, and checking it here is free and instant (Claude adds replies later).
+const KANA_HON = /(くん|君|さん|ちゃん|様|さま|-?san|-?kun|-?chan)$/i;
+function myNames() {
+  const out = new Set();
+  for (let n of S.me.split(/[,、，;\n]/)) { n = n.trim(); if (n.length < 2) continue; out.add(n.toLowerCase()); const b = n.replace(KANA_HON, ""); if (b.length >= 2) out.add(b.toLowerCase()); }
+  return [...out];
+}
+function nameIn(text, names) {
+  const t = String(text || "").toLowerCase();
+  return names.some(n => /^[a-z0-9 .'-]+$/.test(n) ? new RegExp(`(^|[^a-z])${n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z]|$)`).test(t) : t.includes(n));
+}
+function checkNames() {
+  if (S.foryou === false || !S.me.trim()) return;
+  const names = myNames(); if (!names.length) return;
+  const hid = new Set(T.hideSpk || []);
+  for (let i = T.cards.length - 1, k = 0; i >= 0 && k < 6; i--, k++) {
+    const c = T.cards[i]; if (c.prov || c.you || hid.has(c.spk)) continue;
+    const sig = c.ja.length + "|" + c.en.length; if (c.nameChk === sig) continue; c.nameChk = sig;
+    if (nameIn(c.ja, names) || nameIn(c.en, names)) { c.you = true; c.youBy = "name"; logEv("foryou", c.id, "name", c.ja.trim().slice(0, 60)); showForYou(c); }
+  }
+}
 const markUnsure = (c, txt) => { let h = esc(txt); for (const w of new Set(c.lc || [])) if (w.length) h = h.split(esc(w)).join(`<u>${esc(w)}</u>`); return h; };
 const shownEn = c => enSource(c) ? (c.ja + c.jaP).trim() : c.rw && S.better !== false ? c.rw.en : (c.en + c.enP).trim();
 const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`; };
-function showForYou(c) { fyCard = c; fyAt = Date.now(); renderForYou(); }
+function showForYou(c) { fyCard = c; fyAt = fyOpen = Date.now(); renderForYou(); }
 function renderForYou() {
   const el = $("foryou"), c = fyCard, on = !!c && S.foryou !== false && Date.now() - fyAt < FY_HOLD && !(T.hideSpk || []).includes(c.spk);
-  if (!on) { if (el.classList.contains("show")) { el.classList.remove("show"); el.innerHTML = ""; } return; }
+  if (!on) { if (el.classList.contains("show")) { el.classList.remove("show", "chip"); el.innerHTML = ""; fySig = ""; } return; }
+  const chip = Date.now() - fyOpen > FY_FULL, sig = [c.id, chip, shownEn(c), c.replies?.length, chip ? "" : agoTxt(c.oEnd || c.ts)].join("|");
+  if (sig === fySig) return; fySig = sig;
+  el.classList.toggle("chip", chip);
+  if (chip) { el.innerHTML = `<span class="fcl">For you</span> <span class="fct">${esc(shownEn(c) || c.ja.trim())}</span><button type="button" data-fx aria-label="Close">✕</button>`; el.classList.add("show"); return; }
   el.innerHTML = `<div class="fh">For you <span class="ago">${agoTxt(c.oEnd || c.ts)}</span><button type="button" data-fx aria-label="Close">✕</button></div>
     <div class="fe">${esc(shownEn(c) || "…")}</div><div class="fj" lang="ja">${markUnsure(c, c.ja.trim())}</div>
     ${c.replies?.length ? `<div class="fr">${c.replies.map((r, i) => `<button type="button" data-fr="${i}"><b lang="ja">${esc(r.ja)}</b><span>${esc(r.kana && r.kana.replace(/[。、？！?!.\s]/g, "") !== r.ja.replace(/[。、？！?!.\s]/g, "") ? r.kana + " · " : "")}${esc(r.en)}</span></button>`).join("")}</div>` : ""}`;
@@ -1669,12 +1715,12 @@ function renderForYou() {
 }
 function renderJustNow() {
   const el = $("justnow");
-  if (S.justnow === false || gistOn()) { if (jnSig) { jnSig = ""; el.classList.remove("show"); el.innerHTML = ""; } return; }
+  if (S.justnow === false || gistOn() || splitOn()) { if (jnSig) { jnSig = ""; el.classList.remove("show"); el.innerHTML = ""; } return; }
   const now = Date.now(), hid = new Set(T.hideSpk || []), out = [];
   for (let i = T.cards.length - 1; i >= 0 && out.length < JN_MAX; i--) {
     const c = T.cards[i], t = c.oEnd || c.ts;
     if (now - t > JN_HOLD) break;
-    if (c.prov || !c.ja.trim() || hid.has(c.spk) || isBack(c.ja) || isFiller(c.ja) || c === fyCard && $("foryou").classList.contains("show")) continue;
+    if (c.prov || !c.ja.trim() || hid.has(c.spk) || isBack(c.ja) || isFiller(c.ja) || c === fyCard && $("foryou").classList.contains("show") || onScreenNow(c)) continue; // lines you can already see don't repeat here
     const bare = c.ja.replace(/[\s。、？！?!.,…ー〜]/g, "");
     const guess = /[？?]|[かの]。?$|ね[？?。]?$/.test(c.ja.trim()) || bare.length >= 14 || /\d|[０-９]/.test(c.ja) || (enSource(c) && bare.length >= 12);
     if (c.key === false || (c.key !== true && !guess)) continue;
@@ -1684,20 +1730,40 @@ function renderJustNow() {
   const sig = JSON.stringify(out.map(c => [c.id, shownEn(c), c.ja, c.lc, Math.round((now - (c.oEnd || c.ts)) / 5000)]));
   if (sig === jnSig) return; jnSig = sig;
   el.classList.toggle("show", out.length > 0);
-  el.innerHTML = out.map(c => `<div class="jl" data-id="${c.id}"><span class="jt">${Math.max(1, Math.round((now - (c.oEnd || c.ts)) / 1000))}s</span><span class="jx"><span class="je">${esc(shownEn(c) || "…")}</span><span class="jj" lang="ja">${markUnsure(c, c.ja.trim())}</span></span></div>`).join("");
+  requestAnimationFrame(() => document.body.style.setProperty("--jnh", el.classList.contains("show") ? el.offsetHeight + 8 + "px" : "0px")); // the New lines button sits above it
+  el.innerHTML = (out.length ? '<div class="jh">Just now, below</div>' : "") + out.map(c => `<div class="jl" data-id="${c.id}"><span class="jt">${Math.max(1, Math.round((now - (c.oEnd || c.ts)) / 1000))}s</span><span class="jx"><span class="je">${esc(shownEn(c) || "…")}</span><span class="jj" lang="ja">${markUnsure(c, c.ja.trim())}</span></span></div>`).join("");
 }
 // The box and strip change the height of the list below them: keep it on the newest line (or the line being read).
+// Is this line on screen in the list right now? (Just now only shows lines you can't see.)
+function onScreenNow(c) {
+  const el = nodes.get(c.id); if (!el) return false;
+  const m = $("main").getBoundingClientRect(), jn = $("justnow").classList.contains("show") ? $("justnow").getBoundingClientRect().top : m.bottom;
+  for (const x of el.children) { const r = x.getBoundingClientRect(); if (r.height && r.bottom > m.top + 4 && r.top < Math.min(m.bottom, jn) - 4) return true; }
+  return false;
+}
+let jnScroll = 0;
+$("main").addEventListener("scroll", () => { if (!jnScroll) jnScroll = requestAnimationFrame(() => { jnScroll = 0; renderJustNow(); }); }, { passive: true });
 function renderTop() {
+  checkNames();
   const panes = splitOn() ? [$("sja"), $("sen")].filter(paneNear) : [];
-  keepBottom(() => { renderForYou(); renderJustNow(); });
+  keepBottom(renderForYou); renderJustNow(); // Just now floats over the list, so it can't move it
   for (const el of panes) el.scrollTop = el.scrollHeight;
 }
 setInterval(() => { if (fyCard || jnSig) renderTop(); }, 5000); // lets old ones drop off while nothing new comes in
 $("foryou").addEventListener("click", e => {
   if (e.target.closest("[data-fx]")) { logEv("tap", "foryou-close", fyCard?.id); fyCard = null; renderTop(); return; }
   const b = e.target.closest("[data-fr]"); if (b && fyCard?.replies?.[b.dataset.fr]) { logEv("tap", "foryou-reply", fyCard.id); speak(fyCard.replies[b.dataset.fr].ja); return; }
-  if (fyCard && !fyCard.prov) { logEv("tap", "foryou-open", fyCard.id); openLine(fyCard, -1); }
+  if (!fyCard) return;
+  if ($("foryou").classList.contains("chip")) { logEv("tap", "foryou-expand", fyCard.id); fyOpen = Date.now(); renderTop(); return; }
+  logEv("tap", "foryou-open", fyCard.id); jumpToLine(fyCard);
 });
+// Take the reader to a line in the transcript and flash it (Gist has no transcript: the line sheet opens instead).
+function jumpToLine(c) {
+  if (gistOn()) { openLine(c, -1); return; }
+  if (splitOn()) { const n = sNodes.get(c.id); if (n) { for (const x of [n.ja, n.en]) { x.scrollIntoView({ block: "center" }); x.classList.add("flash"); setTimeout(() => x.classList.remove("flash"), 1600); } } return; }
+  const el = nodes.get(c.id); if (!el) { openLine(c, -1); return; }
+  followUntil = 0; (el.firstElementChild || el).scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600);
+}
 $("justnow").addEventListener("click", e => { const r = e.target.closest("[data-id]"); if (!r) return; const c = T.cards.find(k => k.id === Number(r.dataset.id)); if (c && !c.prov) { logEv("tap", "justnow", c.id); openLine(c, -1); } });
 $("foryouon").addEventListener("change", () => { S.foryou = $("foryouon").checked; logEv("set", "foryou", S.foryou); save((NS + "settings"), S); renderTop(); });
 $("justnowon").addEventListener("change", () => { S.justnow = $("justnowon").checked; logEv("set", "justnow", S.justnow); save((NS + "settings"), S); renderTop(); });
@@ -1717,6 +1783,7 @@ const FLAG_RULES = () => `
 For each rewrite also give:
 - you: true only if the line is said to the listener (the person using this app; their own lines are usually the English ones)${S.me.trim() ? `, who is called: ${S.me.trim()}` : ""}. Signs: it uses the listener's name or what they are called, it answers or asks something right after the listener spoke, it switches into English for them, or it checks whether they understood. When unsure, false: a false alarm costs more than a miss.
 - key: true if a glance should catch it: a question, a name, a number or time, a plan, news, a joke's punchline. Small reactions and filler are false.
+- A line marked (says the listener's name) is said to them: set you true for it.
 - replies: only when you is true, two short replies the listener could say aloud, natural spoken Japanese at the politeness the speaker is using with them (polite if unsure, since that is the safe mistake), each with kana and English. Otherwise an empty list.`;
 const LOW_CONF = 0.6;
 const HAS_KANJI = /[\u3400-\u9fff々]/;
@@ -1745,7 +1812,7 @@ async function runQuick() {
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-8);
   const user = contextBlock([
     earlier.length && `Recent lines (context only):\n${earlier.map(lineFmt).join("\n")}`,
-    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
+    `Lines to rewrite:\n${todo.map(c => `[${c.id}] S${c.spk}${c.youBy === "name" ? " (says the listener's name)" : ""}: ${c.ja.trim()}\n    rough: ${c.en.trim() || "(none)"}`).join("\n")}`,
   ].filter(Boolean).join("\n\n"));
   const lens = new Map(todo.map(c => [c.id, c.ja.length])), t0 = Date.now();
   try {
@@ -1756,7 +1823,11 @@ async function runQuick() {
       if (c?.rw && !c.rw.ruby && r.ruby) { c.rw.ruby = r.ruby; continue; }
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
       if (c && typeof r.key === "boolean") c.key = r.key;
-      if (c && r.you && !(T.hideSpk || []).includes(c.spk)) { c.you = true; c.replies = (r.replies || []).slice(0, 2); logEv("foryou", c.id, c.ja.trim().slice(0, 60)); if (S.foryou !== false) showForYou(c); }
+      if (c && (r.you || c.youBy === "name") && !(T.hideSpk || []).includes(c.spk)) {
+        if (r.replies?.length) c.replies = r.replies.slice(0, 2);
+        if (!c.you) { c.you = true; c.youBy = "claude"; logEv("foryou", c.id, "claude", c.ja.trim().slice(0, 60)); if (S.foryou !== false) showForYou(c); }
+        else if (fyCard === c) { fySig = ""; renderTop(); }
+      }
     }
   } catch (e) { console.warn("quick rewrite failed", e); }
   finally { quickBusy--; scheduleRender(); queueQuick(); }
