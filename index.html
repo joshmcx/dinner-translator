@@ -212,7 +212,8 @@ body.gist .jump{display:none!important}
 .viewpick button b{display:block;font-size:16px}.viewpick button span{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .viewpick button.on{border:2px solid var(--acc2,#d97706);background:var(--note)}
 .viewpick button.on b::after{content:"✓ Current";float:right;font-size:13px;font-weight:600;color:var(--acc2,#d97706)}
-.viewpick button:focus-visible{outline:none}
+.viewpick button:focus-visible,.pick button:focus-visible{outline:none}
+dialog:focus{outline:none}
 ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white-space:nowrap;letter-spacing:-.03em}
 .p{color:var(--mute)}
 .rep{color:var(--mute);font-size:.85em}
@@ -384,8 +385,8 @@ textarea{min-height:70px;resize:vertical}
     <div class="pick three" id="preset" role="group" aria-labelledby="presetlbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="meet">Meeting</button></div>
     <div class="hint" id="presethint"></div>
     <label for="viewsel">View</label>
-    <select id="viewsel"><option value="">Lines (boxes with both languages)</option><option value="split">Split (Japanese on top, English below)</option><option value="gist">Gist (right now, and the last few sentences)</option></select>
-    <div class="hint">Also the button at the top, next to the gear. <b>Lines</b> shows everything, both languages together. <b>Split</b> puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. You give up: each half shows about half as much, and speaker colors are only a thin edge. <b>Gist</b> is for when you can't keep up: what each conversation is about right now, the summary so far, and the last 6 real sentences in big English. You give up: everything older than those 6 lines is off screen (switch back to see it), and the top part needs "Summary strip" on. None of the three costs anything, and listening is the same in all three.</div>
+    <select id="viewsel"><option value="">Lines</option><option value="split">Split</option><option value="gist">Gist</option></select>
+    <div class="hint">Same as the button at the top. <b>Lines</b> (best for now): everything, English first with the Japanese under it. <b>Split</b>: Japanese in the top half, English in the bottom half, scrolling together; each half shows about half as much. <b>Gist</b>: what each conversation is about and the last 6 sentences, big; older lines are off screen. All free.</div>
     <label id="sizeslbl">Text size</label>
     <div class="sizes" id="sizes" role="group" aria-labelledby="sizeslbl"></div>
     <div class="hint">How big the Japanese and English are. Smaller fits more lines but is harder to read from where the phone sits on the table. Free either way.</div>
@@ -653,7 +654,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.55"; // bump on every push
+const VERSION = "1.56"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -2605,6 +2606,9 @@ $("form").addEventListener("submit", () => {
   if (running) scheduleRewrite();
   render();
 });
+// A sheet opens with nothing focused: otherwise the phone rings its first button in orange, which looks like a pick.
+for (const d of document.querySelectorAll("dialog")) d.tabIndex = -1;
+{ const open = HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal = function () { open.call(this); this.focus({ preventScroll: true }); }; }
 $("gear").onclick = () => { use("settings"); openSettings(); };
 // Dec 8 review: a quiet header. Cost, version, lag, Report and the debug log only with "Developer details" on.
 // Josh already has keys, so for him it starts on; a new person starts with it off.
@@ -2833,7 +2837,7 @@ function setView(v) {
   if (v === "split") splitBottom(); else if (v === "gist") $("main").scrollTop = 0; else $("main").scrollTop = $("main").scrollHeight;
 }
 $("viewsel").addEventListener("change", () => setView($("viewsel").value));
-$("viewbtn").onclick = () => { for (const b of $("viewpick").children) b.classList.toggle("on", b.dataset.v === (S.view || "")); $("viewdlg").showModal(); $("viewpick").querySelector(".on")?.focus({ preventScroll: true }); }; // the browser would otherwise put a focus ring on the first choice, which looked like a second pick
+$("viewbtn").onclick = () => { for (const b of $("viewpick").children) b.classList.toggle("on", b.dataset.v === (S.view || "")); $("viewdlg").showModal(); };
 $("viewpick").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; logEv("tap", "view", b.dataset.v); $("viewdlg").close(); setView(b.dataset.v); });
 $("gist").addEventListener("click", e => {
   const sm = e.target.closest(".gsum"); if (sm) { gistSumOpen = !gistSumOpen; sm.classList.toggle("shut", !gistSumOpen); return; }
