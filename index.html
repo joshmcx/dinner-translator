@@ -240,6 +240,7 @@ textarea{min-height:70px;resize:vertical}
   <span class="dot" id="dot"></span>
   <h1>Dinner<span class="tw"> table</span></h1><span class="ver" id="ver"></span>
   <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
+  <button class="icon" id="repbtn" aria-label="Report a problem to Claude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M12 8v4.5"/><path d="M12 15.8v.2"/></svg></button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
 <div id="nowbar" style="display:none"></div>
@@ -265,6 +266,7 @@ textarea{min-height:70px;resize:vertical}
 
 <dialog id="moredlg"><form method="dialog"><div class="sheet"><h2>More</h2>
   <div class="savelist" id="morelist" style="margin-top:0">
+    <button type="button" id="repmore"><b>Report a problem to Claude</b><span>A screenshot of the screen and the app's logs, ready to send to your Claude app in two taps. Same as the speech bubble at the top.</span></button>
     <button type="button" id="askbtn"><b>Ask in Japanese</b><span>Type what you want to say in English and get a short Japanese line to say out loud.</span></button>
     <button type="button" id="recapbtn"><b>Recap</b><span id="recapsub"></span></button>
     <button type="button" id="studybtn"><b>Study cards</b><span id="studysub"></span></button>
@@ -385,9 +387,9 @@ textarea{min-height:70px;resize:vertical}
     <h3 class="sec">Past dinners</h3>
     <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
     <div class="past" id="pastlist"></div>
-    <h3 class="sec">Test builds</h3>
-    <div class="hint" id="testhint">New features to try before they come to this page. Your API keys come along. Settings start as a copy of yours, and a test build keeps its own dinner and Past dinners, so nothing here changes.</div>
-    <div class="past" id="testlist"><p class="sub">Looking…</p></div>
+    <h3 class="sec" id="testsec" style="display:none">Test builds</h3>
+    <div class="hint" id="testhint" style="display:none">New features to try before they come to this page. Your API keys come along. Settings start as a copy of yours, and a test build keeps its own dinner and Past dinners, so nothing here changes.</div>
+    <div class="past" id="testlist" style="display:none"></div>
     <h3 class="sec">Credits</h3>
     <div class="hint">The word meanings you get when you tap a word come from the JMdict dictionary. The kanji details come from KANJIDIC, through kanjiapi.dev. This app uses the JMdict and KANJIDIC dictionary files. These files are the property of the Electronic Dictionary Research and Development Group (EDRDG), and are used in conformance with the Group's licence, which is Creative Commons Attribution-ShareAlike 4.0. The word files this app downloads were made from JMdict and are shared under the same licence.</div>
     <div class="credits"><a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a><a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC</a><a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a><a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a></div>
@@ -483,6 +485,15 @@ textarea{min-height:70px;resize:vertical}
   <div class="hint">Shows on this voice's lines, on this screen only. Claude never sees it. The phone gives voices new numbers after every pause or resume, so the name lasts until then and you pick it again after.</div></div>
   <div class="foot"><button type="button" id="voiceclear">No name</button><button type="button" id="voicecancel">Cancel</button><button type="submit" class="pri">Save</button></div></form></dialog>
 
+<dialog id="repdlg"><form method="dialog"><div class="sheet"><h2>Report to Claude</h2>
+  <p class="hint" style="margin-top:0">Sends a screenshot of what was on screen and the app's logs. Keys are never in it. In the share sheet, pick the Claude app, then send. Listening keeps going.</p>
+  <img id="repimg" alt="Screenshot of the screen" style="display:none;max-width:40%;max-height:220px;border:1px solid var(--line);border-radius:8px;margin:4px 0 8px">
+  <div class="hint" id="repstate"></div>
+  <label for="repnote">What's wrong? (optional)</label>
+  <textarea id="repnote" placeholder="e.g. this line was said to me and I missed it / the English is wrong / it stopped"></textarea>
+  <div class="hint" id="repmsg"></div></div>
+  <div class="foot"><button value="cancel">Cancel</button><button type="button" id="repgo" class="pri">Send</button></div></form></dialog>
+
 <dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
   <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
 
@@ -494,8 +505,9 @@ textarea{min-height:70px;resize:vertical}
 <script type="module">
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
+const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.44"; // bump on every push
+const VERSION = "1.47"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -2236,6 +2248,88 @@ function shareFull(msgEl, D = T) {
 }
 const saveDebug = msgEl => shareFile(debugJSON(), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", msgEl, "Send it in the project chat.");
 $("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
+// ---------- Report to Claude (v1.47) ----------
+// Josh, Dec 8: asking Claude for a fix in the middle of dinner pulled him right out of the talk. So one tap (speech
+// bubble at the top, or More) takes a picture of the screen as it is, plus a text copy of the lines that were showing,
+// and puts them with the logs in a file for the share sheet. The picture is made from the page itself (modern-screenshot),
+// only from the boxes that are on screen, so a 4-hour dinner doesn't have to be copied. If it fails, the text still goes.
+let rep = null;
+const onScreen = (el, r0) => { // a line in a paragraph has no box of its own (display: contents), so its parts are measured
+  for (const x of [el, ...el.children]) { const r = x.getBoundingClientRect(); if (r.height > 0 && r.bottom > r0.top && r.top < r0.bottom) return true; }
+  return false;
+};
+function screenText() {
+  const vp = { top: 0, bottom: innerHeight }, seen = new Set(), out = [];
+  for (const el of document.querySelectorAll("main [data-id]")) {
+    if (!onScreen(el, vp)) continue;
+    const id = Number(el.dataset.id); if (seen.has(id)) continue; seen.add(id);
+    const c = T.cards.find(k => k.id === id); if (!c) continue;
+    const t = new Date(c.t0 || c.ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+    out.push(`- [${t}] (line ${id}, voice ${c.spk ?? "?"}${c.prov ? ", still being heard" : ""}) ${c.ja.trim()}${c.jaP ? " " + c.jaP : ""}\n  Soniox English: ${(c.en + c.enP).trim() || "(none yet)"}${c.rw ? `\n  Claude English: ${c.rw.en}${c.rw.note ? `\n  Note: ${plainNote(c.rw.note)}` : ""}` : ""}`);
+  }
+  const m = $("main"), up = m.scrollHeight - m.scrollTop - m.clientHeight;
+  const views = [...document.body.classList].filter(k => ["split", "gist", "compact", "nobc", "furi"].includes(k));
+  return [`- Screen: ${innerWidth}x${innerHeight}, ${views.length ? "view classes " + views.join(", ") : "normal view"}, ${up > 120 ? `scrolled up about ${Math.round(up)} px` : "at the newest line"}${$("jump").classList.contains("show") ? `, button showing "${$("jump").textContent}"` : ""}.`,
+    `- State: ${running ? (demoMode ? "demo playing" : "listening") : T.state === "paused" ? "paused" : "stopped"}. Status line: "${$("status").textContent}".`,
+    $("nowbar").style.display !== "none" && $("nowbar").textContent.trim() ? `- Summary strip: ${$("nowbar").textContent.trim()}` : "",
+    out.length ? `- Lines showing (${out.length}):\n${out.join("\n")}` : "- No lines showing."].filter(Boolean).join("\n");
+}
+async function shotPng() {
+  const mod = await import(SHOT_URL), vp = { top: 0, bottom: innerHeight };
+  // Leave out every box that is off screen (and any open sheet), so the copy is small and fast.
+  const keep = node => !(node instanceof Element) || !(node.matches("dialog, .toast, #jump") || (node.matches(".grp, #split .sp, #gist .gl") && !onScreen(node, vp)));
+  const scale = Math.min(2, devicePixelRatio || 1), bg = getComputedStyle(document.body).backgroundColor;
+  return mod.domToBlob(document.body, { filter: keep, width: innerWidth, height: innerHeight, scale, backgroundColor: bg, type: "image/png", timeout: 8000,
+    // inner scroll areas start at the top in the copy; with only on-screen boxes kept, that is what was showing
+    onCloneNode: n => { for (const el of [n, ...n.querySelectorAll?.("main, .pane") || []]) if (el.matches?.("main, .pane")) el.style.overflow = "hidden"; } });
+}
+function openReport() {
+  logEv("tap", "report");
+  const at = Date.now(), text = screenText();
+  rep = { at, text, png: null, busy: true };
+  const mine = rep;
+  $("repnote").value = ""; $("repmsg").textContent = ""; $("repimg").style.display = "none"; $("repstate").textContent = "Taking the screenshot…"; $("repgo").disabled = true;
+  const done = () => { if (rep !== mine) return; mine.busy = false; $("repgo").disabled = false; };
+  // The sheet opens after the picture starts, so it isn't in it. Send waits at most 8 s for the picture.
+  const shot = shotPng().then(b => { mine.png = b; if (rep !== mine) return; $("repimg").src = URL.createObjectURL(b); $("repimg").style.display = ""; $("repstate").textContent = ""; })
+    .catch(e => { logEv("tap", "report-shot-failed", String(e?.message || e).slice(0, 120)); if (rep === mine) $("repstate").textContent = "No screenshot this time (it didn't work on this phone), the text of the screen still goes. You can also take a phone screenshot and add it in Claude."; });
+  Promise.race([shot, new Promise(r => setTimeout(r, 8000))]).then(done);
+  requestAnimationFrame(() => requestAnimationFrame(() => $("repdlg").showModal()));
+}
+function reportText(r, note) {
+  const tm = t => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  const since = r.at - 10 * 60e3, L = T.log || {};
+  const recent = T.cards.filter(c => !c.prov && c.ja.trim() && (c.t0 || c.ts) >= since).map(c => `- [${tm(c.t0 || c.ts)}] (v${c.spk ?? "?"}) ${c.ja.trim()} | ${(c.en || "").trim()}${c.rw ? ` | Claude: ${c.rw.en}` : ""}`);
+  const ev = [];
+  for (const k of ["audio", "calls", "set", "tap", "storage", "voice"]) for (const e of L[k] || []) if (e[0] >= since) ev.push([e[0], k, e.slice(1)]);
+  ev.sort((a, b) => a[0] - b[0]);
+  const build = BUILD ? `test build "${BUILD.name}" (${location.pathname})` : "main page";
+  return [`# Dinner translator: report from the table`, "",
+    `I'm using my dinner-table translator web app (Japanese to English, live) at a dinner and tapped Report at ${tm(r.at)}. App version ${VERSION}, ${build}, ${matchMedia("(display-mode: standalone)").matches ? "home screen app" : "Safari tab"}.`,
+    note ? `\nWhat I noticed: ${note}` : "\nI didn't write a note: look at the screenshot and the screen text for what looks wrong.",
+    "", "Please answer short and plain: what happened, the likely cause from the data below, anything I can change in settings right now, and what to change in the app (written so I can paste it to the Claude thread that builds the app). The screenshot (if attached) is the screen at that moment.",
+    "", "## On screen when I tapped Report", r.text,
+    "", "## Last 10 minutes of lines (Japanese | Soniox English | Claude English)", recent.join("\n") || "(none)",
+    "", "## Last 10 minutes of app events", ev.map(e => `- ${tm(e[0])} ${e[1]} ${JSON.stringify(e[2])}`).join("\n") || "(none)",
+    "", debugDigest()].join("\n");
+}
+async function sendReport() {
+  if (!rep) return;
+  const r = rep, note = $("repnote").value.trim(), stamp = new Date(r.at).toTimeString().slice(0, 8).replace(/:/g, "");
+  const files = [new File([reportText(r, note)], `translator-report-${stamp}.md`, { type: "text/markdown" })];
+  if (r.png) files.push(new File([r.png], `translator-screen-${stamp}.png`, { type: "image/png" }));
+  logEv("tap", "report-send", files.length, note.length);
+  try {
+    if (navigator.canShare?.({ files })) { await navigator.share({ files, title: "Translator report" }); $("repdlg").close(); toast("Report sent. Back to the table."); return; }
+    if (files.length > 1 && navigator.canShare?.({ files: [files[0]] })) { await navigator.share({ files: [files[0]], title: "Translator report" }); $("repdlg").close(); toast("Report sent without the picture (this phone can't share both at once)."); return; }
+  } catch (e) { if (e?.name === "AbortError") return; }
+  for (const f of files) { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); }
+  $("repmsg").textContent = "Downloaded the report" + (files.length > 1 ? " and the screenshot" : "") + ". Add them to a Claude chat.";
+}
+$("repbtn").onclick = openReport;
+$("repmore").onclick = () => { $("moredlg").close(); setTimeout(openReport, 50); };
+$("repgo").onclick = sendReport;
+$("repdlg").addEventListener("close", () => { if ($("repimg").src.startsWith("blob:")) URL.revokeObjectURL($("repimg").src); });
 // The Reading part of Settings applies each change the moment it is tapped (no Save needed), so the effect shows at once.
 $("furi").addEventListener("change", () => { S.furi = $("furi").checked; logEv("set", "furi", S.furi); save((NS + "settings"), S); estimate(); render(); queueQuick(); });
 $("barhide").addEventListener("change", () => setBarHidden($("barhide").checked));
@@ -2617,6 +2711,7 @@ async function renderTests() {
       <div class="acts2">${here ? '<button type="button" disabled>You are here</button>' : `<button type="button" data-tgo="${esc(ROOT)}test/${esc(b.id)}/">Open</button>`}${has && !here ? '<button type="button" data-tclr class="del">Clear its data</button>' : ""}</div></div>`);
   }
   $("testlist").innerHTML = rows.length ? rows.join("") : '<p class="sub">None right now.</p>';
+  for (const id of ["testsec", "testhint", "testlist"]) $(id).style.display = rows.length ? "" : "none"; // nothing to show while there are no test builds
 }
 $("testlist").addEventListener("click", async e => {
   const go = e.target.closest("[data-tgo]"), clr = e.target.closest("[data-tclr]");
