@@ -655,7 +655,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.57"; // bump on every push
+const VERSION = "1.58"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1496,7 +1496,7 @@ const DEMO_RW = [
 let demoMode = false;
 function startDemo() {
   demoMode = true;
-  status(S.ak ? "Demo: fake speech, real Claude rewrites." : "Demo: fake speech and sample rewrites. Add an Anthropic key to try explanations, Ask and Recap.");
+  status("Demo: made-up talk with sample answers, nothing is sent to Soniox or Claude. Try the View button while it plays.");
   dot("on"); rec = null; begin();
   const steps = [];
   DEMO.forEach(([spk, ja, en]) => {
@@ -1872,7 +1872,7 @@ function queueQuick() {
 }
 async function runQuick() {
   quickTimer = null;
-  if (quickBusy >= 2 || !S.ak || !running) return;
+  if (quickBusy >= 2 || !S.ak || !running || demoMode) return;
   const from = Math.max(0, T.cards.length - 20);
   const todo = T.cards.filter((c, i) => i >= from && quickReady(c, i)).slice(-6);
   if (!todo.length) return;
@@ -1922,7 +1922,7 @@ async function runRewrite(all) {
   const last = realCards().at(-1);
   if (!todo.length && (!last || last.id === T.sumId)) return; // nothing new to summarize
   if (last) T.sumId = last.id;
-  if (!S.ak || (demoMode && !S.ak)) { if (!rec) fakeRewrite(todo); return; }
+  if (!S.ak || demoMode) { if (!rec) fakeRewrite(todo); return; } // the demo always uses its own sample answers, so every view shows the whole thing in its 20 seconds
   inFlight = true;
   const firstId = todo[0]?.id ?? Infinity;
   const earlier = T.cards.filter(c => c.id < firstId && !c.prov && c.ja.trim()).slice(-30);
