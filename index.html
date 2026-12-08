@@ -354,52 +354,52 @@ textarea{min-height:70px;resize:vertical}
   <div class="sheet">
     <h2>Settings</h2>
     <h3 class="sec">Reading</h3>
-    <div class="hint">How the lines look on screen. Everything in this part changes right away, no need to tap Save.</div>
+    <div class="hint">How the lines look on screen. Everything in this part changes right away, no need to tap Save. Each setting below says what you get, what you give up, and what it costs.</div>
     <label class="chk"><input type="checkbox" id="furi"> Furigana</label>
-    <div class="hint">Small hiragana over the kanji so you can read along. Lines get taller, so fewer fit on screen. Claude writes the readings a few seconds after each line, so "Better English" or "Dialect and learning notes" must be on further down, and it costs a little more.</div>
+    <div class="hint">Small hiragana over the kanji so you can read along. You give up: lines get taller, so fewer fit on screen, and the readings land a few seconds after each line. Costs a little more on the quick Claude call (most of its writing is the readings). Needs "Better English" or "Dialect and learning notes" on further down. Off: free, and the lines stay short.</div>
     <div class="hint warn" id="furiwarn" style="display:none">Furigana is on, but nothing is writing the readings. Turn on "Better English" or "Dialect and learning notes" below.</div>
     <label id="sizeslbl">Text size</label>
     <div class="sizes" id="sizes" role="group" aria-labelledby="sizeslbl"></div>
-    <div class="hint">How big the Japanese and English are. Smaller fits more lines on screen. Bigger is easier to read from where the phone sits.</div>
+    <div class="hint">How big the Japanese and English are. Smaller fits more lines but is harder to read from where the phone sits on the table. Free either way.</div>
     <label class="chk"><input type="checkbox" id="compact"> Compact slips</label>
-    <div class="hint">Less space around each box and no times, so a few more lines fit on screen.</div>
+    <div class="hint">Less space around each box and no times on them, so a few more lines fit on screen. You give up: the times, and boxes are a little harder to tell apart. Free.</div>
     <label class="chk"><input type="checkbox" id="foryouon"> "That was for you"</label>
-    <div class="hint">When Claude thinks a line was said to you (your name, a question right after you spoke, a switch into English for you), it stays in an orange box at the top for a minute with two short replies you could say. Tap a reply to hear it. ✕ closes it. Expect misses and false alarms at first: each flag goes in the logs so it can be tuned. Needs "Better English" or notes on (it rides on the same quick Claude call, so it costs almost nothing extra). Set "What people call you" under Claude while listening.</div>
+    <div class="hint">When Claude thinks a line was said to you (your name, a question right after you spoke, a switch into English for you), it stays in an orange box at the top for a minute with two short replies you could say. Tap a reply to hear it, ✕ to close. You give up: the box pushes the lines down while it shows, and expect misses and false alarms at first (each flag goes in the logs so it can be tuned). Almost no extra cost: it rides on the same quick Claude call as Better English, so that call (or notes) must be on. Set "What people call you" further down.</div>
     <label class="chk"><input type="checkbox" id="justnowon"> "Just now" strip</label>
-    <div class="hint">The last 2 or 3 lines that said something (a question, a name, a number, a plan), each for about 30 seconds, always in the same spot under the header, big. For a two-second glance or "did you catch that?". Small replies never go in it. A dotted underline marks words the speech engine wasn't sure it heard right.</div>
+    <div class="hint">The last 2 or 3 lines that said something (a question, a name, a number, a plan), 30 seconds each, always in the same spot under the header, big. For a two-second glance or "did you catch that?". A dotted underline marks words the speech engine wasn't sure it heard right. You give up: about three rows of screen at a busy table, so fewer lines fit below. Free (it uses Claude's answers when they are there, and guesses from the Japanese until then). Not shown in Gist view, which has its own list.</div>
     <label for="viewsel">View</label>
     <select id="viewsel"><option value="">Lines (boxes with both languages)</option><option value="split">Split (Japanese on top, English below)</option><option value="gist">Gist (right now, and the last few sentences)</option></select>
-    <div class="hint">Also the button at the top, next to the gear. Lines shows everything. Split puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. Gist is for when you can't keep up: what each conversation is about right now (from Claude's summary every 20 s or so, needs "Summary strip" on), the summary so far, and the last 6 real sentences in big English. None of them costs anything extra, and listening goes on the same in all three.</div>
+    <div class="hint">Also the button at the top, next to the gear. <b>Lines</b> shows everything, both languages together. <b>Split</b> puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. You give up: each half shows about half as much, and speaker colors are only a thin edge. <b>Gist</b> is for when you can't keep up: what each conversation is about right now, the summary so far, and the last 6 real sentences in big English. You give up: everything older than those 6 lines is off screen (switch back to see it), and the top part needs "Summary strip" on. None of the three costs anything, and listening is the same in all three.</div>
     <label class="chk"><input type="checkbox" id="para"> Paragraphs</label>
-    <div class="hint">Lines from the last 15 seconds or so join one paragraph: the Japanese together, then the English together. The screen moves a paragraph at a time instead of a row for every short line, which is easier to keep up with when people talk fast. Off: a row per line with the Japanese and English side by side.</div>
+    <div class="hint">On: lines from about 15 seconds of talk join one paragraph, the Japanese together then the English together, so the screen moves a paragraph at a time, which is easier to keep up with when people talk fast. You give up: a paragraph mixes everyone who spoke in those seconds, so with Speakers on each paragraph only takes the first voice's color, and a Japanese line is farther from its English. Off: a row per line with the Japanese and English side by side, and a new box each time the voice changes when Speakers is on. Free either way.</div>
     <label for="backch">Small replies (うん, はい, yeah)</label>
     <select id="backch"><option value="show">Show small and grey</option><option value="hide">Hide</option></select>
     <div class="hint">Lines that are nothing but filler, like うん, はい, そうそう, へえ, yeah or ok. At the 7-person dinner about one line in seven was one of these. Hide takes them off the screen, so the real sentences are easier to follow and more of them fit. A short reply that says something always stays: ううん (no), いいね, すごい, なるほど, no, sure, really. Nothing is lost: hidden lines stay in the saved transcript and the debug log, and they come back when you pick Show.</div>
     <div class="hint" id="hidvoices" style="display:none"><span id="hidvtxt"></span> <button type="button" class="btn" id="unhide" style="width:auto;display:inline-block;margin-left:6px">Show them again</button></div>
     <label for="theme">Look</label>
     <select id="theme"><option value="">Match the phone</option><option value="light">Light</option><option value="dark">Dark</option></select>
-    <div class="hint">Light or dark colors. "Match the phone" follows the phone's own light or dark mode. Dark glares less in a dim room.</div>
+    <div class="hint">Light or dark colors. "Match the phone" follows the phone's own light or dark mode. Dark glares less in a dim room and is less noticeable to the table. Free.</div>
     <label for="spkmode">Speakers</label>
     <select id="spkmode">
       <option value="off">Off, one plain list</option>
       <option value="colors">Colors per voice, no names</option>
       <option value="names">Colors and names you set</option>
     </select>
-    <div class="hint">Colors gives each voice its own colored edge, and a new box starts each time the voice changes, so you can see who is answering whom. It works with 2 to 4 people. At a big table the voices get mixed up, so Off is better there.</div>
+    <div class="hint">Colors gives each voice its own colored edge and starts a new box when the voice changes, so you can see who is answering whom. Works with 2 to 4 people; at a big table the phone mixes voices up, so Off is better there. For the best voice separation also turn off "Paragraphs" (a paragraph mixes voices) and "Faster English" (Soniox says cutting sentences early makes it worse at telling voices apart). You give up with those two off: the English comes a little later and the screen moves a row at a time. Free: Soniox always separates voices, this only shows it.</div>
     <div class="hint">With names, each box also says "Voice 1", "Voice 2" in its color. Tap that label and type who it is, and that voice's lines show the name. The phone never guesses a name, only you set them. They show on this screen only, never in the summary, recap or any export. The catch: the phone gives the voices new numbers after every pause, resume or lost connection, so a name only lasts until the next pause. After that, tap the label again and pick the name from the ones you used: two taps.</div>
     <label class="chk"><input type="checkbox" id="barhide"> Hide the bottom buttons while listening</label>
-    <div class="hint">Gives the lines the whole screen while the phone listens. A small round button in the bottom corner brings Stop, Pause and More back for now. This setting stays on, so they hide again the next time you start or resume. The small arrow at the left of the buttons hides them again sooner. The buttons always show when the phone is not listening.</div>
+    <div class="hint">Gives the lines the whole screen while the phone listens. You give up: Stop, Pause and More take one extra tap (the small round button in the bottom corner brings them back for now, and they hide again next time you start). The buttons always show when the phone is not listening. Free.</div>
 
     <h3 class="sec">Tonight's table</h3>
     <label class="chk"><input type="checkbox" id="asktable"> Ask about the table when I start</label>
-    <div class="hint">On: when you start a new dinner, a short sheet asks how many people are at the table and where you are, then sets Speakers, small replies, the summary timing and chef cards to fit. You can keep your own settings there too, and if you changed one of those four yourself since the last setup, the sheet starts with "Keep my own settings" switched on. Off: Start listening begins right away with the settings as they are.</div>
+    <div class="hint">On: when you start a new dinner, a short sheet asks how many people are at the table and where you are, then sets Speakers, small replies, the summary timing and chef cards to fit (you can keep your own settings there too). You give up: one extra tap before listening starts, and it can change those four settings. Off: Start listening begins right away with the settings as they are. Free.</div>
     <button type="button" class="btn" id="setupnow" style="margin-top:12px">Set up tonight's table now</button>
     <div class="hint" id="setuplast"></div>
 
     <h3 class="sec">Listening</h3>
     <div class="hint">What the phone listens for. Changes to the listening itself start with the next Start or Resume.</div>
     <label class="chk"><input type="checkbox" id="fast"> Faster English</label>
-    <div class="hint">On: the English shows up within about 1.5 seconds of a pause. Off: it waits for a longer pause, so the English comes later, but sentences are cut in odd places less often and voices are told apart a little better. The "EN" number at the top shows how far the English is running behind.</div>
+    <div class="hint">On: the English shows up within about 1.5 seconds of a pause. You give up: Soniox cuts sentences earlier, so it tells voices apart less well (its own docs say so), sentences are split in odd places more often, and words come out a little less accurate. Off: the English comes a few seconds later (Soniox waits until it is sure a sentence is done), but voices, sentence breaks and words come out better. Best off at a small table with Speakers on; best on at a fast, big table where you only read the English. Free either way. The "EN" number at the top shows how far the English is behind.</div>
     <label for="dialect">Dialect or region</label>
     <select id="dialect">
       <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
@@ -413,13 +413,13 @@ textarea{min-height:70px;resize:vertical}
       <option value="other">Other…</option>
     </select>
     <input type="text" id="dialectOther" placeholder="e.g. Kagoshima-ben" style="display:none;margin-top:8px">
-    <div class="hint">The dialect the family speaks. The phone hears dialect words right more often when it knows what to expect, and Claude translates and explains them as that dialect (better English, notes, "Ask Claude about this line", Explain, Ask, recap). The wrong pick means more misheard words and odd notes.</div>
+    <div class="hint">The dialect the family speaks. The phone hears dialect words right more often when it knows what to expect, and Claude translates and explains them as that dialect (better English, notes, "Ask Claude about this line", Explain, Ask, recap). The wrong pick means more misheard words and odd notes. "Not sure" lets Claude work it out from the talk, but the speech engine gets no hint. Free.</div>
     <label for="names">Family names and words</label>
     <textarea id="names" placeholder="One per line, e.g.&#10;ばあちゃん = Grandma (Kazuko)&#10;Taro&#10;お好み焼き"></textarea>
-    <div class="hint">One per line. Names and words listed here get spelled right far more often, in both the Japanese and the English. Write "ばあちゃん = Grandma" to also say how a word should be put into English.</div>
+    <div class="hint">One per line. Names and words listed here get spelled right far more often, in both the Japanese and the English. Write "ばあちゃん = Grandma" to also say how a word should be put into English. You give up: nothing, except that a very long list is sent with every Claude call, which costs a little more.</div>
     <label for="me">What people call you</label>
     <input type="text" id="me" placeholder="e.g. Josh, ジョシュ, Joshくん, お兄ちゃん" autocomplete="off">
-    <div class="hint">Your name and anything the family calls you, separated by commas. "That was for you" uses it to spot lines said to you. It works without it too (a switch into English, a question right after you spoke), just less well.</div>
+    <div class="hint">Your name and anything the family calls you, separated by commas. "That was for you" uses it to spot lines said to you. It works without it (a switch into English, a question right after you spoke), just less well. Sent with each quick Claude call, so it costs almost nothing.</div>
     <label for="bg">Background</label>
     <textarea id="bg" placeholder="e.g. My wife's family. Grandma and Grandpa are in their 80s and speak strong dialect. The kids mix in English. I'm an intermediate learner."></textarea>
     <div class="hint">A few sentences about who is at the table and how much Japanese you know. The phone and Claude both read it, so their guesses about unclear words fit your family better. It is sent with every Claude request, so a long text costs a little more.</div>
@@ -429,13 +429,13 @@ textarea{min-height:70px;resize:vertical}
     <div class="hint" id="rwhint"></div>
     <div id="claudeopts">
     <label class="chk"><input type="checkbox" id="better"> Better English</label>
-    <div class="hint">A few seconds after each sentence, the rough English is swapped for a more natural line from Claude that knows the conversation so far. Off: the first English stays as it is, so lines never change under you. About $0.25 an hour, shared with notes.</div>
+    <div class="hint">A few seconds after each sentence, the rough English is swapped for a more natural line from Claude that knows the conversation so far. You give up: lines change a few seconds after you read them. It also writes furigana and the "That was for you" flag. Off: the first English stays as it is. About $0.20 to $0.25 an hour (Haiku), shared with notes.</div>
     <label class="chk"><input type="checkbox" id="notes"> Dialect and learning notes</label>
-    <div class="hint">A short "word = meaning" note under lines that have dialect or a useful expression. Good for learning, but it adds a row to those lines. Works with Better English off, at the same cost of about $0.25 an hour for either or both.</div>
+    <div class="hint">A short "word = meaning" note under lines that have dialect or a useful expression. Good for learning. You give up: an extra row on those lines, so fewer fit on screen. Works with Better English off, at the same cost of about $0.20 to $0.25 an hour for either or both.</div>
     <label class="chk"><input type="checkbox" id="summary"> Summary strip and chime-ins</label>
-    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation at the top of the screen and adds a chime-in when it works out something you missed. <span id="sumcost2"></span></div>
+    <div class="hint">Claude reads the last few minutes on a timer (see "Summary every" under advanced). It keeps a one-line summary of each conversation at the top of the screen and adds a chime-in when it works out something you missed. It also feeds Gist view, chef cards and the recap's timeline. You give up: one or two rows at the top; with many conversations at once or other tables nearby the summary can blend them. <span id="sumcost2"></span></div>
     <label class="chk"><input type="checkbox" id="chef"> Chef cards</label>
-    <div class="hint">For restaurants: what the chef or server says to the table gets its own box, with a line on what it is about and the food words explained. Claude does this while it writes the summary, so the summary strip must be on. Off: no chef boxes for new lines, and each summary costs a little less. Chef boxes in past dinners stay.</div>
+    <div class="hint">For restaurants: what the chef or server says to the table gets its own box, with a line on what it is about and the food words explained. Needs the summary strip on. You give up: now and then table talk is mistaken for the chef. Off: no chef boxes for new lines, and each summary costs a little less. Chef boxes in past dinners stay.</div>
     </div>
 
     <h3 class="sec">After dinner</h3>
@@ -599,7 +599,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.49"; // bump on every push
+const VERSION = "1.50"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -2429,7 +2429,7 @@ function estimate() {
   $("claudeopts").classList.toggle("off", !on);
   $("every").disabled = !on || !sum;
   $("furiwarn").style.display = $("furi").checked && !(on && (better || notes)) ? "" : "none";
-  $("rwhint").textContent = on ? "Pick what Claude adds while you listen." : "Off: Soniox only, the most responsive. Japanese plus Soniox's English, no notes, furigana or summary strip.";
+  $("rwhint").textContent = on ? "Pick what Claude adds while you listen. Each says what it costs." : "Off: Soniox only, free beyond the speech itself and the most responsive. You give up: the English stays rough, and there are no notes, furigana, summary strip, chime-ins, chef cards, \"That was for you\" or Gist top part.";
   const [pi, po] = PRICES[$("model").value];
   const strip = 3600 / Number($("every").value) * (2500 * pi + 600 * po) / 1e6; // summary pass per hour with the picked model
   const claude = !on ? 0 : (better || notes ? 0.25 : 0) + (sum ? strip : 0);
