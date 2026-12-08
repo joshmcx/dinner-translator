@@ -210,7 +210,9 @@ body.gist .jump{display:none!important}
 #viewbtn{font-size:13px;font-weight:600;padding:0 8px;width:auto;border:1px solid var(--line);height:32px;margin:0 2px}
 .viewpick{display:grid;gap:8px}.viewpick button{text-align:left;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
 .viewpick button b{display:block;font-size:16px}.viewpick button span{display:block;font-size:13px;color:var(--mute);margin-top:2px}
-.viewpick button.on{border:2px solid var(--acc2,#d97706)}
+.viewpick button.on{border:2px solid var(--acc2,#d97706);background:var(--note)}
+.viewpick button.on b::after{content:"✓ Current";float:right;font-size:13px;font-weight:600;color:var(--acc2,#d97706)}
+.viewpick button:focus-visible{outline:none}
 ruby{ruby-align:center}rt{font-size:.5em;color:var(--mute);font-weight:400;white-space:nowrap;letter-spacing:-.03em}
 .p{color:var(--mute)}
 .rep{color:var(--mute);font-size:.85em}
@@ -651,7 +653,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.53"; // bump on every push
+const VERSION = "1.54"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -2803,7 +2805,7 @@ function setView(v) {
   if (v === "split") splitBottom(); else if (v === "gist") $("main").scrollTop = 0; else $("main").scrollTop = $("main").scrollHeight;
 }
 $("viewsel").addEventListener("change", () => setView($("viewsel").value));
-$("viewbtn").onclick = () => { for (const b of $("viewpick").children) b.classList.toggle("on", b.dataset.v === (S.view || "")); $("viewdlg").showModal(); };
+$("viewbtn").onclick = () => { for (const b of $("viewpick").children) b.classList.toggle("on", b.dataset.v === (S.view || "")); $("viewdlg").showModal(); $("viewpick").querySelector(".on")?.focus({ preventScroll: true }); }; // the browser would otherwise put a focus ring on the first choice, which looked like a second pick
 $("viewpick").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; logEv("tap", "view", b.dataset.v); $("viewdlg").close(); setView(b.dataset.v); });
 $("gist").addEventListener("click", e => {
   const sm = e.target.closest(".gsum"); if (sm) { gistSumOpen = !gistSumOpen; sm.classList.toggle("shut", !gistSumOpen); return; }
