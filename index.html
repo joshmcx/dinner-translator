@@ -653,7 +653,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.54"; // bump on every push
+const VERSION = "1.55"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -693,6 +693,7 @@ const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", 
 if (BUILD) { if (MAIN_SET.sx) S.sx = MAIN_SET.sx; if (MAIN_SET.ak) S.ak = MAIN_SET.ak; }
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
+if (!S.v155) { S.view = ""; S.v155 = true; save(NS + "settings", S); } // Dec 8 (Josh): Lines is the best view for now; Split and Gist stay in the View button
 if (!S.v152) { S.para = false; S.v152 = true; save(NS + "settings", S); } // Dec 8 review: one row per line by default; Paragraphs stays an option
 if (!S.v143) { S.para = true; S.backch = "hide"; S.v143 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Dec 8: Josh picked paragraphs and a quieter screen (v1.43)
 const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load((NS + "transcript"), {}));
@@ -1075,7 +1076,7 @@ function paneAnchor(el) {
   return null;
 }
 function paneRestore(pane, a) { if (a && a.el.isConnected) { const d = a.el.getBoundingClientRect().top - pane.getBoundingClientRect().top - a.y; if (Math.abs(d) >= 1) pane.scrollTop += d; } }
-function splitBottom(n = 8) { for (const el of [$("sja"), $("sen")]) el.scrollTop = el.scrollHeight; if (n > 1) requestAnimationFrame(() => splitBottom(n - 1)); } // a few frames: boxes laid out late grow the panes
+function splitBottom(n = 8) { for (const el of [$("sja"), $("sen")]) { el.scrollTop = el.scrollHeight; sOwn.set(el, el.scrollTop); } if (n > 1) requestAnimationFrame(() => splitBottom(n - 1)); } // a few frames: boxes laid out late grow the panes
 function renderSplit(gOf, dups, hid, hideBc, from, reps, lastC) {
   const A = $("sja"), E = $("sen"), follow = Date.now() < sFollowUntil;
   const nearA = follow || paneNear(A), nearE = follow || paneNear(E);
@@ -1132,6 +1133,8 @@ function renderSplit(gOf, dups, hid, hideBc, from, reps, lastC) {
   const busy = sTouch || document.querySelector("dialog[open]");
   if (nearA && !busy) A.scrollTop = A.scrollHeight; else if (!nearA) paneRestore(A, ancA);
   if (nearE && !busy) E.scrollTop = E.scrollHeight; else if (!nearE) paneRestore(E, ancE);
+  sOwn.set(A, A.scrollTop); sOwn.set(E, E.scrollTop);
+  if (!nearA && !busy) syncPane(A); // scrolled up: new lines change heights differently in each half, so line the English up again
   if ((!nearA && A.scrollHeight > hA) || (!nearE && E.scrollHeight > hE)) $("jump").classList.add("show");
 }
 function splitTap(e) {
@@ -1140,16 +1143,41 @@ function splitTap(e) {
   if (sHl === id && !c.prov) { logEv("tap", "split-open"); openLine(c, -1); return; }
   document.querySelectorAll("#split .sl.hl").forEach(x => x.classList.remove("hl"));
   n.ja.classList.add("hl"); n.en.classList.add("hl"); sHl = id;
-  const other = sl.closest(".pane").id === "sja" ? n.en : n.ja, pane = other.closest(".pane");
-  const pr = pane.getBoundingClientRect(), r = other.getBoundingClientRect();
-  if (r.top < pr.top + 20 || r.bottom > pr.bottom - 10) pane.scrollTop += r.top - pr.top - pane.clientHeight / 3;
 }
+// v1.55 (Josh): the two halves scroll together. Whichever half you move, the other follows so the same line sits at
+// the same height in both (part-way through a long line counts too). At the bottom both stay at the bottom.
+const sOwn = new Map(); // pane -> scrollTop we set ourselves, so its scroll event doesn't drive the other half back
+function topLine(pane) {
+  const a = paneAnchor(pane); if (!a) return null;
+  const top = pane.getBoundingClientRect().top;
+  for (const sl of a.el.querySelectorAll(".sl:not(.gone)")) { const r = sl.getBoundingClientRect(); if (r.height && r.bottom > top + 1) { const f = Math.max(0, Math.min(1, (top - r.top) / r.height)); return { id: sl.dataset.id, f, y: r.top + f * r.height - top }; } }
+  return null;
+}
+function syncPane(from) {
+  const to = from.id === "sja" ? $("sen") : $("sja");
+  let want;
+  if (paneNear(from) && from.scrollHeight - from.scrollTop - from.clientHeight < 4) want = to.scrollHeight;
+  else {
+    const t = topLine(from), n = t && sNodes.get(Number(t.id)); if (!n) return;
+    const el = from.id === "sja" ? n.en : n.ja, r = el.getBoundingClientRect(), pt = to.getBoundingClientRect().top;
+    if (!r.height) return;
+    want = to.scrollTop + (r.top + t.f * r.height) - pt - t.y; // same height in both halves, even when the label pushes the first line down
+  }
+  want = Math.max(0, Math.min(want, to.scrollHeight - to.clientHeight));
+  if (Math.abs(to.scrollTop - want) < 1) return;
+  to.scrollTop = want; sOwn.set(to, to.scrollTop);
+}
+let sSyncRaf = 0;
 for (const id of ["sja", "sen"]) {
   const el = $(id);
   el.addEventListener("click", splitTap);
   el.addEventListener("touchstart", () => { sTouch = true; sFollowUntil = 0; }, { passive: true });
   el.addEventListener("touchend", () => { setTimeout(() => { sTouch = false; }, 800); }, { passive: true });
-  el.addEventListener("scroll", () => { if (paneNear($("sja")) && paneNear($("sen"))) $("jump").classList.remove("show"); }, { passive: true });
+  el.addEventListener("scroll", () => {
+    const own = sOwn.get(el); sOwn.delete(el);
+    if (own === undefined || Math.abs(el.scrollTop - own) > 2) { cancelAnimationFrame(sSyncRaf); sSyncRaf = requestAnimationFrame(() => syncPane(el)); }
+    if (paneNear($("sja")) && paneNear($("sen"))) $("jump").classList.remove("show");
+  }, { passive: true });
 }
 // ---------- Gist view (v1.48) ----------
 // Nothing new is asked of Claude: it shows T.now (the gists the summary pass already writes), T.summary, and the
