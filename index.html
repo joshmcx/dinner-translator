@@ -201,7 +201,8 @@ body.gist .jump{display:none!important}
 #gist .gn .tp{display:block;font-size:.65em;font-weight:500;color:var(--mute);text-transform:lowercase}
 #gist .gage{font-size:12px;color:var(--mute);margin:-6px 0 12px}
 #gist .gsum{font-size:.9em;line-height:1.5;color:var(--ink);margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--line)}
-#gist .gsum.shut{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+#gist .gsum{cursor:pointer}#gist .gsum.shut .gst{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#gist .gmore{display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:var(--acc2,#d97706)}
 #gist .gl{padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
 #gist .gl .e{display:block;font-size:1.05em;line-height:1.4}
 #gist .gl .j{display:block;font-size:.8em;color:var(--mute);margin-top:2px}
@@ -654,7 +655,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.56"; // bump on every push
+const VERSION = "1.57"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1196,17 +1197,17 @@ function renderGist(dups, hid) {
     lines.unshift(c);
   }
   const fresh = T.now && Date.now() - (T.nowAt || 0) < 3 * 60e3, age = T.nowAt ? Math.round((Date.now() - T.nowAt) / 1000) : 0;
-  const ageTxt = !T.nowAt ? "" : age < 20 ? "just now" : age < 90 ? `${Math.round(age / 10) * 10} s ago` : `${Math.round(age / 60)} min ago`;
+  const ageTxt = !T.nowAt ? "" : age < 20 ? "just now" : age < 90 ? `${Math.round(age / 10) * 10} s ago` : age < 5400 ? `${Math.round(age / 60)} min ago` : age < 129600 ? `${Math.round(age / 3600)} hours ago` : `${Math.round(age / 86400)} days ago`;
   const sig = JSON.stringify([T.now, ageTxt, T.summary, summaryOn(), running, lines.map(c => [c.id, c.ja, c.en, c.rw?.en, S.better])]);
   if (sig === gistSig) return; gistSig = sig;
   const enOf = c => enSource(c) ? esc(c.ja.trim()) : c.rw && S.better !== false ? esc(c.rw.en) : (c.en + c.enP).trim() ? squash((c.en + c.enP).trim()) : '<span class="gempty">English on its way…</span>';
-  let h = "<h4>Right now</h4>";
+  let h = `<h4>${running || fresh ? "Right now" : "When it last listened"}</h4>`; // not listening: say these topics are old, not "right now"
   if (T.now?.length) {
     h += `<div class="gnow">${T.now.map(n => `<div class="gn" style="--t:${n.topic ? topicColor(n.topic) : "var(--mute)"}"><span class="dot"></span><span>${esc(n.gist)}${n.topic ? `<span class="tp">${esc(n.topic)}</span>` : ""}</span></div>`).join("")}</div>`;
-    h += `<div class="gage">Updated ${ageTxt}${fresh ? "" : ", so it may be behind the talk"}.</div>`;
+    h += `<div class="gage">Updated ${ageTxt}${fresh || !running ? "" : ", so it may be behind the talk"}.</div>`;
   } else h += `<p class="gempty">${summaryOn() ? "The gist shows up after Claude's first summary, about 20 seconds into the talk." : 'The gist needs "Summary strip" on, in Settings under Claude while listening.'}</p>`;
-  if (T.summary) h += `<h4>So far</h4><div class="gsum${gistSumOpen ? "" : " shut"}">${esc(T.summary)}</div>`;
-  h += "<h4>Last said</h4>" + (lines.length ? lines.map((c, i) => `<div class="gl${i === lines.length - 1 ? " new" : ""}" data-id="${c.id}"><span class="e">${enOf(c)}</span><span class="j" lang="ja">${esc(c.ja.trim())}</span></div>`).join("") : '<p class="gempty">Nothing yet.</p>');
+  if (T.summary) h += `<h4>So far</h4><div class="gsum${gistSumOpen ? "" : " shut"}"><div class="gst">${esc(T.summary)}</div><span class="gmore">${gistSumOpen ? "Show less" : "Read all"}</span></div>`;
+  h += "<h4>Last said</h4>" + (lines.length ? lines.map((c, i) => `<div class="gl${i === lines.length - 1 ? " new" : ""}" data-id="${c.id}"><span class="e">${enOf(c)}</span>${enSource(c) ? "" : `<span class="j" lang="ja">${esc(c.ja.trim())}</span>`}</div>`).join("") : '<p class="gempty">Nothing yet.</p>');
   $("gist").innerHTML = h;
 }
 const gnodes = new Map();
@@ -2840,7 +2841,7 @@ $("viewsel").addEventListener("change", () => setView($("viewsel").value));
 $("viewbtn").onclick = () => { for (const b of $("viewpick").children) b.classList.toggle("on", b.dataset.v === (S.view || "")); $("viewdlg").showModal(); };
 $("viewpick").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; logEv("tap", "view", b.dataset.v); $("viewdlg").close(); setView(b.dataset.v); });
 $("gist").addEventListener("click", e => {
-  const sm = e.target.closest(".gsum"); if (sm) { gistSumOpen = !gistSumOpen; sm.classList.toggle("shut", !gistSumOpen); return; }
+  const sm = e.target.closest(".gsum"); if (sm) { gistSumOpen = !gistSumOpen; sm.classList.toggle("shut", !gistSumOpen); sm.querySelector(".gmore").textContent = gistSumOpen ? "Show less" : "Read all"; return; }
   const l = e.target.closest(".gl[data-id]"); if (!l) return;
   const c = T.cards.find(k => k.id === Number(l.dataset.id)); if (c && !c.prov) openLine(c, -1);
 });
