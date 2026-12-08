@@ -38,6 +38,11 @@ header h1{font-size:16px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:now
 .ver.testv{color:#fff;background:#c2410c;border-radius:6px;padding:2px 6px;font-weight:700;cursor:pointer}
 .testtag{font-size:11px;color:var(--mute);font-weight:400}
 @media(max-width:400px){header h1 .tw{display:none}}
+.pill{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;margin-left:2px}
+.pill .ck{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+body:not(.dev) .devonly{display:none!important}
+.pick.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.keyrow{display:flex;gap:6px}.keyrow input{flex:1}.keyrow button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
 .meta{font-size:13px;color:var(--mute);text-align:right;line-height:1.25;white-space:nowrap;margin-right:4px}
@@ -325,10 +330,10 @@ textarea{min-height:70px;resize:vertical}
 </head>
 <body>
 <header>
-  <span class="dot" id="dot"></span>
-  <h1>Dinner<span class="tw"> table</span></h1><span class="ver" id="ver"></span>
-  <div class="meta"><div id="clock">0:00</div><div id="spend">$0.000</div></div>
-  <button class="icon" id="repbtn" aria-label="Report a problem to Claude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M12 8v4.5"/><path d="M12 15.8v.2"/></svg></button>
+  <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillst">Not listening</span><span class="ck" id="clock"></span></div>
+  <span class="ver devonly" id="ver"></span>
+  <div class="meta devonly"><div id="lag"></div><div id="spend">$0.000</div></div>
+  <button class="icon devonly" id="repbtn" aria-label="Report a problem to Claude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M12 8v4.5"/><path d="M12 15.8v.2"/></svg></button>
   <button class="icon" id="viewbtn" aria-label="Change the view">Lines</button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 </header>
@@ -344,8 +349,8 @@ textarea{min-height:70px;resize:vertical}
   <div class="empty" id="empty">
     <h2>Put the phone in the middle of the table.</h2>
     <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap any word to look it up.</p>
-    <p id="needkeys">Add your Soniox and Anthropic keys in Settings first, or try the demo.</p>
-    <button id="demo">Play demo</button>
+    <p id="needkeys">Add your Soniox key first (the Anthropic key is optional), or try the demo.</p>
+    <button id="firstopen" class="needk">Set up</button> <button id="demo">Play demo</button>
   </div>
 </main>
 <div class="bar">
@@ -358,7 +363,7 @@ textarea{min-height:70px;resize:vertical}
 
 <dialog id="moredlg"><form method="dialog"><div class="sheet"><h2>More</h2>
   <div class="savelist" id="morelist" style="margin-top:0">
-    <button type="button" id="repmore"><b>Report a problem to Claude</b><span>A screenshot of the screen and the app's logs, ready to send to your Claude app in two taps. Same as the speech bubble at the top.</span></button>
+    <button type="button" id="repmore" class="devonly"><b>Report a problem to Claude</b><span>A screenshot of the screen and the app's logs, ready to send to your Claude app in two taps. Same as the speech bubble at the top.</span></button>
     <button type="button" id="askbtn"><b>Ask in Japanese</b><span>Type what you want to say in English and get a short Japanese line to say out loud.</span></button>
     <button type="button" id="recapbtn"><b>Recap</b><span id="recapsub"></span></button>
     <button type="button" id="studybtn"><b>Study cards</b><span id="studysub"></span></button>
@@ -371,23 +376,41 @@ textarea{min-height:70px;resize:vertical}
   <form method="dialog" id="form">
   <div class="sheet">
     <h2>Settings</h2>
+    <h3 class="sec">Everyday</h3>
+    <div class="hint">The few things worth changing from one evening to the next. Everything else is under "All settings" at the bottom. Each setting says what you get, what you give up, and what it costs.</div>
+    <label id="presetlbl">What is it for?</label>
+    <div class="pick three" id="preset" role="group" aria-labelledby="presetlbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="meet">Meeting</button></div>
+    <div class="hint" id="presethint"></div>
+    <label for="viewsel">View</label>
+    <select id="viewsel"><option value="">Lines (boxes with both languages)</option><option value="split">Split (Japanese on top, English below)</option><option value="gist">Gist (right now, and the last few sentences)</option></select>
+    <div class="hint">Also the button at the top, next to the gear. <b>Lines</b> shows everything, both languages together. <b>Split</b> puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. You give up: each half shows about half as much, and speaker colors are only a thin edge. <b>Gist</b> is for when you can't keep up: what each conversation is about right now, the summary so far, and the last 6 real sentences in big English. You give up: everything older than those 6 lines is off screen (switch back to see it), and the top part needs "Summary strip" on. None of the three costs anything, and listening is the same in all three.</div>
+    <label id="sizeslbl">Text size</label>
+    <div class="sizes" id="sizes" role="group" aria-labelledby="sizeslbl"></div>
+    <div class="hint">How big the Japanese and English are. Smaller fits more lines but is harder to read from where the phone sits on the table. Free either way.</div>
+    <label class="chk"><input type="checkbox" id="foryouon"> "That was for you"</label>
+    <div class="hint">A line with your name in it (from "What people call you") lights up at once, checked on the phone for free; Claude also flags lines said to you without your name (a question right after you spoke, a switch into English for you) a few seconds later. It shows as an orange box with two short replies you could say for 15 seconds, then shrinks to a slim bar for the rest of a minute. Tap a reply to hear it, the box to jump to the line, the bar to open it again, ✕ to close. You give up: the box pushes the lines down while it is open, and expect misses and false alarms at first (each flag goes in the logs so it can be tuned). Almost no extra cost: it rides on the same quick Claude call as Better English, so that call (or notes) must be on. Set "What people call you" further down.</div>
+    <label class="chk"><input type="checkbox" id="justnowon"> "Just now" strip</label>
+    <div class="hint">When you have scrolled up to read, the last 2 or 3 lines that said something (a question, a name, a number, a plan) float at the bottom, in full, for 30 seconds each. For "did you catch that?" while you are reading back. Lines you can already see never show in it, so at the newest line it stays out of the way. A dotted underline marks words the speech engine wasn't sure it heard right. You give up: it covers the bottom of what you are reading while it shows. Free (it uses Claude's answers when they are there, and guesses from the Japanese until then). Lines view only: Gist has its own list and Split has no room.</div>
+    <label class="chk"><input type="checkbox" id="fast"> Faster English</label>
+    <div class="hint">On: the English shows up within about 1.5 seconds of a pause. You give up: Soniox cuts sentences earlier, so it tells voices apart less well (its own docs say so), sentences are split in odd places more often, and words come out a little less accurate. Off: the English comes a few seconds later (Soniox waits until it is sure a sentence is done), but voices, sentence breaks and words come out better. Best off at a small table with Speakers on; best on at a fast, big table where you only read the English. Free either way. With "Developer details" on, the "EN" number at the top shows how far the English is behind.</div>
+    <button type="button" class="btn" id="keysbtn" style="margin-top:12px">Keys and your name</button>
+    <div class="hint">Your Soniox and Anthropic keys and what people call you, on one short sheet.</div>
+    <label class="chk"><input type="checkbox" id="devon"> Developer details</label>
+    <div class="hint">Shows the version number, the running cost, how far the English is behind, the Report button and the debug log. Off: the top bar is just the listening light, View and Settings. Free either way.</div>
+    <h3 class="sec">Past dinners</h3>
+    <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
+    <div class="past" id="pastlist"></div>
+    <h3 class="sec devonly" id="testsec" style="display:none">Test builds</h3>
+    <div class="hint devonly" id="testhint" style="display:none">New features to try before they come to this page. Your API keys come along. Settings start as a copy of yours, and a test build keeps its own dinner and Past dinners, so nothing here changes.</div>
+    <div class="past devonly" id="testlist" style="display:none"></div>
+    <details class="adv" id="allset"><summary>All settings</summary>
     <h3 class="sec">Reading</h3>
     <div class="hint">How the lines look on screen. Everything in this part changes right away, no need to tap Save. Each setting below says what you get, what you give up, and what it costs.</div>
     <label class="chk"><input type="checkbox" id="furi"> Furigana</label>
     <div class="hint">Small hiragana over the kanji so you can read along. You give up: lines get taller, so fewer fit on screen, and the readings land a few seconds after each line. Costs a little more on the quick Claude call (most of its writing is the readings). Needs "Better English" or "Dialect and learning notes" on further down. Off: free, and the lines stay short.</div>
     <div class="hint warn" id="furiwarn" style="display:none">Furigana is on, but nothing is writing the readings. Turn on "Better English" or "Dialect and learning notes" below.</div>
-    <label id="sizeslbl">Text size</label>
-    <div class="sizes" id="sizes" role="group" aria-labelledby="sizeslbl"></div>
-    <div class="hint">How big the Japanese and English are. Smaller fits more lines but is harder to read from where the phone sits on the table. Free either way.</div>
     <label class="chk"><input type="checkbox" id="compact"> Compact slips</label>
     <div class="hint">Less space around each box and no times on them, so a few more lines fit on screen. You give up: the times, and boxes are a little harder to tell apart. Free.</div>
-    <label class="chk"><input type="checkbox" id="foryouon"> "That was for you"</label>
-    <div class="hint">A line with your name in it (from "What people call you") lights up at once, checked on the phone for free; Claude also flags lines said to you without your name (a question right after you spoke, a switch into English for you) a few seconds later. It shows as an orange box with two short replies you could say for 15 seconds, then shrinks to a slim bar for the rest of a minute. Tap a reply to hear it, the box to jump to the line, the bar to open it again, ✕ to close. You give up: the box pushes the lines down while it is open, and expect misses and false alarms at first (each flag goes in the logs so it can be tuned). Almost no extra cost: it rides on the same quick Claude call as Better English, so that call (or notes) must be on. Set "What people call you" further down.</div>
-    <label class="chk"><input type="checkbox" id="justnowon"> "Just now" strip</label>
-    <div class="hint">When you have scrolled up to read, the last 2 or 3 lines that said something (a question, a name, a number, a plan) float at the bottom, in full, for 30 seconds each. For "did you catch that?" while you are reading back. Lines you can already see never show in it, so at the newest line it stays out of the way. A dotted underline marks words the speech engine wasn't sure it heard right. You give up: it covers the bottom of what you are reading while it shows. Free (it uses Claude's answers when they are there, and guesses from the Japanese until then). Lines view only: Gist has its own list and Split has no room.</div>
-    <label for="viewsel">View</label>
-    <select id="viewsel"><option value="">Lines (boxes with both languages)</option><option value="split">Split (Japanese on top, English below)</option><option value="gist">Gist (right now, and the last few sentences)</option></select>
-    <div class="hint">Also the button at the top, next to the gear. <b>Lines</b> shows everything, both languages together. <b>Split</b> puts the Japanese in the top half and the English in the bottom half, each scrolling on its own, like the Soniox app: tap a line and its other half lights up, tap it again for word lookups. You give up: each half shows about half as much, and speaker colors are only a thin edge. <b>Gist</b> is for when you can't keep up: what each conversation is about right now, the summary so far, and the last 6 real sentences in big English. You give up: everything older than those 6 lines is off screen (switch back to see it), and the top part needs "Summary strip" on. None of the three costs anything, and listening is the same in all three.</div>
     <label class="chk"><input type="checkbox" id="para"> Paragraphs</label>
     <div class="hint">Off (the default): one row per line, the English first and the Japanese right under it, so each line reads as one unit; a new box each time the voice changes when Speakers is on. On: lines from about 15 seconds of talk join one paragraph, all the Japanese together then all the English, so the screen moves a paragraph at a time. You give up with it on: you have to count down both blocks to match a line to its English, and a paragraph mixes voices (it takes the first voice's color). Good if you only read the English. Free either way.</div>
     <label for="backch">Small replies (うん, はい, yeah)</label>
@@ -416,8 +439,6 @@ textarea{min-height:70px;resize:vertical}
 
     <h3 class="sec">Listening</h3>
     <div class="hint">What the phone listens for. Changes to the listening itself start with the next Start or Resume.</div>
-    <label class="chk"><input type="checkbox" id="fast"> Faster English</label>
-    <div class="hint">On: the English shows up within about 1.5 seconds of a pause. You give up: Soniox cuts sentences earlier, so it tells voices apart less well (its own docs say so), sentences are split in odd places more often, and words come out a little less accurate. Off: the English comes a few seconds later (Soniox waits until it is sure a sentence is done), but voices, sentence breaks and words come out better. Best off at a small table with Speakers on; best on at a fast, big table where you only read the English. Free either way. The "EN" number at the top shows how far the English is behind.</div>
     <label for="dialect">Dialect or region</label>
     <select id="dialect">
       <option value="Hiroshima-ben (Hiroshima)">Hiroshima-ben</option>
@@ -462,7 +483,7 @@ textarea{min-height:70px;resize:vertical}
     <details class="adv" id="adv"><summary>API keys and advanced</summary>
     <label for="sx">Soniox API key</label>
     <input type="password" id="sx" autocomplete="off" spellcheck="false">
-    <div class="hint">From console.soniox.com. It pays for the listening and the instant English, about $0.16 an hour. Stays on this phone only.</div>
+    <div class="hint">From console.soniox.com. It pays for the listening and the instant English: Soniox lists $0.12 an hour, and the English text adds a few cents at a busy table, so about $0.16 an hour. Stays on this phone only.</div>
     <label for="ak">Anthropic API key</label>
     <input type="password" id="ak" autocomplete="off" spellcheck="false">
     <div class="hint">From platform.claude.com. It pays for everything Claude does. Stays on this phone only.</div>
@@ -483,22 +504,17 @@ textarea{min-height:70px;resize:vertical}
     <select id="region"><option value="">US (default)</option><option value="jp">Japan</option><option value="eu">EU</option></select>
     <div class="hint">Which Soniox servers the sound is sent to. Leave it on US unless your Soniox account is set up for Japan or the EU. With the wrong one, listening may not start.</div>
     <div class="cost" id="est"></div>
-    <button type="button" class="btn" id="dbgbtn" style="margin-top:12px">Send debug log</button>
-    <div class="hint" id="dbgmsg">Makes a file to send in the project chat when something went wrong: what the phone heard, the timing, the costs and your settings, so the app can be tuned on a real dinner. No sound and no keys are in it.</div>
+    <button type="button" class="btn devonly" id="dbgbtn" style="margin-top:12px">Send debug log</button>
+    <div class="hint devonly" id="dbgmsg">Makes a file to send in the project chat when something went wrong: what the phone heard, the timing, the costs and your settings, so the app can be tuned on a real dinner. No sound and no keys are in it.</div>
     </details>
-    <h3 class="sec">Past dinners</h3>
-    <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
-    <div class="past" id="pastlist"></div>
-    <h3 class="sec" id="testsec" style="display:none">Test builds</h3>
-    <div class="hint" id="testhint" style="display:none">New features to try before they come to this page. Your API keys come along. Settings start as a copy of yours, and a test build keeps its own dinner and Past dinners, so nothing here changes.</div>
-    <div class="past" id="testlist" style="display:none"></div>
+    </details>
     <h3 class="sec">Credits</h3>
     <div class="hint">The word meanings you get when you tap a word come from the JMdict dictionary. The kanji details come from KANJIDIC, through kanjiapi.dev. This app uses the JMdict and KANJIDIC dictionary files. These files are the property of the Electronic Dictionary Research and Development Group (EDRDG), and are used in conformance with the Group's licence, which is Creative Commons Attribution-ShareAlike 4.0. The word files this app downloads were made from JMdict and are shared under the same licence.</div>
     <div class="credits"><a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a><a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC</a><a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a><a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a></div>
   </div>
   <div class="foot">
     <button type="button" id="copy">Copy text</button>
-    <button type="button" id="clear">End dinner</button>
+    <button type="button" id="clear" style="display:none">End dinner</button>
     <button type="submit" class="pri">Save</button>
   </div>
   </form>
@@ -556,6 +572,23 @@ textarea{min-height:70px;resize:vertical}
   <div class="hint" id="wrapmsg"></div></div>
   <div class="foot"><button value="close">Keep on screen</button><button type="button" id="wrapend">End dinner</button></div></form></dialog>
 
+<dialog id="firstdlg"><form method="dialog" id="firstform"><div class="sheet"><h2 id="firsth">Set up</h2>
+  <p class="hint" id="firstp" style="margin-top:0">Three short things and you can start. Keys stay on this phone only.</p>
+  <label for="fsx">Soniox key (needed)</label>
+  <div class="keyrow"><input type="password" id="fsx" autocomplete="off" spellcheck="false"><button type="button" data-paste="fsx">Paste</button></div>
+  <div class="hint">It does the listening and the instant English, about $0.16 an hour. Get one at <a href="https://console.soniox.com/" target="_blank" rel="noopener">console.soniox.com</a> (API keys), copy it, then tap Paste.</div>
+  <label for="fak">Anthropic key (optional)</label>
+  <div class="keyrow"><input type="password" id="fak" autocomplete="off" spellcheck="false"><button type="button" data-paste="fak">Paste</button></div>
+  <div class="hint">For better English, notes, the summary, "That was for you" from Claude, Ask and the recap, about $0.25 an hour. Get one at <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a>. Skip it and the phone still listens and shows English, and your name is still spotted on the phone.</div>
+  <label for="fme">What people call you</label>
+  <input type="text" id="fme" placeholder="e.g. Josh, ジョシュ, Joshくん" autocomplete="off">
+  <div class="hint">Separated by commas. A line with one of these in it lights up as "That was for you".</div>
+  <label id="fprelbl">What is it for?</label>
+  <div class="pick three" id="fpre" role="group" aria-labelledby="fprelbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="meet">Meeting</button></div>
+  <div class="hint" id="fprehint">You can change this any time in Settings.</div>
+  <div class="hint warn" id="firstwarn" style="display:none"></div></div>
+  <div class="foot"><button type="button" id="firstlater">Later</button><button type="button" id="firstgo" class="pri">Done</button></div></form></dialog>
+
 <dialog id="startdlg"><form method="dialog"><div class="sheet"><h2>Pick up where you left off?</h2>
   <p id="startinfo"></p></div>
   <div class="foot"><button type="button" id="startnew">New dinner</button><button type="button" id="startcont" class="pri">Continue</button></div></form></dialog>
@@ -564,7 +597,7 @@ textarea{min-height:70px;resize:vertical}
   <label id="setupnlbl" style="margin-top:0">How many people at the table?</label>
   <div class="pick" id="setupn" role="group" aria-labelledby="setupnlbl"><button type="button" data-v="2">2</button><button type="button" data-v="4">3 to 4</button><button type="button" data-v="6">5 to 6</button><button type="button" data-v="7">7 or more</button></div>
   <label id="setupplbl">Where?</label>
-  <div class="pick two" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button></div>
+  <div class="pick three" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button><button type="button" data-v="meet">A meeting</button></div>
   <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Open Settings</button></div>
   <ul class="setlist" id="setuplist"></ul>
   <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
@@ -618,7 +651,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.52"; // bump on every push
+const VERSION = "1.53"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1288,7 +1321,8 @@ function lagText() { if (!running || !lags.length) return ""; const m = [...lags
 function quickText() { if (!running || !qlags.length) return ""; const q = [...qlags].sort((a, b) => a - b)[qlags.length >> 1]; return ` · ✓${(q / 1000).toFixed(0)}s`; }
 function updateMeta() {
   const secs = running ? Math.floor((Date.now() - startedAt) / 1000) : 0;
-  $("clock").textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}${lagText()}`;
+  $("clock").textContent = running ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "";
+  $("lag").textContent = lagText().replace(/^ · /, "");
   billSoniox();
   $("spend").textContent = `$${(T.spend.soniox + T.spend.claude).toFixed(3)}${quickText()}`;
   $("spend").title = `This dinner: speech $${T.spend.soniox.toFixed(3)}, Claude $${T.spend.claude.toFixed(3)}`;
@@ -1301,7 +1335,10 @@ function applyTheme() {
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", applyTheme);
 function status(msg, kind) { const el = $("status"); el.textContent = msg || ""; el.className = kind === "err" ? "err" : ""; }
-function dot(kind) { $("dot").className = "dot" + (kind ? " " + kind : ""); }
+function dot(kind) {
+  $("dot").className = "dot" + (kind ? " " + kind : "");
+  $("pillst").textContent = kind === "on" ? (demoMode ? "Demo" : "Listening") : kind === "wait" ? "Connecting…" : kind === "err" ? "Problem" : T.state === "paused" ? "Paused" : "Not listening";
+}
 
 // ---------- Soniox ----------
 function sonioxContext() {
@@ -1363,7 +1400,7 @@ async function startLive() {
   try { await startLive1(); } finally { startingLive = false; }
 }
 async function startLive1() {
-  if (!S.sx || !S.ak) { openSettings(); status("Add both API keys first.", "err"); return; }
+  if (!S.sx) { openFirst(); status("Add your Soniox key first.", "err"); return; }
   status("Loading speech engine…"); dot("wait");
   let mod;
   try { mod = await import(SONIOX_URL); } catch (e) { status("Could not load the Soniox library. Check the connection.", "err"); dot("err"); return; }
@@ -2521,23 +2558,72 @@ function openSettings() {
   $("para").checked = S.para !== false; $("viewsel").value = S.view || ""; $("foryouon").checked = S.foryou !== false; $("justnowon").checked = S.justnow !== false; renderHidden();
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast(); renderTests();
+  $("devon").checked = !!S.dev; renderPreset();
   $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${TABLE_N[S.tableN]}, ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["view", "foryou", "justnow", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
+const LOGGED = ["dev", "preset", "view", "foryou", "justnow", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; o.voiceNames = (S.voiceNames || []).length; return o; } // counts only: no names in the log
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
   const before = setSnap();
   for (const k of FIELDS) S[k] = $(k).value.trim();
   S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.chef = $("chef").checked; S.asktable = $("asktable").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save((NS + "settings"), S); applyTheme(); logSettings(before);
-  $("needkeys").style.display = S.sx && S.ak ? "none" : "";
+  keysShown();
   if (running) scheduleRewrite();
   render();
 });
 $("gear").onclick = () => { use("settings"); openSettings(); };
+// Dec 8 review: a quiet header. Cost, version, lag, Report and the debug log only with "Developer details" on.
+// Josh already has keys, so for him it starts on; a new person starts with it off.
+if (S.dev === undefined) { S.dev = !!S.sx; save(NS + "settings", S); }
+function applyDev() { document.body.classList.toggle("dev", !!S.dev); }
+applyDev();
+$("devon").addEventListener("change", () => { const b = setSnap(); S.dev = $("devon").checked; save(NS + "settings", S); applyDev(); logSettings(b); });
+function keysShown() { $("needkeys").style.display = $("firstopen").style.display = S.sx ? "none" : ""; }
+// Presets: what it is for. Each one is the "Where?" answer of the table sheet, and sets chef cards to match now.
+const PRESET = { home: ["Family dinner", "Chef cards off. Tonight's table asks how many people when you start."],
+  out: ["Restaurant", "Chef cards on, so what the chef or server says gets its own box. Tonight's table asks how many people when you start."],
+  meet: ["Meeting", "Chef cards off. Tonight's table asks how many people when you start; with 2 to 4 it shows a color per voice."] };
+function setPreset(v) {
+  const b = setSnap(); S.preset = v; S.tablePlace = v; S.chef = v === "out"; if (S.tableSet) S.tableSet.chef = S.chef;
+  save(NS + "settings", S); logSettings(b); logEv("set", "preset", v); if ($("dlg").open) $("chef").checked = S.chef; renderPreset();
+}
+function renderPreset() {
+  const v = S.preset || S.tablePlace || "";
+  for (const el of [$("preset"), $("fpre")]) for (const b of el.children) b.classList.toggle("on", b.dataset.v === v);
+  $("presethint").textContent = v ? PRESET[v][1] : "Pick one. It sets chef cards to fit, and tonight's table sheet starts with it.";
+}
+$("preset").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) setPreset(b.dataset.v); });
+// First-run sheet: keys (Soniox needed, Anthropic optional), your name, what it is for. Also "Keys and your name" in Settings.
+let firstPre = "";
+function openFirst() {
+  $("fsx").value = S.sx; $("fak").value = S.ak; $("fme").value = S.me || ""; firstPre = S.preset || S.tablePlace || "";
+  for (const b of $("fpre").children) b.classList.toggle("on", b.dataset.v === firstPre);
+  const again = !!S.sx; $("firsth").textContent = again ? "Keys and your name" : "Set up";
+  $("firstp").textContent = again ? "Keys stay on this phone only." : "Three short things and you can start. Keys stay on this phone only.";
+  $("firstwarn").style.display = "none"; $("firstdlg").showModal();
+}
+$("fpre").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (!b) return; firstPre = b.dataset.v; for (const x of $("fpre").children) x.classList.toggle("on", x === b); });
+for (const b of document.querySelectorAll("[data-paste]")) b.onclick = async () => {
+  try { const t = (await navigator.clipboard.readText()).trim(); if (t) $(b.dataset.paste).value = t; }
+  catch { $("firstwarn").textContent = "The phone didn't let the page read the clipboard. Tap in the box and paste there."; $("firstwarn").style.display = ""; }
+};
+$("firstgo").onclick = () => {
+  const sx = $("fsx").value.trim(), ak = $("fak").value.trim();
+  if (!sx) { $("firstwarn").textContent = "The Soniox key is the one thing the phone needs to listen. Paste it, or tap Later."; $("firstwarn").style.display = ""; return; }
+  const b = setSnap(); S.sx = sx; S.ak = ak; S.me = $("fme").value.trim(); S.firstDone = true;
+  save(NS + "settings", S); logSettings(b);
+  if (firstPre && firstPre !== (S.preset || "")) setPreset(firstPre);
+  for (const k of ["sx", "ak", "me"]) $(k).value = S[k]; // Settings may be open underneath: keep its copy current
+  keysShown(); $("firstdlg").close(); render();
+  if (!$("dlg").open) status(S.ak ? "Ready. Tap Start listening." : "Ready. Tap Start listening. Without an Anthropic key you get the live English only.");
+};
+$("firstlater").onclick = () => { S.firstDone = true; save(NS + "settings", S); $("firstdlg").close(); };
+$("firstopen").onclick = openFirst;
+$("keysbtn").onclick = openFirst;
 // log: lag [t, ms], qlag [t, ms] (sentence end to better English), calls [t, kind, model, ms, in, out, cacheRead, cacheWrite, $, result],
 // set [t, key, value] ("*" = all at start), audio [t, event, detail]; gap = seconds with no speech results while listening.
 function debugJSON() {
@@ -2955,7 +3041,7 @@ $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false
 // exactly what it sets and why, and marks each line that differs from the setting as it is now. It only touches Speakers (colors with name labels at a small table, off at a big one), small replies, the summary timing and chef cards: never the reading
 // choices, notes, Better English, the model or the keys. The last answers are remembered, so a repeat dinner is two taps.
 const TABLE_N = { "2": "2 people", "4": "3 to 4 people", "6": "5 to 6 people", "7": "7 or more people" };
-const TABLE_P = { home: "at home", out: "at a restaurant" };
+const TABLE_P = { home: "at home", out: "at a restaurant", meet: "in a meeting" };
 function tablePlan(n, place) {
   const few = n === "2" || n === "4";
   // Why the summary lines may do nothing right now: say which switch it really is.
@@ -2970,7 +3056,7 @@ function tablePlan(n, place) {
     { k: "backch", v: "hide", t: "Small replies (うん, はい): hidden.", why: n === "7" ? "At a big table about one line in seven is one of these. They stay in the saved transcript." : "They move the screen without saying much, and noise often comes through as うん. They stay in the saved transcript." },
     { k: "every", v: every, t: `Summary strip: refreshed every ${every} seconds.`, why: (few ? "One conversation changes slowly, and this costs less." : n === "6" ? "There may be two conversations going at once." : "A big table moves fast, so the strip is kept as fresh as it goes.") + sumOff },
     place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + chefOff }
-                    : { k: "chef", v: false, t: "Chef cards: off.", why: "There is no restaurant staff at home, and Claude has a little less to read." },
+                    : { k: "chef", v: false, t: "Chef cards: off.", why: (place === "meet" ? "There is no food to explain in a meeting" : "There is no restaurant staff at home") + ", and Claude has a little less to read." },
   ];
 }
 // What the four settings the sheet controls are right now, in the sheet's own words.
@@ -3020,7 +3106,7 @@ $("setupmore").onclick = () => { applySetup(); $("setupdlg").close(); openSettin
 $("setupnow").onclick = () => { $("form").requestSubmit($("form").querySelector("[type=submit]")); openSetup("settings"); }; // saves what was changed in Settings first
 // A new dinner (nothing on screen): ask about tonight's table first, unless that is switched off, already answered
 // for this dinner, or the keys are missing (then Start shows Settings instead).
-function startFresh() { if (S.asktable !== false && !setupDone && S.sx && S.ak) openSetup("start"); else startLive(); }
+function startFresh() { if (S.asktable !== false && !setupDone && S.sx) openSetup("start"); else startLive(); }
 // On Start, if the transcript on screen is from a while ago, ask whether this is the same dinner.
 function startPressed() {
   const n = realCards().length;
@@ -3085,7 +3171,7 @@ $("list").addEventListener("click", e => {
   openLine(c, tappedIndex(e, slip));
 });
 
-$("needkeys").style.display = S.sx && S.ak ? "none" : "";
+keysShown();
 $("ver").textContent = `v${VERSION}`;
 // Test builds: a list in Settings (from test/builds.json next to the main page), and in a test build a label that says so.
 if (BUILD) {
@@ -3144,12 +3230,13 @@ $("updgo").onclick = updateNow;
 setTimeout(checkUpdate, 3000); setInterval(checkUpdate, 5 * 60e3);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
 applyTheme();
-render();
+render(); dot("");
+if (!S.sx && !S.firstDone && !BUILD) openFirst();
 liveInit().then(() => {
   if (T.state === "live") T.state = "paused";
-  render(); saveNow();
+  render(); saveNow(); dot("");
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
-  if (sessionStorage.getItem((NS + "resume"))) { sessionStorage.removeItem((NS + "resume")); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
+  if (sessionStorage.getItem((NS + "resume"))) { sessionStorage.removeItem((NS + "resume")); if (T.state === "paused" && S.sx) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
 window.__dtt = { render, T, PL: () => PL, debugJSON, claudeFull, saveNow, startLive, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
 }
