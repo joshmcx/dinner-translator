@@ -78,6 +78,9 @@ The version shows next to the title. It goes up with every push.
 - 1.41: "New lines" jumps straight to the newest line and keeps following until you scroll up (a smooth scroll used to stop at the old bottom while new boxes kept coming)
 - 1.42: the same sentence again within 6 s (any voice) shows once with ×N, which also folds runs of noise heard as うん; if the screen was off for over 20 s and nothing came through, listening restarts on its own (and says so; a note when only some came through); the dinner is saved in pieces of 300 lines and only changed pieces are written (storage had grown to about 800 MB in one evening); notes in brackets are taken out of Claude's English and very short Japanese lines get more room before a rewrite is rejected; the summary pass may write longer replies (two were cut off at the busiest minutes)
 - 1.43: reading pace. Paragraphs (on by default, Settings > Paragraphs): lines from about 15 s of talk join one box, the Japanese together then the English, so the screen moves a paragraph at a time; reading hold: while scrolled up nothing on the page changes and the button counts "↓ N new"; small replies hidden by default (one-time switch on existing phones); "Not at our table" in a line's sheet hides that voice for the dinner (no Claude notes for it; Settings shows how many are hidden, with Show them again)
+- 1.44: test builds. Settings > Test builds lists new features to try (from `test/builds.json`) with an Open button; inside one, the version in the corner turns into an orange "TEST v1.xx" label and Settings has "Back to the main app". Nothing else on this page changed
+- 1.45 (test build `test/split/`): split view. Japanese in the top half, English in the bottom half, each scrolling on its own and holding still while scrolled up; tap a line to light up its other half, tap it again for the line sheet; Settings > Split view
+- 1.46 (test build `test/gist/`): gist view. A calm screen with Claude's "right now" gists (no extra calls), the summary so far, and the last 6 real sentences in big English with the Japanese under them; "Gist" / "All lines" button at the top; Settings > Gist view
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
@@ -85,6 +88,15 @@ The version shows next to the title. It goes up with every push.
 - 1.3: New dinner (confirm, undo, past dinners, prompt on Start)
 - 1.2: dialect setting, furigana, explanations, vocab and Anki, Ask, recap, transcript save
 - 1.1: first live version
+
+## Test builds
+
+New features can go out as test builds before they reach the main page. Each is a copy of the page at `test/<id>/index.html`, made with `node tools/make-test.mjs <page.html> <id> "<Name>" "<one line about it>"`, which also lists it in `test/builds.json` for Settings > Test builds.
+
+- Same web address as the main page, so a test build reads the Soniox and Anthropic keys saved there (read only, never changes them). On iPhone, the home screen app opens test builds inside itself, so they see the keys saved in the app. Safari and the home screen app keep separate storage, so open test builds from the one where your keys are.
+- Everything else a test build saves has its own names: settings (`dtt.test.<id>.settings`, started as a copy of the main page's), the dinner on screen (`dtt.test.<id>.transcript` and IndexedDB `dtt-test-<id>`) and its Past dinners. A test build can't change or break the main page's data. Its quick localStorage copy is kept small, because the 5 MB of localStorage is shared.
+- No service worker, so a test path can't take over the main page.
+- Settings > Test builds > Clear its data deletes a test build's settings and dinners. To retire a test build, delete its folder and its row in `builds.json`. To ship it, port the change into the root `index.html` with a new version number.
 
 ## Rebuilding the dictionary
 

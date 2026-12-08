@@ -1,0 +1,18 @@
+{
+  "builds": [
+    {
+      "id": "split",
+      "name": "Split view",
+      "version": "1.45",
+      "about": "Japanese on top, English below, each scrolling on its own. Tap a line to light up its other half.",
+      "made": "2026-12-08"
+    },
+    {
+      "id": "gist",
+      "name": "Gist view",
+      "version": "1.46",
+      "about": "A calm screen: what each conversation is about right now, the summary so far, and the last 6 real sentences, big. Gist button at the top switches back.",
+      "made": "2026-12-08"
+    }
+  ]
+}

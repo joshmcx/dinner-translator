@@ -35,6 +35,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 6px 4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{font-size:16px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ver{flex:none;font-size:11px;color:var(--mute);margin:0 4px 0 2px}
+.ver.testv{color:#fff;background:#c2410c;border-radius:6px;padding:2px 6px;font-weight:700;cursor:pointer}
+.testtag{font-size:11px;color:var(--mute);font-weight:400}
 @media(max-width:400px){header h1 .tw{display:none}}
 .dot{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
 .dot.on{background:#3fae5a;box-shadow:0 0 0 4px #3fae5a33}.dot.wait{background:#d9a227}.dot.err{background:#d23c3c}
@@ -383,6 +385,9 @@ textarea{min-height:70px;resize:vertical}
     <h3 class="sec">Past dinners</h3>
     <div class="hint">Every dinner you end is kept on this phone. Open one to read it again, export it (including for your Claude app), or delete it. <span id="pastuse"></span></div>
     <div class="past" id="pastlist"></div>
+    <h3 class="sec">Test builds</h3>
+    <div class="hint" id="testhint">New features to try before they come to this page. Your API keys come along. Settings start as a copy of yours, and a test build keeps its own dinner and Past dinners, so nothing here changes.</div>
+    <div class="past" id="testlist"><p class="sub">Looking…</p></div>
     <h3 class="sec">Credits</h3>
     <div class="hint">The word meanings you get when you tap a word come from the JMdict dictionary. The kanji details come from KANJIDIC, through kanjiapi.dev. This app uses the JMdict and KANJIDIC dictionary files. These files are the property of the Electronic Dictionary Research and Development Group (EDRDG), and are used in conformance with the Group's licence, which is Creative Commons Attribution-ShareAlike 4.0. The word files this app downloads were made from JMdict and are shared under the same licence.</div>
     <div class="credits"><a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project" target="_blank" rel="noopener">JMdict</a><a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC</a><a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">EDRDG licence</a><a href="https://kanjiapi.dev/" target="_blank" rel="noopener">kanjiapi.dev</a></div>
@@ -490,7 +495,16 @@ textarea{min-height:70px;resize:vertical}
 {
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.43"; // bump on every push
+const VERSION = "1.44"; // bump on every push
+// Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
+// Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
+// with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
+// settings, dinner on screen or Past dinners. NS is the prefix for localStorage and sessionStorage, IDB_NAME the IndexedDB.
+const BUILD = window.DTT_BUILD && /^[a-z0-9-]+$/.test(window.DTT_BUILD.id) ? window.DTT_BUILD : null;
+const ROOT = new URL(BUILD ? "../../" : "./", location.href).href; // where index.html, dict.js and dict/ of the main page live
+window.DTT_ROOT = ROOT;
+const NS = BUILD ? `dtt.test.${BUILD.id}.` : "dtt.";
+const IDB_NAME = BUILD ? `dtt-test-${BUILD.id}` : "dtt";
 const STT_MODEL = "stt-rt-v6";
 const SONIOX_PER_HOUR = 0.16; // for estimates: Soniox lists ~$0.12/hr for plain transcription; the English text adds ~$0.04 at a busy table (logs 7-8)
 // The running total bills what Soniox actually charges for: audio time ($2 per M audio tokens, ~30k tokens/hr = $0.06/hr)
@@ -512,13 +526,17 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const load = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+// A test build starts from a copy of the main page's settings, and always takes the API keys from the main page (read only).
+const MAIN_SET = BUILD ? load("dtt.settings", {}) : null;
+if (BUILD && !localStorage.getItem(NS + "settings")) save(NS + "settings", { ...MAIN_SET });
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load("dtt.settings", {}));
-if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Josh picked these in v1.12
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"" }, load((NS + "settings"), {}));
+if (BUILD) { if (MAIN_SET.sx) S.sx = MAIN_SET.sx; if (MAIN_SET.ak) S.ak = MAIN_SET.ak; }
+if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
-if (!S.v143) { S.para = true; S.backch = "hide"; S.v143 = true; localStorage.setItem("dtt.settings", JSON.stringify(S)); } // Dec 8: Josh picked paragraphs and a quieter screen (v1.43)
-const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load("dtt.transcript", {}));
+if (!S.v143) { S.para = true; S.backch = "hide"; S.v143 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Dec 8: Josh picked paragraphs and a quieter screen (v1.43)
+const T = Object.assign({ cards:[], names:{}, guesses:{}, summary:"", recap:null, spend:{soniox:0, claude:0}, seq:0 }, load((NS + "transcript"), {}));
 let st = { cur: T.cards.length - 1, last: "translation", seg: [], tId: null, bSpk: null, merge: null };
 let rec = null, demoTimer = null, running = false, startedAt = 0, tickTimer = null, rewriteTimer = null, inFlight = false, wakeLock = null;
 
@@ -667,13 +685,13 @@ function logEv(kind, ...v) {
 }
 let lastTokAt = 0;
 // Last few thousand final tokens, kept so a real dinner's stream can be sent back for tuning (Settings, Send debug log).
-const DBG = load("dtt.debug", []);
+const DBG = load((NS + "debug"), []);
 let dbgSoon = null, dbgWarned = false;
 function logTokens(tokens) {
   const t = Date.now();
   for (const k of tokens) if (k.is_final) DBG.push([t, k.translation_status || "", k.speaker || "", k.language || k.source_language || "", k.text]);
   if (DBG.length > 8000) DBG.splice(0, DBG.length - 8000);
-  if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; if (!save("dtt.debug", DBG) && !dbgWarned) { dbgWarned = true; logEv("storage", "debug-stream-full", DBG.length); } }, 5000);
+  if (!dbgSoon) dbgSoon = setTimeout(() => { dbgSoon = null; if (!save((NS + "debug"), DBG) && !dbgWarned) { dbgWarned = true; logEv("storage", "debug-stream-full", DBG.length); } }, 5000);
 }
 function onTokens(tokens) {
   if (rec && tokens.length) { const now = Date.now(); if (lastTokAt && now - lastTokAt > 15000) logEv("audio", "gap", Math.round((now - lastTokAt) / 1000)); lastTokAt = now; }
@@ -740,7 +758,7 @@ const voiceLabel = spk => voiceName(spk) || (isNaN(parseInt(spk, 10)) ? "Voice" 
 // copied to localStorage, which writes instantly, so even a sudden reload can't lose the last few seconds.
 // Saves wait until startup has picked the newest copy (liveReady), so an old copy can never overwrite a newer one.
 let saveSoon = null, saveFailed = false, liveReady = false, lsTooBig = false, lsWarned = false;
-const LS_MAX = 1500000; // characters; past this the localStorage copy is dropped and IndexedDB alone holds the dinner
+const LS_MAX = BUILD ? 200000 : 1500000; // a test build keeps it small: localStorage room is shared with the main page. // characters; past this the localStorage copy is dropped and IndexedDB alone holds the dinner
 function saveNow() {
   clearTimeout(saveSoon); saveSoon = null;
   if (!liveReady) return Promise.resolve();
@@ -749,15 +767,15 @@ function saveNow() {
   if (!lsTooBig) {
     let json = ""; try { json = JSON.stringify(d); } catch {}
     if (json.length > LS_MAX) { lsTooBig = true; logEv("storage", "too-big-for-quick-copy", json.length); }
-    else { try { localStorage.setItem("dtt.transcript", json); lsOk = true; } catch { if (!lsWarned) logEv("storage", "quick-copy-full", json.length); lsWarned = true; } }
+    else { try { localStorage.setItem((NS + "transcript"), json); lsOk = true; } catch { if (!lsWarned) logEv("storage", "quick-copy-full", json.length); lsWarned = true; } }
   }
   return livePut(d).then(() => {
-    if (!lsOk) { try { localStorage.removeItem("dtt.transcript"); } catch {} } // a stale copy would only take up room
+    if (!lsOk) { try { localStorage.removeItem((NS + "transcript")); } catch {} } // a stale copy would only take up room
     if (saveFailed) status(""); saveFailed = false;
   }).catch(e => {
     logEv("storage", "save-failed", String(e?.message || e).slice(0, 160));
     // No IndexedDB at all: the old way, where the raw debug stream makes room first.
-    if (!lsOk && !pastDB_ok) { DBG.length = 0; try { localStorage.removeItem("dtt.debug"); } catch {} lsOk = save("dtt.transcript", d); }
+    if (!lsOk && !pastDB_ok) { DBG.length = 0; try { localStorage.removeItem((NS + "debug")); } catch {} lsOk = save((NS + "transcript"), d); }
     if (!lsOk && !saveFailed) status("This phone's storage is full, so this dinner is not being saved. Save the transcript when you stop, then delete a past dinner.", "err");
     saveFailed = !lsOk;
   });
@@ -801,7 +819,7 @@ async function liveInit() {
 function persist() { if (!saveSoon) saveSoon = setTimeout(saveNow, running ? 15000 : 800); }
 let leaving = false; // a reload tears down the mic; that must not count as Stop
 addEventListener("pageshow", e => { if (e.persisted) leaving = false; }); // page came back from the back/forward cache: Stop must work again
-addEventListener("pagehide", () => { if (running && rec) { logEv("audio", "pagehide"); sessionStorage.setItem("dtt.resume", "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
+addEventListener("pagehide", () => { if (running && rec) { logEv("audio", "pagehide"); sessionStorage.setItem((NS + "resume"), "1"); billSoniox(); saveNow(); } leaving = true; if (saveSoon) saveNow(); });
 // Hiding comes before pagehide and gives an IndexedDB write time to finish, so save then whenever there is anything new.
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && (saveSoon || running)) saveNow(); });
 // Soniox sends results many times a second. Draw at most 4 times a second while listening.
@@ -1012,7 +1030,7 @@ function updateBar() {
   $("savesub").textContent = "A text file of the transcript for Files, Notes or email, or for your Claude app." + off;
   $("newsub").textContent = "Moves this dinner to Past dinners in Settings and clears the screen for the next one." + off;
 }
-function setBarHidden(h) { barPeek = false; S.barhide = h; logEv("set", "barhide", h); save("dtt.settings", S); updateBar(); }
+function setBarHidden(h) { barPeek = false; S.barhide = h; logEv("set", "barhide", h); save((NS + "settings"), S); updateBar(); }
 // How far the English runs behind: time from a line's last Japanese word to its English sentence ending, median of recent lines.
 const lags = [];
 function noteLag(ms) { if (ms < 0 || ms > 60000 || demoMode) return; logEv("lag", Math.round(ms)); lags.push(ms); if (lags.length > 9) lags.shift(); }
@@ -1519,7 +1537,7 @@ const WORDS_SCHEMA = obj({ words: arr(obj({ surface: str, base: str, reading: st
 const EXPLAIN_SCHEMA = obj({ standard: str, literal: str, points: arr(obj({ form: str, explanation: str })) });
 const KANJI_SCHEMA = obj({ meanings: arr(str), on_readings: arr(str), kun_readings: arr(str), stroke_count: { type: "integer" }, note: str });
 const KANJI_ONE = new RegExp(KANJI);
-let K = load("dtt.kanji", {});
+let K = load((NS + "kanji"), {});
 let lineCard = null, selWord = -1, selKanji = "", tapIndex = -1, wordsBusy = false, kanjiBusy = false, kanjiErr = "";
 let DICT = null, dictState = "", dictTries = 0, askMsg = ""; // dictState: "" | "loading" | "ready" | "failed"
 const localWords = new Map(); // card id -> { ja, toks }. Not saved with the dinner: it takes a few ms to redo.
@@ -1529,7 +1547,7 @@ const NEED_KEY = "Add your Anthropic key in Settings to ask Claude.";
 // dict.js is fetched on first use. A copy is kept next to the word files, so a lookup still works if the signal
 // has dropped since the page was opened (the browser's own copy goes stale after ten minutes).
 async function importDict() {
-  const url = new URL(`dict.js?v=${VERSION}${dictTries ? "&r=" + dictTries : ""}`, location.href).href;
+  const url = new URL(`dict.js?v=${VERSION}${dictTries ? "&r=" + dictTries : ""}`, ROOT).href;
   try {
     const m = await import(url);
     caches.open("dtt-dict").then(async ch => { await ch.put("dict.js", await fetch(url)); }).catch(() => {});
@@ -1719,7 +1737,7 @@ async function loadKanji(ch) {
       K[ch] = { ...out, src: "claude" };
     } catch (e2) { kanjiErr = `Could not look up ${ch}: ${errText(e2)}`; }
   }
-  try { localStorage.setItem("dtt.kanji", JSON.stringify(K)); } catch {}
+  try { localStorage.setItem((NS + "kanji"), JSON.stringify(K)); } catch {}
   kanjiBusy = false; renderLine();
 }
 // Find which character of the line was tapped on a slip, so the sheet can open on that word.
@@ -2131,7 +2149,7 @@ function openSettings() {
   if (!$("dialect").value) $("dialect").value = "other";
   $("para").checked = S.para !== false; renderHidden();
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
-  $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast();
+  $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast(); renderTests();
   $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${TABLE_N[S.tableN]}, ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
   $("dlg").showModal();
 }
@@ -2143,7 +2161,7 @@ function logSettings(before) { const now = setSnap(); for (const k in now) if (n
 $("form").addEventListener("submit", () => {
   const before = setSnap();
   for (const k of FIELDS) S[k] = $(k).value.trim();
-  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.chef = $("chef").checked; S.asktable = $("asktable").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save("dtt.settings", S); applyTheme(); logSettings(before);
+  S.notes = $("notes").checked; S.better = $("better").checked; S.summary = $("summary").checked; S.chef = $("chef").checked; S.asktable = $("asktable").checked; S.autorecap = $("autorecap").checked; S.rewrites = $("rwon").checked; S.spk = $("spkmode").value; S.fast = $("fast").checked; save((NS + "settings"), S); applyTheme(); logSettings(before);
   $("needkeys").style.display = S.sx && S.ak ? "none" : "";
   if (running) scheduleRewrite();
   render();
@@ -2219,15 +2237,15 @@ function shareFull(msgEl, D = T) {
 const saveDebug = msgEl => shareFile(debugJSON(), `dinner-debug-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`, "application/json", msgEl, "Send it in the project chat.");
 $("dbgbtn").onclick = () => saveDebug($("dbgmsg"));
 // The Reading part of Settings applies each change the moment it is tapped (no Save needed), so the effect shows at once.
-$("furi").addEventListener("change", () => { S.furi = $("furi").checked; logEv("set", "furi", S.furi); save("dtt.settings", S); estimate(); render(); queueQuick(); });
+$("furi").addEventListener("change", () => { S.furi = $("furi").checked; logEv("set", "furi", S.furi); save((NS + "settings"), S); estimate(); render(); queueQuick(); });
 $("barhide").addEventListener("change", () => setBarHidden($("barhide").checked));
 // Small replies: hiding is display-only (a class on the page). The line being read stays where it is on screen.
-$("para").addEventListener("change", () => { S.para = $("para").checked; logEv("set", "para", S.para); save("dtt.settings", S); holdView(() => { applyView(); fullRedraw(); }, true); });
+$("para").addEventListener("change", () => { S.para = $("para").checked; logEv("set", "para", S.para); save((NS + "settings"), S); holdView(() => { applyView(); fullRedraw(); }, true); });
 function renderHidden() { const n = (T.hideSpk || []).length; $("hidvoices").style.display = n ? "" : "none"; $("hidvtxt").textContent = `${n} voice${n === 1 ? " is" : "s are"} hidden for this dinner ("Not at our table").`; }
 $("unhide").onclick = () => { T.hideSpk = []; logEv("voice", "*", "shown"); persist(); renderHidden(); fullRedraw(); };
-$("backch").addEventListener("change", () => { S.backch = $("backch").value; logEv("set", "backch", S.backch); save("dtt.settings", S); holdView(() => { applyView(); render(); }, true); });
-$("theme").addEventListener("change", () => { S.theme = $("theme").value; logEv("set", "theme", S.theme); save("dtt.settings", S); applyTheme(); });
-$("spkmode").addEventListener("change", () => { S.spk = $("spkmode").value; logEv("set", "spk", S.spk); save("dtt.settings", S); render(); });
+$("backch").addEventListener("change", () => { S.backch = $("backch").value; logEv("set", "backch", S.backch); save((NS + "settings"), S); holdView(() => { applyView(); render(); }, true); });
+$("theme").addEventListener("change", () => { S.theme = $("theme").value; logEv("set", "theme", S.theme); save((NS + "settings"), S); applyTheme(); });
+$("spkmode").addEventListener("change", () => { S.spk = $("spkmode").value; logEv("set", "spk", S.spk); save((NS + "settings"), S); render(); });
 const SIZES = [0.55, 0.65, 0.75, 0.85, 1, 1.15, 1.3];
 function applyView() {
   document.documentElement.style.setProperty("--fs", S.fs);
@@ -2237,8 +2255,8 @@ function applyView() {
 function renderSizes() {
   $("sizes").innerHTML = SIZES.map(f => `<button type="button" data-fs="${f}" class="${f === S.fs ? "on" : ""}" style="font-size:${Math.round(18 * f)}px" aria-label="Text size ${Math.round(f * 100)}%">あA</button>`).join("");
 }
-$("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; S.fs = Number(b.dataset.fs); logEv("set", "fs", S.fs); save("dtt.settings", S); holdView(applyView); renderSizes(); });
-$("compact").addEventListener("change", () => { S.compact = $("compact").checked; logEv("set", "compact", S.compact); save("dtt.settings", S); holdView(applyView); });
+$("sizes").addEventListener("click", e => { const b = e.target.closest("[data-fs]"); if (!b) return; S.fs = Number(b.dataset.fs); logEv("set", "fs", S.fs); save((NS + "settings"), S); holdView(applyView); renderSizes(); });
+$("compact").addEventListener("change", () => { S.compact = $("compact").checked; logEv("set", "compact", S.compact); save((NS + "settings"), S); holdView(applyView); });
 let touching = false;
 $("main").addEventListener("touchstart", () => { touching = true; }, { passive: true });
 $("main").addEventListener("scroll", e => { if (Math.abs(e.target.scrollTop - ownScroll) < 2) { ownScroll = -1; return; } if (touching) followUntil = 0; lastScroll = Date.now(); }, { passive: true });
@@ -2276,12 +2294,12 @@ let pastDB = null, pastDB_ok = false, PL = [];
 function openPastDB() {
   return pastDB || (pastDB = new Promise((res, rej) => {
     if (!window.indexedDB) return rej(new Error("no IndexedDB"));
-    const r = indexedDB.open("dtt", 1);
+    const r = indexedDB.open(IDB_NAME, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore("meta", { keyPath: "id" }); r.result.createObjectStore("data"); };
     r.onsuccess = () => { pastDB_ok = true; res(r.result); }; r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error("storage blocked"));
   }).catch(e => { console.warn("IndexedDB unavailable, using localStorage", e); return null; }));
 }
-const lsPast = () => load("dtt.past", []);
+const lsPast = () => load((NS + "past"), []);
 const pastMeta = (id, d) => {
   const cs = d.cards, t0 = cs[0]?.t0 || cs[0]?.ts || id, t1 = cs.at(-1)?.ts || t0;
   return { id, at: Date.now(), title: dinnerTitle(d), n: cs.length, mins: Math.round((t1 - t0) / 60000), cost: (d.spend?.soniox || 0) + (d.spend?.claude || 0) };
@@ -2295,7 +2313,7 @@ async function pastAdd(d) {
     await txDone(t);
   } else {
     const a = lsPast(); a.unshift({ ...meta, data: d });
-    if (!save("dtt.past", a)) throw new Error("This phone's storage for the page is full. Delete a past dinner first.");
+    if (!save((NS + "past"), a)) throw new Error("This phone's storage for the page is full. Delete a past dinner first.");
   }
   PL.unshift(meta); renderPast();
   navigator.storage?.persist?.().catch(() => {});
@@ -2309,16 +2327,16 @@ async function pastGet(id) {
 async function pastDel(id) {
   const db = await openPastDB();
   if (db) { const t = db.transaction(["meta", "data"], "readwrite"); t.objectStore("meta").delete(id); t.objectStore("data").delete(id); await txDone(t); }
-  else save("dtt.past", lsPast().filter(m => m.id !== id));
+  else save((NS + "past"), lsPast().filter(m => m.id !== id));
   PL = PL.filter(m => m.id !== id); renderPast();
 }
 async function pastInit() {
   const db = await openPastDB();
   PL = db ? await reqP(db.transaction("meta").objectStore("meta").getAll()) : lsPast().map(({ data, ...m }) => m);
   // Before v1.35, cleared dinners were kept in localStorage (last 3). Move them over once IndexedDB has them.
-  const old = load("dtt.archive", []);
+  const old = load((NS + "archive"), []);
   if (db && old.length) {
-    try { for (const o of old.slice().reverse()) if (o?.data?.cards?.length) await pastAdd({ ...o.data, state: "" }); localStorage.removeItem("dtt.archive"); }
+    try { for (const o of old.slice().reverse()) if (o?.data?.cards?.length) await pastAdd({ ...o.data, state: "" }); localStorage.removeItem((NS + "archive")); }
     catch (e) { console.warn("past dinner move failed", e); }
   }
   PL.sort((a, b) => b.id - a.id); renderPast();
@@ -2413,7 +2431,7 @@ function openVoice(spk) {
 function setVoiceName(spk, name) {
   name = String(name || "").replace(/\s+/g, " ").trim().slice(0, 20);
   if (!T.namedByHand) { T.names = {}; T.namedByHand = true; }
-  if (name) { T.names[spk] = name; S.voiceNames = [name, ...(S.voiceNames || []).filter(n => n !== name)].slice(0, 12); save("dtt.settings", S); }
+  if (name) { T.names[spk] = name; S.voiceNames = [name, ...(S.voiceNames || []).filter(n => n !== name)].slice(0, 12); save((NS + "settings"), S); }
   else delete T.names[spk];
   logEv("voice", spk, name ? "named" : "cleared"); // which voice and when, never the name itself
   render(); saveNow();
@@ -2500,7 +2518,7 @@ function applySetup() {
   if (ready) { S.tableN = setupN; S.tablePlace = setupP; }
   S.tableKeep = keep;
   if (ready && !keep) { for (const p of tablePlan(setupN, setupP)) S[p.k] = p.v; S.tableSet = tableNow(); } // remembered, to notice hand changes later
-  save("dtt.settings", S); logEv("set", "table", setupN, setupP, !ready ? "skipped" : keep ? "kept own settings" : "tuned"); logSettings(before);
+  save((NS + "settings"), S); logEv("set", "table", setupN, setupP, !ready ? "skipped" : keep ? "kept own settings" : "tuned"); logSettings(before);
   setupDone = true; // asked once per new dinner: what is changed by hand in Settings after this stays for the dinner
   if (running) scheduleRewrite();
   applyView(); render();
@@ -2580,6 +2598,40 @@ $("list").addEventListener("click", e => {
 
 $("needkeys").style.display = S.sx && S.ak ? "none" : "";
 $("ver").textContent = `v${VERSION}`;
+// Test builds: a list in Settings (from test/builds.json next to the main page), and in a test build a label that says so.
+if (BUILD) {
+  $("ver").textContent = `TEST v${VERSION}`; $("ver").classList.add("testv"); $("ver").title = `Test build: ${BUILD.name}`;
+  $("ver").onclick = () => { openSettings(); setTimeout(() => $("testhint").scrollIntoView({ block: "start" }), 60); };
+  document.title = `TEST ${BUILD.name} · ` + document.title;
+  $("testhint").innerHTML = `You are in the test build <b>${esc(BUILD.name)}</b>, v${esc(VERSION)}. It uses the API keys from the main app. Its settings, dinner and Past dinners are its own: the main app doesn't see them. Pause before you switch.`;
+}
+let TB = null;
+async function renderTests() {
+  try { if (!TB) TB = (await (await fetch(`${ROOT}test/builds.json?t=${Date.now()}`, { cache: "no-store" })).json()).builds || []; } catch { TB = TB || []; }
+  const rows = [];
+  if (BUILD) rows.push(`<div class="word"><div class="w">Main app<div class="sub">The everyday page</div></div><div class="acts2"><button type="button" data-tgo="${esc(ROOT)}">Back to the main app</button></div></div>`);
+  for (const b of TB) {
+    if (!/^[a-z0-9-]+$/.test(b.id || "")) continue;
+    const here = BUILD?.id === b.id, has = !!localStorage.getItem(`dtt.test.${b.id}.settings`);
+    rows.push(`<div class="word" data-tid="${esc(b.id)}"><div class="w">${esc(b.name)} <span class="testtag">v${esc(b.version)}</span><div class="sub">${esc(b.about || "")}</div></div>
+      <div class="acts2">${here ? '<button type="button" disabled>You are here</button>' : `<button type="button" data-tgo="${esc(ROOT)}test/${esc(b.id)}/">Open</button>`}${has && !here ? '<button type="button" data-tclr class="del">Clear its data</button>' : ""}</div></div>`);
+  }
+  $("testlist").innerHTML = rows.length ? rows.join("") : '<p class="sub">None right now.</p>';
+}
+$("testlist").addEventListener("click", async e => {
+  const go = e.target.closest("[data-tgo]"), clr = e.target.closest("[data-tclr]");
+  if (go) {
+    if (running) { go.textContent = "Pause first"; setTimeout(() => renderTests(), 2500); return; }
+    await saveNow(); location.href = go.dataset.tgo; return;
+  }
+  if (clr) {
+    if (!clr.classList.contains("sure")) { clr.classList.add("sure"); clr.textContent = "Tap again: deletes its dinners"; setTimeout(() => { clr.classList.remove("sure"); clr.textContent = "Clear its data"; }, 4000); return; }
+    const id = clr.closest("[data-tid]").dataset.tid, pre = `dtt.test.${id}.`;
+    for (const k of Object.keys(localStorage)) if (k.startsWith(pre)) localStorage.removeItem(k);
+    try { indexedDB.deleteDatabase(`dtt-test-${id}`); } catch {}
+    renderTests();
+  }
+});
 // The home screen app has no reload button, so look for a newer build now and then and offer it.
 async function checkUpdate() {
   try {
@@ -2594,7 +2646,7 @@ async function checkUpdate() {
 // Update: pause (saves the dinner), reload, and pick the same dinner back up without a tap.
 async function updateNow() {
   $("upddlg").close();
-  if (running && rec) { sessionStorage.setItem("dtt.resume", "1"); status("Updating…"); await stopAll(true); }
+  if (running && rec) { sessionStorage.setItem((NS + "resume"), "1"); status("Updating…"); await stopAll(true); }
   await saveNow(); location.reload();
 }
 $("updbtn").onclick = () => { $("updtxt").textContent = `Version ${$("updbtn").dataset.v} is ready.` + (running && rec ? " It will pause, reload, and keep listening to the same dinner." : " Your dinner stays as it is."); $("upddlg").showModal(); };
@@ -2607,7 +2659,7 @@ liveInit().then(() => {
   if (T.state === "live") T.state = "paused";
   render(); saveNow();
   if (T.state === "paused" && realCards().length) status("Paused. Tap Resume to keep going with the same dinner.");
-  if (sessionStorage.getItem("dtt.resume")) { sessionStorage.removeItem("dtt.resume"); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
+  if (sessionStorage.getItem((NS + "resume"))) { sessionStorage.removeItem((NS + "resume")); if (T.state === "paused" && S.sx && S.ak) { status("Updated to v" + VERSION + ". Picking the dinner back up…"); startLive(); } }
 });
 window.__dtt = { T, PL: () => PL, debugJSON, claudeFull, saveNow, startLive, onTokens, runRewrite, exportText, claudeExport, studyDeck, studyFile, st: () => st, anchorNow, anchorSlow };
 }
