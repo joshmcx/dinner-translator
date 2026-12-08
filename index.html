@@ -32,14 +32,15 @@ LAYOUT: top bar, scrolling slips, big thumb buttons at the bottom, sheets for ev
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Noto Sans JP",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 6px 4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:calc(env(safe-area-inset-top) + 4px) 6px 4px 14px;background:var(--bg);border-bottom:1px solid var(--line)}
 header h1{font-size:16px;margin:0 0 0 6px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ver{flex:none;font-size:11px;color:var(--mute);margin:0 4px 0 2px}
 .ver.testv{color:#fff;background:#c2410c;border-radius:6px;padding:2px 6px;font-weight:700;cursor:pointer}
 .testtag{font-size:11px;color:var(--mute);font-weight:400}
 @media(max-width:400px){header h1 .tw{display:none}}
-.pill{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;margin-left:2px}
-.pill .ck{font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.devrow{flex:0 0 100%;order:9;display:flex;gap:10px;font-size:11px;line-height:1.3;color:var(--mute);padding:0 0 2px 20px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}.devrow .ver{margin:0}.devrow #lag:empty{display:none}
+.pill{flex:1;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;padding-left:5px;margin-left:-3px}
+.pill .ck{flex:none;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
 body:not(.dev) .devonly{display:none!important}
 .pick.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 .keyrow{display:flex;gap:6px}.keyrow input{flex:1}.keyrow button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:600;cursor:pointer}
@@ -143,8 +144,9 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #foryou .fr{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap}
 #foryou .fr button{flex:1 1 40%;min-width:0;text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:5px 8px;font-size:15px;cursor:pointer}
 #foryou .fr button span{display:block;font-size:12px;color:var(--mute)}
-#justnow{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 66px);z-index:4;display:none;padding:6px 10px 6px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 6px 18px #0003;max-height:45vh;overflow:auto}
-body.barhid #justnow{bottom:calc(env(safe-area-inset-bottom) + 8px)}
+/* v1.60: docked between the lines and the buttons, in the page flow, so it takes room from the list instead of covering it. */
+#justnow{flex:none;margin:0 8px 6px;z-index:4;display:none;padding:6px 10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--slip);box-shadow:0 -4px 12px #0002;max-height:30vh;overflow:auto}
+body.barhid #justnow{margin-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 #justnow .jh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 #justnow.show{display:block}
 #justnow .jx{flex:1}
@@ -335,11 +337,10 @@ textarea{min-height:70px;resize:vertical}
 <body>
 <header>
   <div class="pill" id="pill"><span class="dot" id="dot"></span><span id="pillst">Not listening</span><span class="ck" id="clock"></span></div>
-  <span class="ver devonly" id="ver"></span>
-  <div class="meta devonly"><div id="lag"></div><div id="spend">$0.000</div></div>
   <button class="icon devonly" id="repbtn" aria-label="Report a problem to Claude"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/><path d="M12 8v4.5"/><path d="M12 15.8v.2"/></svg></button>
   <button class="icon" id="viewbtn" aria-label="Change the view">Lines</button>
   <button class="icon" id="gear" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  <div class="devrow devonly"><span class="ver" id="ver"></span><span id="lag"></span><span id="spend">$0.000</span></div>
 </header>
 <div id="foryou" role="status" aria-live="assertive"></div>
 <div id="nowbar" style="display:none"></div>
@@ -357,6 +358,7 @@ textarea{min-height:70px;resize:vertical}
     <button id="firstopen" class="needk">Set up</button> <button id="demo">Play demo</button>
   </div>
 </main>
+<div id="justnow" aria-label="Just now"></div>
 <div class="bar">
   <button class="ghost" id="hidebar" aria-label="Hide these buttons" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ghost" id="morebtn">More</button>
@@ -644,7 +646,6 @@ textarea{min-height:70px;resize:vertical}
 <dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
   <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
 
-<div id="justnow" aria-label="Just now"></div>
 <button type="button" class="jump" id="jump">↓ New lines</button>
 
 <div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
@@ -655,7 +656,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.58"; // bump on every push
+const VERSION = "1.60"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1784,7 +1785,8 @@ function renderForYou() {
 }
 function renderJustNow() {
   const el = $("justnow");
-  if (S.justnow === false || gistOn() || splitOn()) { if (jnSig) { jnSig = ""; el.classList.remove("show"); el.innerHTML = ""; } return; }
+  const m = $("main"), up = Date.now() >= followUntil && m.scrollHeight - m.scrollTop - m.clientHeight > 200; // only while you have scrolled up to read
+  if (S.justnow === false || gistOn() || splitOn() || !up) { if (jnSig || el.classList.contains("show")) { jnSig = ""; el.classList.remove("show"); el.innerHTML = ""; document.body.style.setProperty("--jnh", "0px"); } return; }
   const now = Date.now(), hid = new Set(T.hideSpk || []), out = [];
   for (let i = T.cards.length - 1; i >= 0 && out.length < JN_MAX; i--) {
     const c = T.cards[i], t = c.oEnd || c.ts;
