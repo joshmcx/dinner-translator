@@ -30,7 +30,7 @@ function parseTier(name, u8) {
 }
 async function fetchTier(name, onProgress) {
   // (offline, this file itself can come out of the cache as a blob, and then its own address is no use as a base)
-  const f = FILES[name], url = new URL(`${f.url}?v=${VER}`, import.meta.url.startsWith("blob:") ? document.baseURI : import.meta.url).href;
+  const f = FILES[name], url = new URL(`${f.url}?v=${VER}`, import.meta.url.startsWith("blob:") ? (globalThis.DTT_ROOT || document.baseURI) : import.meta.url).href;
   let cache = null, hit = null;
   try { cache = await caches.open(CACHE); hit = await cache.match(url); } catch {}
   if (hit) {
