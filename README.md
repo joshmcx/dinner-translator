@@ -93,6 +93,8 @@ The version shows next to the title. It goes up with every push.
 - 1.56: sheets open with nothing focused, so no orange ring on the first choice (What is it for?, View, setup sheets); the View choice in Settings reads just Lines / Split / Gist with a short hint.
 - 1.57: Gist fixes from Josh's report: lines said in English show once (not twice); "So far" shows 3 lines with a "Read all" link instead of a half-cut line; when not listening, "Right now" becomes "When it last listened" with the age in hours or days.
 - 1.58: the demo always uses its own sample answers (better English, notes, the gist, "That was for you"), with or without an Anthropic key, so it shows the same in Lines, Split and Gist; before, with a key it waited on real Claude and Gist never got its summary in the demo's 20 seconds.
+- 1.59: with Developer details on, the version, lag and cost sit in a thin second row under the header, so the listening light and timer never overlap them on a phone.
+- 1.60: "Just now" only shows while you have scrolled up to read (never at the newest line), and it docks between the lines and the buttons, taking room from the list instead of covering it.
 - 1.7: switch to turn off Claude rewrites (Soniox only, about $0.12/hr); taps still use Claude on demand
 - 1.6: text size (Aa button), compact slips, auto-scroll pauses while reading with a New lines button
 - 1.5: tap a word for its definition, tap a kanji for meanings and readings; vocab saving moved to a star on the word
