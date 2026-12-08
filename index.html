@@ -133,7 +133,9 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #foryou.show{display:block}
 #foryou.chip{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border-width:1px;border-radius:99px;font-size:14px}
 #foryou.chip .fcl{flex:none;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#c2410c}
-#foryou.chip .fct{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#foryou.chip .fct{flex:1;min-width:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3;font-weight:600}
+#foryou.chip{border-radius:12px;background:var(--slip)}#foryou.chip.fresh{background:color-mix(in srgb,#e0662f 16%,var(--bg));border-width:2px}
+#foryou .fmore{flex:none;font-size:12px;font-weight:600;color:#c2410c}
 #foryou.chip button{border:0;background:transparent;font-size:16px;color:var(--mute);padding:2px 6px;cursor:pointer}
 .slip.flash>.en,.slip.flash>.ja,#split .sl.flash{background:color-mix(in srgb,#e0662f 30%,transparent);transition:background 1.5s}
 #foryou .fh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#c2410c}
@@ -146,7 +148,6 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #foryou .fr button span{display:block;font-size:12px;color:var(--mute)}
 /* v1.60: docked between the lines and the buttons, in the page flow, so it takes room from the list instead of covering it. */
 #justnow{flex:none;margin:0 8px 6px;z-index:4;display:none;padding:6px 10px 6px;border:1px solid var(--line);border-radius:12px;background:var(--slip);box-shadow:0 -4px 12px #0002;max-height:30vh;overflow:auto}
-body.barhid #justnow{margin-bottom:calc(env(safe-area-inset-bottom) + 50px)}
 #justnow .jh{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
 #justnow.show{display:block}
 #justnow .jx{flex:1}
@@ -332,6 +333,13 @@ textarea{min-height:70px;resize:vertical}
 .tl{padding-left:0;list-style:none}.tl li{margin:4px 0}
 .adv{margin-top:18px;border-top:1px solid var(--line);padding-top:10px}.adv summary{font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
 @media (prefers-reduced-motion:no-preference){.grp.fresh{animation:in .25s ease-out}@keyframes in{from{transform:translateY(6px);opacity:0}}.en.swap{animation:sw .5s ease-out}@keyframes sw{from{background:#e0662f33}}}
+/* v1.61: the New lines button and the show-buttons button sit in their own row above the buttons, in the page flow,
+   so they never cover a line. The row only takes room when one of them is showing. */
+#botrow{flex:none;display:none;align-items:center;justify-content:center;gap:8px;padding:4px 8px;position:relative;min-height:44px}
+#botrow:has(.jump.show),body.barhid #botrow{display:flex}
+#botrow .jump{position:static;transform:none;bottom:auto;left:auto;min-height:36px;box-shadow:none}
+#botrow #barshow{position:absolute;right:4px;top:50%;transform:translateY(-50%);bottom:auto}
+body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 </style>
 </head>
 <body>
@@ -359,13 +367,14 @@ textarea{min-height:70px;resize:vertical}
   </div>
 </main>
 <div id="justnow" aria-label="Just now"></div>
+<div id="botrow"><button type="button" class="jump" id="jump">↓ New lines</button><button type="button" id="barshow" aria-label="Show the buttons"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button></div>
 <div class="bar">
   <button class="ghost" id="hidebar" aria-label="Hide these buttons" style="display:none"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="ghost" id="morebtn">More</button>
   <button class="ghost" id="pausebtn" style="display:none">Pause</button>
   <button class="go" id="go">Start listening</button>
 </div>
-<button type="button" id="barshow" aria-label="Show the buttons"><span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+
 
 <dialog id="moredlg"><form method="dialog"><div class="sheet"><h2>More</h2>
   <div class="savelist" id="morelist" style="margin-top:0">
@@ -646,7 +655,6 @@ textarea{min-height:70px;resize:vertical}
 <dialog id="upddlg"><form method="dialog"><div class="sheet"><h2>Update available</h2><p id="updtxt"></p></div>
   <div class="foot"><button value="later">Later</button><button type="button" id="updgo" class="pri">Update now</button></div></form></dialog>
 
-<button type="button" class="jump" id="jump">↓ New lines</button>
 
 <div class="toast" id="toast" role="status"><span id="toastmsg"></span><button type="button" id="toastbtn">Undo</button></div>
 
@@ -656,7 +664,7 @@ textarea{min-height:70px;resize:vertical}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.60"; // bump on every push
+const VERSION = "1.61"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1745,7 +1753,7 @@ $("chimex").onclick = () => { use("chime-close"); hideChime(); };
 // The box holds the newest line Claude flagged as said to him, for a minute or until ✕. The strip holds the last few
 // lines worth a glance (Claude's "key", or before it answers: a question or a longer sentence), 30 s each.
 const FY_HOLD = 60e3, FY_FULL = 15e3, JN_HOLD = 30e3, JN_MAX = 3;
-let fyCard = null, fyAt = 0, fyOpen = 0, jnSig = "", fySig = "";
+let fyBig = false, fyCard = null, fyAt = 0, fyOpen = 0, jnSig = "", fySig = "";
 // Your name in the line is the surest sign it's for you, and checking it here is free and instant (Claude adds replies later).
 const KANA_HON = /(くん|君|さん|ちゃん|様|さま|-?san|-?kun|-?chan)$/i;
 function myNames() {
@@ -1770,17 +1778,19 @@ function checkNames() {
 const markUnsure = (c, txt) => { let h = esc(txt); for (const w of new Set(c.lc || [])) if (w.length) h = h.split(esc(w)).join(`<u>${esc(w)}</u>`); return h; };
 const shownEn = c => enSource(c) ? (c.ja + c.jaP).trim() : c.rw && S.better !== false ? c.rw.en : (c.en + c.enP).trim();
 const agoTxt = t => { const s = Math.round((Date.now() - t) / 1000); return s < 10 ? "just now" : s < 60 ? `${s} s ago` : `${Math.round(s / 60)} min ago`; };
-function showForYou(c) { fyCard = c; fyAt = fyOpen = Date.now(); renderForYou(); }
+function showForYou(c) { fyCard = c; fyBig = false; fyAt = fyOpen = Date.now(); renderForYou(); }
 function renderForYou() {
   const el = $("foryou"), c = fyCard, on = !!c && S.foryou !== false && Date.now() - fyAt < FY_HOLD && !(T.hideSpk || []).includes(c.spk);
   if (!on) { if (el.classList.contains("show")) { el.classList.remove("show", "chip"); el.innerHTML = ""; fySig = ""; } return; }
-  const chip = Date.now() - fyOpen > FY_FULL, sig = [c.id, chip, shownEn(c), c.replies?.length, chip ? "" : agoTxt(c.oEnd || c.ts)].join("|");
+  // v1.61 (Josh: "I need to be able to see what's happening now above all"): a slim row by default, never the big box
+  // on its own. Orange for the first 15 s, then quieter. Tap it for the Japanese and the replies.
+  const chip = !fyBig, fresh = Date.now() - fyAt < FY_FULL, sig = [c.id, chip, fresh, shownEn(c), c.replies?.length, chip ? "" : agoTxt(c.oEnd || c.ts)].join("|");
   if (sig === fySig) return; fySig = sig;
-  el.classList.toggle("chip", chip);
-  if (chip) { el.innerHTML = `<span class="fcl">For you</span> <span class="fct">${esc(shownEn(c) || c.ja.trim())}</span><button type="button" data-fx aria-label="Close">✕</button>`; el.classList.add("show"); return; }
+  el.classList.toggle("chip", chip); el.classList.toggle("fresh", chip && fresh);
+  if (chip) { el.innerHTML = `<span class="fcl">For you</span> <span class="fct">${esc(shownEn(c) || c.ja.trim())}</span>${c.replies?.length ? '<span class="fmore">Replies</span>' : ""}<button type="button" data-fx aria-label="Close">✕</button>`; el.classList.add("show"); return; }
   el.innerHTML = `<div class="fh">For you <span class="ago">${agoTxt(c.oEnd || c.ts)}</span><button type="button" data-fx aria-label="Close">✕</button></div>
     <div class="fe">${esc(shownEn(c) || "…")}</div><div class="fj" lang="ja">${markUnsure(c, c.ja.trim())}</div>
-    ${c.replies?.length ? `<div class="fr">${c.replies.map((r, i) => `<button type="button" data-fr="${i}"><b lang="ja">${esc(r.ja)}</b><span>${esc(r.kana && r.kana.replace(/[。、？！?!.\s]/g, "") !== r.ja.replace(/[。、？！?!.\s]/g, "") ? r.kana + " · " : "")}${esc(r.en)}</span></button>`).join("")}</div>` : ""}`;
+    ${c.replies?.length ? `<div class="fr">${c.replies.map((r, i) => `<button type="button" data-fr="${i}"><b lang="ja">${esc(plainNote(r.ja))}</b><span>${esc(r.kana && plainNote(r.kana).replace(/[。、？！?!.\s]/g, "") !== plainNote(r.ja).replace(/[。、？！?!.\s]/g, "") ? plainNote(r.kana) + " · " : "")}${esc(r.en)}</span></button>`).join("")}</div>` : ""}`;
   el.classList.add("show");
 }
 function renderJustNow() {
@@ -1825,8 +1835,8 @@ $("foryou").addEventListener("click", e => {
   if (e.target.closest("[data-fx]")) { logEv("tap", "foryou-close", fyCard?.id); fyCard = null; renderTop(); return; }
   const b = e.target.closest("[data-fr]"); if (b && fyCard?.replies?.[b.dataset.fr]) { logEv("tap", "foryou-reply", fyCard.id); speak(fyCard.replies[b.dataset.fr].ja); return; }
   if (!fyCard) return;
-  if ($("foryou").classList.contains("chip")) { logEv("tap", "foryou-expand", fyCard.id); fyOpen = Date.now(); renderTop(); return; }
-  logEv("tap", "foryou-open", fyCard.id); jumpToLine(fyCard);
+  if ($("foryou").classList.contains("chip")) { logEv("tap", "foryou-expand", fyCard.id); fyBig = true; fyOpen = Date.now(); renderTop(); return; }
+  logEv("tap", "foryou-open", fyCard.id); fyBig = false; renderTop(); jumpToLine(fyCard);
 });
 // Take the reader to a line in the transcript and flash it (Gist has no transcript: the line sheet opens instead).
 function jumpToLine(c) {
