@@ -615,7 +615,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   <label id="setupnlbl" style="margin-top:0">How many people at the table?</label>
   <div class="pick" id="setupn" role="group" aria-labelledby="setupnlbl"><button type="button" data-v="2">2</button><button type="button" data-v="4">3 to 4</button><button type="button" data-v="6">5 to 6</button><button type="button" data-v="7">7 or more</button></div>
   <label id="setupplbl">Where?</label>
-  <div class="pick" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button><button type="button" data-v="solo">Alone, with staff</button><button type="button" data-v="meet">A meeting</button></div>
+  <div class="pick" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button><button type="button" data-v="solo">Just me, with staff</button><button type="button" data-v="meet">A meeting</button></div>
   <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Open Settings</button></div>
   <ul class="setlist" id="setuplist"></ul>
   <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
@@ -667,7 +667,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.62"; // bump on every push
+const VERSION = "1.63"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -2650,7 +2650,7 @@ function openSettings() {
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast(); renderTests();
   $("devon").checked = !!S.dev; renderPreset();
-  $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${TABLE_N[S.tableN]}, ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
+  $("setuplast").textContent = "Opens the same sheet now. Also works in the middle of a dinner, if more people turn up." + (S.tableN && S.tablePlace ? ` Last answer: ${S.tablePlace === "solo" ? "just you" : TABLE_N[S.tableN] + ","} ${TABLE_P[S.tablePlace]}${S.tableKeep ? ", own settings kept" : ""}.` : "");
   $("dlg").showModal();
 }
 $("dialect").addEventListener("change", syncOther);
@@ -3137,7 +3137,7 @@ $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false
 // exactly what it sets and why, and marks each line that differs from the setting as it is now. It only touches Speakers (colors with name labels at a small table, off at a big one), small replies, the summary timing and chef cards: never the reading
 // choices, notes, Better English, the model or the keys. The last answers are remembered, so a repeat dinner is two taps.
 const TABLE_N = { "2": "2 people", "4": "3 to 4 people", "6": "5 to 6 people", "7": "7 or more people" };
-const TABLE_P = { home: "at home", out: "at a restaurant", solo: "alone, with restaurant staff", meet: "in a meeting" };
+const TABLE_P = { home: "at home", out: "at a restaurant", solo: "with restaurant staff", meet: "in a meeting" };
 function tablePlan(n, place) {
   const few = n === "2" || n === "4";
   // Why the summary lines may do nothing right now: say which switch it really is.
@@ -3164,6 +3164,9 @@ const TABLE_WHAT = { spk: "Speakers", backch: "Small replies", every: "Summary e
 function tableTouched() { const was = S.tableSet, now = tableNow(); return was ? Object.keys(TABLE_WHAT).filter(k => k in was && was[k] !== now[k]) : []; }
 let setupDone = false, setupMode = "start", setupN = "", setupP = "";
 function renderSetup() {
+  // v1.63: eating alone needs no head count (Josh: "technically 1?"), so the question goes away. Inside, it counts as a small table.
+  const solo = setupP === "solo"; if (solo) setupN = "2";
+  $("setupnlbl").style.display = $("setupn").style.display = solo ? "none" : "";
   for (const b of $("setupn").children) b.classList.toggle("on", b.dataset.v === setupN);
   for (const b of $("setupp").children) b.classList.toggle("on", b.dataset.v === setupP);
   const keep = $("setupkeep").checked, ready = !!(setupN && setupP);
