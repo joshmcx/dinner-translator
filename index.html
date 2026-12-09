@@ -275,6 +275,7 @@ textarea{min-height:70px;resize:vertical}
 .savelist button:disabled{opacity:.5;cursor:default}
 .pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.pick.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .pick button{min-height:56px;padding:2px 4px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px;font-weight:600;line-height:1.15;cursor:pointer}
+#preset button,#fpre button,#setupp button{font-size:14px}
 .pick button.on{border-color:var(--acc);background:var(--note);color:var(--acc2)}
 .sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}.sethead h3{margin:0}
 .sheet .setlist{margin:0 0 4px;padding:0;list-style:none;font-size:14px;line-height:1.4}.sheet .setlist li{margin:0;padding:5px 0;border-top:1px solid var(--line)}.setlist li:first-child{border-top:0}
@@ -394,8 +395,10 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
     <h3 class="sec">Everyday</h3>
     <div class="hint">The few things worth changing from one evening to the next. Everything else is under "All settings" at the bottom. Each setting says what you get, what you give up, and what it costs.</div>
     <label id="presetlbl">What is it for?</label>
-    <div class="pick three" id="preset" role="group" aria-labelledby="presetlbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="meet">Meeting</button></div>
+    <div class="pick" id="preset" role="group" aria-labelledby="presetlbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="solo">Eating alone</button><button type="button" data-v="meet">Meeting</button></div>
     <div class="hint" id="presethint"></div>
+    <label class="chk" id="faroffrow"><input type="checkbox" id="faroff"> Hide other tables</label>
+    <div class="hint" id="faroffhint">Eating alone only. Talk that is not between you and the staff (other guests, staff chatting among themselves) is hidden: Claude flags it a few seconds after it shows, and lines the phone barely heard are hidden at once. The phone also turns off its mic boost, so far-off voices come through quieter. You give up: now and then a staff line may be hidden by mistake, and a server who speaks softly may be missed; switch this off if that happens. Hidden lines stay in the saved transcript. Free (rides on the same quick Claude call).</div>
     <label for="viewsel">View</label>
     <select id="viewsel"><option value="">Lines</option><option value="split">Split</option><option value="gist">Gist</option></select>
     <div class="hint">Same as the button at the top. <b>Lines</b> (best for now): everything, English first with the Japanese under it. <b>Split</b>: Japanese in the top half, English in the bottom half, scrolling together; each half shows about half as much. <b>Gist</b>: what each conversation is about and the last 6 sentences, big; older lines are off screen. All free.</div>
@@ -599,7 +602,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   <input type="text" id="fme" placeholder="e.g. Josh, ジョシュ, Joshくん" autocomplete="off">
   <div class="hint">Separated by commas. A line with one of these in it lights up as "That was for you".</div>
   <label id="fprelbl">What is it for?</label>
-  <div class="pick three" id="fpre" role="group" aria-labelledby="fprelbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="meet">Meeting</button></div>
+  <div class="pick" id="fpre" role="group" aria-labelledby="fprelbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="solo">Eating alone</button><button type="button" data-v="meet">Meeting</button></div>
   <div class="hint" id="fprehint">You can change this any time in Settings.</div>
   <div class="hint warn" id="firstwarn" style="display:none"></div></div>
   <div class="foot"><button type="button" id="firstlater">Later</button><button type="button" id="firstgo" class="pri">Done</button></div></form></dialog>
@@ -612,7 +615,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   <label id="setupnlbl" style="margin-top:0">How many people at the table?</label>
   <div class="pick" id="setupn" role="group" aria-labelledby="setupnlbl"><button type="button" data-v="2">2</button><button type="button" data-v="4">3 to 4</button><button type="button" data-v="6">5 to 6</button><button type="button" data-v="7">7 or more</button></div>
   <label id="setupplbl">Where?</label>
-  <div class="pick three" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button><button type="button" data-v="meet">A meeting</button></div>
+  <div class="pick" id="setupp" role="group" aria-labelledby="setupplbl"><button type="button" data-v="home">At home</button><button type="button" data-v="out">At a restaurant</button><button type="button" data-v="solo">Alone, with staff</button><button type="button" data-v="meet">A meeting</button></div>
   <div class="sethead"><h3 id="setuph">What this sets</h3><button type="button" class="linkbtn" id="setupmore">Open Settings</button></div>
   <ul class="setlist" id="setuplist"></ul>
   <label class="chk"><input type="checkbox" id="setupkeep"> Keep my own settings</label>
@@ -664,7 +667,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.61"; // bump on every push
+const VERSION = "1.62"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -700,7 +703,7 @@ const MAIN_SET = BUILD ? load("dtt.settings", {}) : null;
 if (BUILD && !localStorage.getItem(NS + "settings")) save(NS + "settings", { ...MAIN_SET });
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"", me:"", foryou:true, justnow:true }, load((NS + "settings"), {}));
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"", me:"", foryou:true, justnow:true, faroff:true }, load((NS + "settings"), {}));
 if (BUILD) { if (MAIN_SET.sx) S.sx = MAIN_SET.sx; if (MAIN_SET.ak) S.ak = MAIN_SET.ak; }
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
@@ -722,6 +725,14 @@ function dialectLine() {
   return d ? `The family mostly speaks ${d}, mixed with standard Japanese.`
            : `The family may speak a regional dialect. Work out which one from the conversation and say so in the summary once you are fairly sure.`;
 }
+// v1.62 Eating alone: the only talk that matters is between the listener and the staff.
+const soloOn = () => S.tablePlace === "solo";
+const farOn = () => soloOn() && S.faroff !== false;
+// A line Claude flagged as someone else's talk, or one the speech engine barely heard (mostly unsure words).
+const farHide = c => farOn() && !c.prov && (c.far === true || (c.cn >= 4 && c.cs / c.cn < FAR_CONF));
+const FAR_CONF = 0.45;
+// Words Soniox should expect at a Western or French course dinner in Japan (Soniox context terms).
+const SOLO_TERMS = ["アミューズ", "アミューズ・ブーシュ", "オードブル", "前菜", "ポタージュ", "コンソメ", "スープ", "ポワソン", "魚料理", "ヴィアンド", "肉料理", "ソルベ", "グラニテ", "デセール", "デザート", "ミニャルディーズ", "プティフール", "フロマージュ", "ソムリエ", "シャンパーニュ", "ブルゴーニュ", "ボルドー", "グラスワイン", "赤ワイン", "白ワイン", "ソース", "ブール・ブラン", "ジュ", "コンフィ", "ポワレ", "ロースト", "テリーヌ", "パテ", "フォアグラ", "トリュフ", "キャビア", "オマール", "帆立", "鱸", "真鯛", "和牛", "仔羊", "鴨", "湯葉", "日光", "コース", "お下げ", "お冷", "お飲み物", "かしこまりました", "召し上がる", "ございます"];
 function shortDialect() { const d = dialectName(); return d ? d.replace(/\s*\(.*\)$/, "") : "the family's dialect"; }
 
 // ---------- token assembly ----------
@@ -819,6 +830,7 @@ function assign(tok, s, fin) {
   const k = T.cards[s.cur];
   if (fin && s.merge && s.merge.id === k.id && status === "original") s.merge.need = true;
   if (status === "original") { k.need = true; if (!s.seg.includes(k.id)) s.seg.push(k.id); } // English or untranslated speech ("none") never waits for a translation
+  if (fin && status === "original" && typeof tok.confidence === "number" && text.trim()) { k.cs = (k.cs || 0) + tok.confidence; k.cn = (k.cn || 0) + 1; } // average confidence, for "Hide other tables"
   if (fin && typeof tok.confidence === "number" && tok.confidence < LOW_CONF && /[^\s。、？！?!.,…ー〜]/.test(text)) { const lc = k.lc || (k.lc = []); if (lc.length < 12) lc.push(text.trim()); } // words Soniox wasn't sure of (Just now underlines them)
   if (fin) { k.ja += text; k.ts = k.oEnd = Date.now(); if (k.prov) k.prov = false; } else k.jaP += text;
   if (fin && s.merge && s.merge.id === k.id) { const part = k.ja.slice(s.merge.ja); if (!isBack(part) && (part.replace(/\s/g, "").length > 4 || /[。？！?!.]\s*$/.test(part))) unmergeIfLong(s); }
@@ -1011,7 +1023,7 @@ function drawNow() {
 }
 function holdCount() {
   const hid = new Set(T.hideSpk || []), hideBc = S.backch === "hide";
-  const n = T.cards.filter(c => c.id > shownId && !c.prov && c.ja.trim() && !hid.has(c.spk) && !(hideBc && isFiller(c.ja + c.jaP))).length;
+  const n = T.cards.filter(c => c.id > shownId && !c.prov && c.ja.trim() && !hid.has(c.spk) && !farHide(c) && !(hideBc && isFiller(c.ja + c.jaP))).length;
   const j = $("jump"); if (!n) return;
   const t = `↓ ${n} new`; if (j.textContent !== t) j.textContent = t; j.classList.add("show");
 }
@@ -1121,7 +1133,7 @@ function renderSplit(gOf, dups, hid, hideBc, from, reps, lastC) {
     }
     n.g = gr.id; n.reps = reps.get(c.id); prev = n;
     const eng = enSource(c), rough = (c.en + c.enP).trim(), filler = isFiller(c.ja + c.jaP);
-    const gone = dups.has(c.id) || hid.has(c.spk) || (hideBc && filler) || (!(c.ja + c.jaP).trim() && !rough);
+    const gone = dups.has(c.id) || hid.has(c.spk) || farHide(c) || (hideBc && filler) || (!(c.ja + c.jaP).trim() && !rough);
     const sig = [gone, c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, reps.get(c.id)].join("\u0001");
     if (n.sig === sig) continue;
     n.sig = sig;
@@ -1275,7 +1287,7 @@ function render(recentOnly) {
     else if (el.previousElementSibling !== prevEl) prevEl.after(el);
     el._g = gr.id; prevEl = el;
     const eng = enSource(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id), hid.has(c.spk)].join("\u0001");
+    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id), hid.has(c.spk), farHide(c)].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig; el._reps = reps.get(c.id);
     el.classList.toggle("prov", c.prov);
@@ -1283,7 +1295,7 @@ function render(recentOnly) {
     el.classList.toggle("bc", isBack(c.ja + c.jaP)); // うん / Yeah: small grey row, so the real sentences stand out
     el.classList.toggle("fil", isFiller(c.ja + c.jaP)); // pure filler: the only lines "Hide" takes off the screen
     el.classList.toggle("empty", !(c.ja + c.jaP).trim() && !rough);
-    el.classList.toggle("dup", dups.has(c.id)); el.classList.toggle("muted", hid.has(c.spk));
+    el.classList.toggle("dup", dups.has(c.id)); el.classList.toggle("muted", hid.has(c.spk) || farHide(c));
     const xn = reps.get(c.id) > 1 ? `<span class="rep"> ×${reps.get(c.id)}</span>` : "";
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "") + xn;
     const en = el.querySelector(".en");
@@ -1322,7 +1334,7 @@ function render(recentOnly) {
   }
   // The newest line is a little bolder, so the eye finds "now" after looking away.
   const hideBc = S.backch === "hide"; // with small replies hidden, "newest" is the newest line that shows
-  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !dups.has(k.id) && !hid.has(k.spk) && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
+  const lastC = T.cards.findLast(k => !k.prov && k.ja.trim() && !dups.has(k.id) && !hid.has(k.spk) && !farHide(k) && !(hideBc && isFiller(k.ja + k.jaP))), lastEl = lastC && nodes.get(lastC.id);
   if (lastEl && !lastEl.classList.contains("last")) { document.querySelectorAll(".slip.last").forEach(e => e.classList.remove("last")); lastEl.classList.add("last"); }
   shownId = Math.max(0, ...T.cards.filter(k => !k.prov).slice(-1).map(k => k.id));
   if (gistOn()) renderGist(dups, hid);
@@ -1384,11 +1396,12 @@ function dot(kind) {
 // ---------- Soniox ----------
 function sonioxContext() {
   const lines = S.names.split("\n").map(s => s.trim()).filter(Boolean);
-  const terms = lines.map(l => l.split("=")[0].trim()).filter(Boolean).slice(0, 80);
+  const terms = [...new Set([...lines.map(l => l.split("=")[0].trim()).filter(Boolean), ...(soloOn() ? SOLO_TERMS : [])])].slice(0, 140);
   const d = dialectName();
   const ctx = {
     general: [
-      { key: "setting", value: "casual family conversation at the dinner table" },
+      soloOn() ? { key: "setting", value: "restaurant staff (server, sommelier, chef) speaking polite formal Japanese (keigo) to one customer dining alone: course-by-course dish explanations, ingredients, wine, ordering" }
+               : { key: "setting", value: "casual family conversation at the dinner table" },
       { key: "dialect", value: d ? `${d} and standard Japanese, some English` : "Japanese, possibly a regional dialect, some English" },
     ],
   };
@@ -1426,7 +1439,11 @@ if (navigator.mediaDevices?.getUserMedia) {
   const realGUM = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
   navigator.mediaDevices.getUserMedia = async c => {
     clearTimeout(micIdle);
-    if (!micStream || micStream.getAudioTracks()[0]?.readyState !== "live") micStream = await realGUM(c);
+    // v1.62: eating alone with "Hide other tables", no mic boost, so voices across the room stay quiet. Ask again if that changed.
+    const quiet = farOn();
+    if (c?.audio && quiet) c = { ...c, audio: { ...(typeof c.audio === "object" ? c.audio : {}), autoGainControl: false, noiseSuppression: true, echoCancellation: true } };
+    if (micStream && micStream._quiet !== quiet) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+    if (!micStream || micStream.getAudioTracks()[0]?.readyState !== "live") { micStream = await realGUM(c); micStream._quiet = quiet; logEv("audio", "mic", quiet ? "no-boost" : "normal"); }
     return micStream.clone();
   };
 }
@@ -1459,7 +1476,7 @@ async function startLive1() {
     auto_reconnect: true,
     max_reconnect_attempts: 8, // SDK default is 3 (about 7 s of trying), which a restaurant's wifi can outlast
   });
-  rec.on("connected", () => { logEv("audio", "connected"); wasConnected = true; dropTries = 0; status((S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites).") + renameNote()); dot("on"); });
+  rec.on("connected", () => { logEv("audio", "connected"); wasConnected = true; dropTries = 0; status(backMsg || (S.rewrites ? "Listening." : "Listening (Soniox only, no Claude rewrites).") + renameNote()); backMsg = ""; dot("on"); });
   const me = rec; // a paused session can finish stopping after Resume started a new one; ignore it
   rec.on("result", r => {
     if (rec === me || (!rec && !running)) { onTokens(r.tokens || []); return; }
@@ -1595,14 +1612,23 @@ async function stopAll(pause) {
 }
 // iPhone can stop the mic while the screen is off (Dec 7: 1 to 2 minute gaps). On coming back: if nothing at all came
 // through while hidden for over 20 s, restart listening right away; if only a little came through, say so.
-let hiddenAt = 0, tokAtHide = 0;
+let hiddenAt = 0, tokAtHide = 0, backMsg = "";
 document.addEventListener("visibilitychange", async () => {
   if (running || T.state === "paused") logEv("audio", document.visibilityState);
   if (document.visibilityState === "hidden") { hiddenAt = Date.now(); tokAtHide = lastTokAt; return; }
   keepAwake();
   const away = hiddenAt ? Date.now() - hiddenAt : 0; hiddenAt = 0;
-  if (!running || !rec || away < 20000) return;
+  // v1.62 Eating alone: leaving for the camera is normal, and iPhone cuts the mic in the background, so come back fast.
+  const solo = soloOn(), micDead = micStream && micStream.getAudioTracks()[0]?.readyState !== "live";
+  if (!running || !rec || away < (solo ? 3000 : 20000)) return;
   const mins = Math.max(1, Math.round(away / 60000));
+  if (solo && (lastTokAt === tokAtHide || micDead)) {
+    logEv("audio", "restart-after-hidden", Math.round(away / 1000), "solo");
+    if (micDead) releaseMic();
+    backMsg = `Listening again. You were away ${away < 90000 ? Math.round(away / 1000) + " s" : "about " + mins + " min"}, and anything said then was missed.`;
+    await stopAll(true); if (!running && T.state === "paused") await startLive();
+    return;
+  }
   if (lastTokAt === tokAtHide) {
     logEv("audio", "restart-after-hidden", Math.round(away / 1000));
     await stopAll(true); if (!running && T.state === "paused") { await startLive(); status(`The phone stopped listening while the screen was off (about ${mins} min), so it restarted. Setting Auto-Lock to Never during dinner avoids this.`); }
@@ -1691,7 +1717,18 @@ function recentTopics() { const seen = []; for (const [, now] of (T.nowLog || []
 const chefOn = () => S.chef !== false;
 const CHEF_RULE = `
 - chef: restaurant staff (a chef or server) talking to the table. ids: every line id, in "Earlier lines" or "Lines to rewrite", where staff are speaking: dish introductions, and also longer stories from one voice aimed at the table about the food, the ingredients, the producers or the restaurant, which may be casual or in English. Include the whole run of that voice's lines, not only the polite closing (ございます, ありがとうございます). A guest thanking the staff is not the chef. gist: one short phrase, no names, saying what the chef is talking about ("Origin story of the sesame", "Grilled hamo with plum sauce"). dish: a short plain explanation of the Japanese food words and ingredients the chef mentioned, under 30 words ("Hamo = pike conger eel, a bony summer fish; bainiku = pickled plum paste"), or "". Empty ids and "" when no staff spoke in these lines.`;
+const SOLO_INTRO = () => `You help an English speaker who is dining alone at a restaurant in Japan follow, and learn from, what the staff say to them in Japanese. The staff (server, sommelier, chef) usually speak polite formal Japanese (keigo: sonkeigo and kenjougo, ございます, 〜でございます, 召し上がってください). At a Western or French course meal they explain each course: dish names are often French in katakana (オードブル, ポワソン, ヴィアンド, デセール), with ingredients, where they come from, cooking methods, sauces, and wine. Give French dish and wine names in their usual English or French form (ポワソン = fish course, ブール・ブラン = beurre blanc). ${dialectName() ? `Staff may use some ${dialectName()}.` : ""} The listener answers in English or simple Japanese. The phone also picks up other tables and staff talking among themselves in the background.
+
+You receive lines from a real-time speech recognizer. Each line has an id, a voice number from automatic speaker separation (unreliable), the Japanese transcript, and a rough machine translation that was made with almost no context.
+
+For each line under "Lines to rewrite":
+- en: the English the listener should read instead of the rough translation. Translate from the Japanese, using the meal so far: which course, which dish "this" is. Sound like a natural, polite English-speaking server, about as short as the original, with no explanations inside it. The recognizer makes mistakes, especially with katakana food words: if the Japanese is clearly a misrecognition and the context makes the intended words obvious, translate what was meant. For unclear noise or fragments give your best short reading, or "(unclear)". Translate only the words of that one line: never add anything from other lines. If the line is already English, return it cleaned up.
+- note: when the line has a food or wine word, a keigo form, or a polite set phrase worth learning, one short note under 20 words in the form "word = meaning". Otherwise "".`;
 function rewriteSystem() {
+  if (soloOn()) { const base = rewriteSystemFamily(); return SOLO_INTRO() + base.slice(base.indexOf("\n- ruby:")).replace("at a big table", "").replace(" since who said what is unreliable at a big table", ""); }
+  return rewriteSystemFamily();
+}
+function rewriteSystemFamily() {
   return `You help an English speaker follow, and learn from, a live family conversation in Japanese. ${dialectLine()} People talk casually and over each other. Some lines may be in English.
 
 You receive lines from a real-time speech recognizer. Each line has an id, a voice number from automatic speaker separation (unreliable with many people), the Japanese transcript, and a rough machine translation that was made with almost no context.
@@ -1770,7 +1807,7 @@ function checkNames() {
   const names = myNames(); if (!names.length) return;
   const hid = new Set(T.hideSpk || []);
   for (let i = T.cards.length - 1, k = 0; i >= 0 && k < 6; i--, k++) {
-    const c = T.cards[i]; if (c.prov || c.you || hid.has(c.spk)) continue;
+    const c = T.cards[i]; if (c.prov || c.you || hid.has(c.spk) || farHide(c)) continue;
     const sig = c.ja.length + "|" + c.en.length; if (c.nameChk === sig) continue; c.nameChk = sig;
     if (nameIn(c.ja, names) || nameIn(c.en, names)) { c.you = true; c.youBy = "name"; logEv("foryou", c.id, "name", c.ja.trim().slice(0, 60)); showForYou(c); }
   }
@@ -1801,7 +1838,7 @@ function renderJustNow() {
   for (let i = T.cards.length - 1; i >= 0 && out.length < JN_MAX; i--) {
     const c = T.cards[i], t = c.oEnd || c.ts;
     if (now - t > JN_HOLD) break;
-    if (c.prov || !c.ja.trim() || hid.has(c.spk) || isBack(c.ja) || isFiller(c.ja) || c === fyCard && $("foryou").classList.contains("show") || onScreenNow(c)) continue; // lines you can already see don't repeat here
+    if (c.prov || !c.ja.trim() || hid.has(c.spk) || farHide(c) || isBack(c.ja) || isFiller(c.ja) || c === fyCard && $("foryou").classList.contains("show") || onScreenNow(c)) continue; // lines you can already see don't repeat here
     const bare = c.ja.replace(/[\s。、？！?!.,…ー〜]/g, "");
     const guess = /[？?]|[かの]。?$|ね[？?。]?$/.test(c.ja.trim()) || bare.length >= 14 || /\d|[０-９]/.test(c.ja) || (enSource(c) && bare.length >= 12);
     if (c.key === false || (c.key !== true && !guess)) continue;
@@ -1846,13 +1883,14 @@ function jumpToLine(c) {
   followUntil = 0; (el.firstElementChild || el).scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600);
 }
 $("justnow").addEventListener("click", e => { const r = e.target.closest("[data-id]"); if (!r) return; const c = T.cards.find(k => k.id === Number(r.dataset.id)); if (c && !c.prov) { logEv("tap", "justnow", c.id); openLine(c, -1); } });
+$("faroff").addEventListener("change", () => { S.faroff = $("faroff").checked; logEv("set", "faroff", S.faroff); save((NS + "settings"), S); fullRedraw(); });
 $("foryouon").addEventListener("change", () => { S.foryou = $("foryouon").checked; logEv("set", "foryou", S.foryou); save((NS + "settings"), S); renderTop(); });
 $("justnowon").addEventListener("change", () => { S.justnow = $("justnowon").checked; logEv("set", "justnow", S.justnow); save((NS + "settings"), S); renderTop(); });
 // ---------- quick rewrite: each finished sentence within a few seconds ----------
 // The 20 s pass came too late: lines had scrolled away. So each real sentence (not うん/はい) goes to Haiku in a small
 // batch about a second after its English arrives. The 20 s pass still does the summary strip and anything missed.
 const QUICK_MODEL = "claude-haiku-5-5";
-const FLAG_PROPS = { you: { type: "boolean" }, key: { type: "boolean" }, replies: arr(obj({ ja: str, kana: str, en: str })) };
+const FLAG_PROPS = { you: { type: "boolean" }, key: { type: "boolean" }, far: { type: "boolean" }, replies: arr(obj({ ja: str, kana: str, en: str })) };
 const QUICK_SCHEMA = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ruby: str, ...FLAG_PROPS })) });
 // Furigana is the slowest part to write, so the quick pass skips it unless furigana is on (the 20 s pass fills it in later).
 const QUICK_SCHEMA_NR = obj({ rewrites: arr(obj({ id: { type: "integer" }, en: str, note: str, ...FLAG_PROPS })) });
@@ -1865,7 +1903,9 @@ For each rewrite also give:
 - you: true only if the line is said to the listener (the person using this app; their own lines are usually the English ones)${S.me.trim() ? `, who is called: ${S.me.trim()}` : ""}. Signs: it uses the listener's name or what they are called, it answers or asks something right after the listener spoke, it switches into English for them, or it checks whether they understood. When unsure, false: a false alarm costs more than a miss.
 - key: true if a glance should catch it: a question, a name, a number or time, a plan, news, a joke's punchline. Small reactions and filler are false.
 - A line marked (says the listener's name) is said to them: set you true for it.
-- replies: only when you is true, two short replies the listener could say aloud, natural spoken Japanese at the politeness the speaker is using with them (polite if unsure, since that is the safe mistake), each with kana and English. Otherwise an empty list.`;
+${farOn() ? `- far: true if the line is not part of the listener's own exchange with the staff: other guests' conversations, staff talking among themselves away from the table, announcements, or background noise. Staff explaining a dish or asking the listener something is false, and so is anything the listener says. When unsure, false: hiding a staff line costs more than showing a stray one.
+- Staff speaking to the listener (explaining a course, asking, offering) count as said to the listener for "you" only when they ask a question or need an answer.
+` : ""}- replies: only when you is true, two short replies the listener could say aloud, natural spoken Japanese at the politeness the speaker is using with them (polite if unsure, since that is the safe mistake), each with kana and English. Otherwise an empty list.`;
 const LOW_CONF = 0.6;
 const HAS_KANJI = /[\u3400-\u9fff々]/;
 function quickReady(c, i) {
@@ -1904,6 +1944,7 @@ async function runQuick() {
       if (c?.rw && !c.rw.ruby && r.ruby) { c.rw.ruby = r.ruby; continue; }
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
       if (c && typeof r.key === "boolean") c.key = r.key;
+      if (c && r.far === true && farOn()) { c.far = true; logEv("far", c.id, c.ja.trim().slice(0, 60)); }
       if (c && (r.you || c.youBy === "name") && !(T.hideSpk || []).includes(c.spk)) {
         if (r.replies?.length) c.replies = r.replies.slice(0, 2);
         if (!c.you) { c.you = true; c.youBy = "claude"; logEv("foryou", c.id, "claude", c.ja.trim().slice(0, 60)); if (S.foryou !== false) showForYou(c); }
@@ -2277,7 +2318,13 @@ $("askform").addEventListener("submit", async e => {
   const recent = T.cards.filter(c => !c.prov && c.ja.trim()).slice(-10);
   try {
     lastAsk = await askClaude(
-      `You help an English speaker join a casual family dinner conversation in Japanese. ${dialectLine()} Turn what they want to say into one short, natural thing to say out loud at the table, matching who they are talking to (warm and casual with family, a little more polite with elders when that is natural). ${useDia ? `Use ${dialectName()} where it sounds natural, but keep it easy to pronounce.` : "Use casual standard Japanese that anyone in the family will understand."} Keep it short enough to remember.
+      soloOn() ? `You help an English speaker dining alone at a restaurant in Japan say something to the staff. Turn what they want to say into one short, natural, polite thing to say to a server (polite desu/masu form, not stiff keigo; すみません to get attention is fine). Keep it short enough to remember.
+- ja: the line in normal Japanese writing.
+- ruby: the same line with the hiragana reading in braces right after each run of kanji, e.g. 美味{おい}しい.
+- reading: the whole line in hiragana.
+- romaji: the whole line in romaji.
+- back: what it means, translated back into plain English.
+- tip: one short tip on saying it (tone, a word to stress, a gesture), or "".` : `You help an English speaker join a casual family dinner conversation in Japanese. ${dialectLine()} Turn what they want to say into one short, natural thing to say out loud at the table, matching who they are talking to (warm and casual with family, a little more polite with elders when that is natural). ${useDia ? `Use ${dialectName()} where it sounds natural, but keep it easy to pronounce.` : "Use casual standard Japanese that anyone in the family will understand."} Keep it short enough to remember.
 - ja: the line in normal Japanese writing.
 - ruby: the same line with the hiragana reading in braces right after each run of kanji, e.g. 美味{おい}しい.
 - reading: the whole line in hiragana.
@@ -2599,7 +2646,7 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("para").checked = S.para !== false; $("viewsel").value = S.view || ""; $("foryouon").checked = S.foryou !== false; $("justnowon").checked = S.justnow !== false; renderHidden();
+  $("para").checked = S.para !== false; $("viewsel").value = S.view || ""; $("foryouon").checked = S.foryou !== false; $("justnowon").checked = S.justnow !== false; $("faroff").checked = S.faroff !== false; renderHidden();
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast(); renderTests();
   $("devon").checked = !!S.dev; renderPreset();
@@ -2608,7 +2655,7 @@ function openSettings() {
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["dev", "preset", "view", "foryou", "justnow", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
+const LOGGED = ["dev", "preset", "view", "foryou", "justnow", "faroff", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; o.voiceNames = (S.voiceNames || []).length; return o; } // counts only: no names in the log
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
@@ -2633,14 +2680,16 @@ function keysShown() { $("needkeys").style.display = $("firstopen").style.displa
 // Presets: what it is for. Each one is the "Where?" answer of the table sheet, and sets chef cards to match now.
 const PRESET = { home: ["Family dinner", "Chef cards off. Tonight's table asks how many people when you start."],
   out: ["Restaurant", "Chef cards on, so what the chef or server says gets its own box. Tonight's table asks how many people when you start."],
+  solo: ["Eating alone", "Just you and the staff. Claude reads the staff's polite Japanese as a server explaining courses, dishes and wine, chef cards are on, and other tables are hidden (see below). Leaving the page for the camera is fine: it starts listening again within a few seconds of coming back."],
   meet: ["Meeting", "Chef cards off. Tonight's table asks how many people when you start; with 2 to 4 it shows a color per voice."] };
 function setPreset(v) {
-  const b = setSnap(); S.preset = v; S.tablePlace = v; S.chef = v === "out"; if (S.tableSet) S.tableSet.chef = S.chef;
+  const b = setSnap(); S.preset = v; S.tablePlace = v; S.chef = v === "out" || v === "solo"; if (v === "solo") S.tableN = "2"; if (S.tableSet) S.tableSet.chef = S.chef;
   save(NS + "settings", S); logSettings(b); logEv("set", "preset", v); if ($("dlg").open) $("chef").checked = S.chef; renderPreset();
 }
 function renderPreset() {
   const v = S.preset || S.tablePlace || "";
   for (const el of [$("preset"), $("fpre")]) for (const b of el.children) b.classList.toggle("on", b.dataset.v === v);
+  $("faroffrow").style.display = $("faroffhint").style.display = v === "solo" ? "" : "none";
   $("presethint").textContent = v ? PRESET[v][1] : "Pick one. It sets chef cards to fit, and tonight's table sheet starts with it.";
 }
 $("preset").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) setPreset(b.dataset.v); });
@@ -3088,7 +3137,7 @@ $("wrapend").onclick = async () => { $("wrapdlg").close(); await newDinner(false
 // exactly what it sets and why, and marks each line that differs from the setting as it is now. It only touches Speakers (colors with name labels at a small table, off at a big one), small replies, the summary timing and chef cards: never the reading
 // choices, notes, Better English, the model or the keys. The last answers are remembered, so a repeat dinner is two taps.
 const TABLE_N = { "2": "2 people", "4": "3 to 4 people", "6": "5 to 6 people", "7": "7 or more people" };
-const TABLE_P = { home: "at home", out: "at a restaurant", meet: "in a meeting" };
+const TABLE_P = { home: "at home", out: "at a restaurant", solo: "alone, with restaurant staff", meet: "in a meeting" };
 function tablePlan(n, place) {
   const few = n === "2" || n === "4";
   // Why the summary lines may do nothing right now: say which switch it really is.
@@ -3102,7 +3151,7 @@ function tablePlan(n, place) {
         : { k: "spk", v: "off", t: "Speakers: no voice colors.", why: "With this many voices the colors get mixed up." },
     { k: "backch", v: "hide", t: "Small replies (うん, はい): hidden.", why: n === "7" ? "At a big table about one line in seven is one of these. They stay in the saved transcript." : "They move the screen without saying much, and noise often comes through as うん. They stay in the saved transcript." },
     { k: "every", v: every, t: `Summary strip: refreshed every ${every} seconds.`, why: (few ? "One conversation changes slowly, and this costs less." : n === "6" ? "There may be two conversations going at once." : "A big table moves fast, so the strip is kept as fresh as it goes.") + sumOff },
-    place === "out" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + chefOff }
+    place === "out" || place === "solo" ? { k: "chef", v: true, t: "Chef cards: on.", why: "What the chef or server tells the table gets its own box, with the food words explained." + chefOff }
                     : { k: "chef", v: false, t: "Chef cards: off.", why: (place === "meet" ? "There is no food to explain in a meeting" : "There is no restaurant staff at home") + ", and Claude has a little less to read." },
   ];
 }
@@ -3146,7 +3195,7 @@ function applySetup() {
   applyView(); render();
 }
 $("setupn").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { setupN = b.dataset.v; renderSetup(); } });
-$("setupp").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { setupP = b.dataset.v; renderSetup(); } });
+$("setupp").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) { setupP = b.dataset.v; if (setupP === "solo") setupN = "2"; renderSetup(); } });
 $("setupkeep").addEventListener("change", renderSetup);
 $("setupgo").onclick = () => { applySetup(); $("setupdlg").close(); if (setupMode === "start") startLive(); };
 $("setupmore").onclick = () => { applySetup(); $("setupdlg").close(); openSettings(); };
