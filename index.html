@@ -56,7 +56,7 @@ main{flex:1;overflow-y:auto;padding:12px 12px 8px;-webkit-overflow-scrolling:tou
 #updbtn{flex:none;min-height:36px;padding:0 12px;margin-bottom:8px;border-radius:99px;border:0;background:var(--acc);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
 #status.err{color:#d23c3c}
 .grp{content-visibility:auto;contain-intrinsic-size:auto 120px;font-size:calc(16px * var(--fs,1));background:var(--slip);border:1px solid var(--line);border-left:5px solid var(--c,var(--mute));border-radius:10px;padding:calc(10px * min(var(--fs,1),1)) 12px calc(11px * min(var(--fs,1),1));margin:0 0 calc(10px * min(var(--fs,1),1));cursor:pointer}
-.grp.prov,.slip.prov{opacity:.6}.grp.prov .slip.prov{opacity:1}
+.grp.prov,.slip.prov{opacity:.6}.slip.unk>*{opacity:.4}.grp.prov .slip.prov{opacity:1}
 .slip{cursor:pointer}.slip .ja,.slip .en,.slip .note{display:block}
 .slip.eng .ja{font-family:inherit;font-size:calc(15.5px * var(--fs,1));line-height:1.45}.slip.eng.last>.ja{font-weight:400}.slip.eng .en{display:none}
 /* Flow boxes are a two-column table: Japanese left, English right, one row per line, so the eye can run down
@@ -398,6 +398,9 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
     <div class="pick" id="preset" role="group" aria-labelledby="presetlbl"><button type="button" data-v="home">Family dinner</button><button type="button" data-v="out">Restaurant</button><button type="button" data-v="solo">Eating alone</button><button type="button" data-v="meet">Meeting</button></div>
     <div class="hint" id="presethint"></div>
     <label class="chk" id="faroffrow"><input type="checkbox" id="faroff"> Hide other tables</label>
+    <label for="gate" id="gatelbl">Close voices only</label>
+    <select id="gate"><option value="normal">Normal</option><option value="strict">Strict</option><option value="off">Off</option></select>
+    <div class="hint" id="gatehint">Eating alone with "Hide other tables" on. The phone only sends sound that is clearly louder than the room's usual noise, so a server at your table gets through and talk across the room mostly doesn't. Strict: only voices right next to the phone. You give up: a soft-spoken server or the first word of a sentence may be cut; pick Normal or Off if staff lines go missing. Free. Changes apply at the next Start or Resume.</div>
     <div class="hint" id="faroffhint">Eating alone only. Talk that is not between you and the staff (other guests, staff chatting among themselves) is hidden: Claude flags it a few seconds after it shows, and lines the phone barely heard are hidden at once. The phone also turns off its mic boost, so far-off voices come through quieter. You give up: now and then a staff line may be hidden by mistake, and a server who speaks softly may be missed; switch this off if that happens. Hidden lines stay in the saved transcript. Free (rides on the same quick Claude call).</div>
     <label for="viewsel">View</label>
     <select id="viewsel"><option value="">Lines</option><option value="split">Split</option><option value="gist">Gist</option></select>
@@ -667,7 +670,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.63"; // bump on every push
+const VERSION = "1.64"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -703,7 +706,7 @@ const MAIN_SET = BUILD ? load("dtt.settings", {}) : null;
 if (BUILD && !localStorage.getItem(NS + "settings")) save(NS + "settings", { ...MAIN_SET });
 
 const S = Object.assign({ sx:"", ak:"", model:"claude-haiku-5-5", effort:"low", every:"20", fast:true, theme:"", region:"", names:"", bg:"",
-  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"", me:"", foryou:true, justnow:true, faroff:true }, load((NS + "settings"), {}));
+  notes:true, better:true, summary:true, rewrites:true, spk:"off", furi:false, fs:0.85, compact:false, barhide:false, backch:"show", asktable:true, chef:true, tableN:"", tablePlace:"", tableKeep:false, tableSet:null, voiceNames:[], autorecap:true, dialect:"Hiroshima-ben (Hiroshima)", dialectOther:"", me:"", foryou:true, justnow:true, faroff:true, gate:"normal" }, load((NS + "settings"), {}));
 if (BUILD) { if (MAIN_SET.sx) S.sx = MAIN_SET.sx; if (MAIN_SET.ak) S.ak = MAIN_SET.ak; }
 if (!S.v112) { S.model = "claude-haiku-5-5"; S.every = "20"; S.fast = true; S.v112 = true; localStorage.setItem((NS + "settings"), JSON.stringify(S)); } // Josh picked these in v1.12
 if (S.spk !== "colors" && S.spk !== "names") S.spk = "off"; // v1.27: Claude's speaker naming removed. Off, Colors, or Colors with names the owner sets himself
@@ -730,7 +733,9 @@ const soloOn = () => S.tablePlace === "solo";
 const farOn = () => soloOn() && S.faroff !== false;
 // A line Claude flagged as someone else's talk, or one the speech engine barely heard (mostly unsure words).
 const farHide = c => farOn() && !c.prov && (c.far === true || (c.cn >= 4 && c.cs / c.cn < FAR_CONF));
-const FAR_CONF = 0.45;
+const FAR_CONF = 0.5;
+// v1.64: until Claude has checked a line it shows faded, so background talk doesn't look like it's for you.
+const farUnk = c => farOn() && quickOn() && !!S.ak && !c.prov && !c.near && !c.far && !c.qDone && !!c.ja.trim() && HAS_JA.test(c.ja) && !isBack(c.ja + c.jaP);
 // Words Soniox should expect at a Western or French course dinner in Japan (Soniox context terms).
 const SOLO_TERMS = ["アミューズ", "アミューズ・ブーシュ", "オードブル", "前菜", "ポタージュ", "コンソメ", "スープ", "ポワソン", "魚料理", "ヴィアンド", "肉料理", "ソルベ", "グラニテ", "デセール", "デザート", "ミニャルディーズ", "プティフール", "フロマージュ", "ソムリエ", "シャンパーニュ", "ブルゴーニュ", "ボルドー", "グラスワイン", "赤ワイン", "白ワイン", "ソース", "ブール・ブラン", "ジュ", "コンフィ", "ポワレ", "ロースト", "テリーヌ", "パテ", "フォアグラ", "トリュフ", "キャビア", "オマール", "帆立", "鱸", "真鯛", "和牛", "仔羊", "鴨", "湯葉", "日光", "コース", "お下げ", "お冷", "お飲み物", "かしこまりました", "召し上がる", "ございます"];
 function shortDialect() { const d = dialectName(); return d ? d.replace(/\s*\(.*\)$/, "") : "the family's dialect"; }
@@ -1287,7 +1292,7 @@ function render(recentOnly) {
     else if (el.previousElementSibling !== prevEl) prevEl.after(el);
     el._g = gr.id; prevEl = el;
     const eng = enSource(c), rough = (c.en + c.enP).trim();
-    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id), hid.has(c.spk), farHide(c)].join("\u0001");
+    const sig = [c.prov, eng, c.ja, c.jaP, rough, c.rw?.en, c.rw?.note, c.rw?.ruby, S.furi, S.notes, S.better, dups.has(c.id), reps.get(c.id), hid.has(c.spk), farHide(c), farUnk(c)].join("\u0001");
     if (el._sig === sig) continue; // nothing on this line changed, skip the DOM work
     el._sig = sig; el._reps = reps.get(c.id);
     el.classList.toggle("prov", c.prov);
@@ -1295,7 +1300,7 @@ function render(recentOnly) {
     el.classList.toggle("bc", isBack(c.ja + c.jaP)); // うん / Yeah: small grey row, so the real sentences stand out
     el.classList.toggle("fil", isFiller(c.ja + c.jaP)); // pure filler: the only lines "Hide" takes off the screen
     el.classList.toggle("empty", !(c.ja + c.jaP).trim() && !rough);
-    el.classList.toggle("dup", dups.has(c.id)); el.classList.toggle("muted", hid.has(c.spk) || farHide(c));
+    el.classList.toggle("dup", dups.has(c.id)); el.classList.toggle("muted", hid.has(c.spk) || farHide(c)); el.classList.toggle("unk", farUnk(c));
     const xn = reps.get(c.id) > 1 ? `<span class="rep"> ×${reps.get(c.id)}</span>` : "";
     el.querySelector(".ja").innerHTML = jaHtml(c) + (c.jaP ? `<span class="p">${esc(c.jaP)}</span>` : "") + xn;
     const en = el.querySelector(".en");
@@ -1444,10 +1449,53 @@ if (navigator.mediaDevices?.getUserMedia) {
     if (c?.audio && quiet) c = { ...c, audio: { ...(typeof c.audio === "object" ? c.audio : {}), autoGainControl: false, noiseSuppression: true, echoCancellation: true } };
     if (micStream && micStream._quiet !== quiet) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
     if (!micStream || micStream.getAudioTracks()[0]?.readyState !== "live") { micStream = await realGUM(c); micStream._quiet = quiet; logEv("audio", "mic", quiet ? "no-boost" : "normal"); }
-    return micStream.clone();
+    return quiet && S.gate !== "off" ? gatedStream(micStream) : micStream.clone();
   };
 }
-function releaseMic() { clearTimeout(micIdle); micStream?.getTracks().forEach(t => t.stop()); micStream = null; }
+function releaseMic() { clearTimeout(micIdle); stopGate(); micStream?.getTracks().forEach(t => t.stop()); micStream = null; }
+// v1.64 "Close voices only" (Josh, eating alone: "it's mostly picking up background talk"). Soniox has no loudness or
+// distance option, so the phone mutes the sound it sends unless it is clearly louder than the room's usual level.
+// The room level is the 30th percentile of the last 10 s, measured only while the gate is shut, so a server talking for
+// a while doesn't raise it. Opens for 0.7 s past the last loud moment so word ends aren't cut. If iPhone won't run audio
+// processing (suspended after the page was in the background), it falls back to the plain mic and logs why.
+const GATE_K = { normal: 2.2, strict: 3.5 };
+let gateCtx = null, gateTimer = null, gateSrc = null, gateStats = null;
+function primeGate() {
+  if (!farOn() || S.gate === "off") return;
+  try { if (!gateCtx || gateCtx.state === "closed") gateCtx = new (window.AudioContext || window.webkitAudioContext)(); if (gateCtx.state !== "running") gateCtx.resume().catch(() => {}); } catch {}
+}
+document.addEventListener("pointerdown", primeGate, true); // iPhone only lets audio processing start from a tap
+function stopGate() {
+  clearInterval(gateTimer); gateTimer = null;
+  if (gateStats?.n) logEv("audio", "gate-open", Math.round(100 * gateStats.open / gateStats.n) + "%");
+  gateStats = null; gateSrc?.getTracks().forEach(t => t.stop()); gateSrc = null;
+}
+async function gatedStream(src) {
+  try {
+    primeGate();
+    if (gateCtx && gateCtx.state !== "running") await Promise.race([gateCtx.resume(), new Promise(r => setTimeout(r, 800))]);
+    if (!gateCtx || gateCtx.state !== "running") { logEv("audio", "gate", "skipped: " + (gateCtx?.state || "none")); return src.clone(); }
+    stopGate();
+    gateSrc = src.clone();
+    const node = gateCtx.createMediaStreamSource(gateSrc), an = gateCtx.createAnalyser(), g = gateCtx.createGain(), d = gateCtx.createMediaStreamDestination();
+    an.fftSize = 1024; g.gain.value = 0; node.connect(an); node.connect(g); g.connect(d);
+    const buf = new Float32Array(an.fftSize), hist = [], k = GATE_K[S.gate] || GATE_K.normal;
+    let openUntil = 0, floor = 0, tick = 0;
+    gateStats = { open: 0, n: 0 };
+    gateTimer = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length), now = performance.now(), open = now < openUntil;
+      if (!open || hist.length < 40) { hist.push(rms); if (hist.length > 400) hist.shift(); }
+      if (++tick % 20 === 0 || hist.length < 40) floor = hist.slice().sort((a, b) => a - b)[Math.floor(hist.length * 0.3)] || 0;
+      if (hist.length >= 20 && rms > Math.max(floor * k, 0.002)) openUntil = now + 700;
+      const want = now < openUntil ? 1 : 0;
+      g.gain.setTargetAtTime(want, gateCtx.currentTime, want ? 0.01 : 0.06);
+      gateStats.n++; if (want) gateStats.open++;
+    }, 25);
+    logEv("audio", "gate", "on", S.gate || "normal");
+    return d.stream;
+  } catch (e) { logEv("audio", "gate", "failed: " + String(e?.message || e).slice(0, 80)); return src.clone(); }
+}
 // Dec 7: a second Start ran while the first session was still listening, and both fed the same screen, so every line
 // came twice (one per session, different voice numbers). Only one session at a time now, and any results from a
 // session that is no longer the current one are dropped and that session is shut.
@@ -1883,6 +1931,7 @@ function jumpToLine(c) {
   followUntil = 0; (el.firstElementChild || el).scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 1600);
 }
 $("justnow").addEventListener("click", e => { const r = e.target.closest("[data-id]"); if (!r) return; const c = T.cards.find(k => k.id === Number(r.dataset.id)); if (c && !c.prov) { logEv("tap", "justnow", c.id); openLine(c, -1); } });
+$("gate").addEventListener("change", () => { S.gate = $("gate").value; logEv("set", "gate", S.gate); save((NS + "settings"), S); });
 $("faroff").addEventListener("change", () => { S.faroff = $("faroff").checked; logEv("set", "faroff", S.faroff); save((NS + "settings"), S); fullRedraw(); });
 $("foryouon").addEventListener("change", () => { S.foryou = $("foryouon").checked; logEv("set", "foryou", S.foryou); save((NS + "settings"), S); renderTop(); });
 $("justnowon").addEventListener("change", () => { S.justnow = $("justnowon").checked; logEv("set", "justnow", S.justnow); save((NS + "settings"), S); renderTop(); });
@@ -1903,7 +1952,7 @@ For each rewrite also give:
 - you: true only if the line is said to the listener (the person using this app; their own lines are usually the English ones)${S.me.trim() ? `, who is called: ${S.me.trim()}` : ""}. Signs: it uses the listener's name or what they are called, it answers or asks something right after the listener spoke, it switches into English for them, or it checks whether they understood. When unsure, false: a false alarm costs more than a miss.
 - key: true if a glance should catch it: a question, a name, a number or time, a plan, news, a joke's punchline. Small reactions and filler are false.
 - A line marked (says the listener's name) is said to them: set you true for it.
-${farOn() ? `- far: true if the line is not part of the listener's own exchange with the staff: other guests' conversations, staff talking among themselves away from the table, announcements, or background noise. Staff explaining a dish or asking the listener something is false, and so is anything the listener says. When unsure, false: hiding a staff line costs more than showing a stray one.
+${farOn() ? `- far: most of what the phone picks up is OTHER tables. far is true unless the line is clearly part of the listener's own exchange with the staff: a server, sommelier or chef speaking to one guest in polite service Japanese (explaining a course or wine, offering, asking about the meal, ございます, いかがでしょうか, お下げしてもよろしいでしょうか), or the listener speaking. Casual talk between guests, plain-form chatter, stories, staff talking among themselves, other tables being served (a dish the listener's own meal context doesn't match), and fragments: far true.
 - Staff speaking to the listener (explaining a course, asking, offering) count as said to the listener for "you" only when they ask a question or need an answer.
 ` : ""}- replies: only when you is true, two short replies the listener could say aloud, natural spoken Japanese at the politeness the speaker is using with them (polite if unsure, since that is the safe mistake), each with kana and English. Otherwise an empty list.`;
 const LOW_CONF = 0.6;
@@ -1944,6 +1993,7 @@ async function runQuick() {
       if (c?.rw && !c.rw.ruby && r.ruby) { c.rw.ruby = r.ruby; continue; }
       if (c && r.en && !c.rw && fitsLine(c, r.en)) { c.rw = { en: r.en, note: r.note || "", ruby: r.ruby || "", len: lens.get(r.id) ?? c.ja.length }; noteQuick(Date.now() - (c.oEnd || t0)); }
       if (c && typeof r.key === "boolean") c.key = r.key;
+      if (c && r.far === false) c.near = true;
       if (c && r.far === true && farOn()) { c.far = true; logEv("far", c.id, c.ja.trim().slice(0, 60)); }
       if (c && (r.you || c.youBy === "name") && !(T.hideSpk || []).includes(c.spk)) {
         if (r.replies?.length) c.replies = r.replies.slice(0, 2);
@@ -1952,7 +2002,7 @@ async function runQuick() {
       }
     }
   } catch (e) { console.warn("quick rewrite failed", e); }
-  finally { quickBusy--; scheduleRender(); queueQuick(); }
+  finally { quickBusy--; todo.forEach(c => { c.qDone = true; }); scheduleRender(); queueQuick(); }
 }
 // How long after a sentence ended its better English showed up (median of recent ones), for the header readout.
 const qlags = [];
@@ -2646,7 +2696,7 @@ function syncOther() { $("dialectOther").style.display = $("dialect").value === 
 function openSettings() {
   for (const k of FIELDS) $(k).value = S[k];
   if (!$("dialect").value) $("dialect").value = "other";
-  $("para").checked = S.para !== false; $("viewsel").value = S.view || ""; $("foryouon").checked = S.foryou !== false; $("justnowon").checked = S.justnow !== false; $("faroff").checked = S.faroff !== false; renderHidden();
+  $("para").checked = S.para !== false; $("viewsel").value = S.view || ""; $("foryouon").checked = S.foryou !== false; $("justnowon").checked = S.justnow !== false; $("faroff").checked = S.faroff !== false; $("gate").value = S.gate || "normal"; renderHidden();
   $("furi").checked = !!S.furi; $("compact").checked = !!S.compact; $("barhide").checked = !!S.barhide; $("backch").value = S.backch === "hide" ? "hide" : "show"; renderSizes(); // the Reading part
   $("notes").checked = !!S.notes; $("better").checked = S.better !== false; $("summary").checked = S.summary !== false; $("chef").checked = chefOn(); $("asktable").checked = S.asktable !== false; $("autorecap").checked = !!S.autorecap; $("rwon").checked = S.rewrites !== false; $("spkmode").value = spkOn() ? S.spk : "off"; $("fast").checked = S.fast !== false; estimate(); syncOther(); renderPast(); renderTests();
   $("devon").checked = !!S.dev; renderPreset();
@@ -2655,7 +2705,7 @@ function openSettings() {
 }
 $("dialect").addEventListener("change", syncOther);
 $("model").addEventListener("change", estimate); for (const id of ["rwon", "better", "notes", "summary"]) $(id).addEventListener("change", estimate); $("every").addEventListener("change", estimate);
-const LOGGED = ["dev", "preset", "view", "foryou", "justnow", "faroff", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
+const LOGGED = ["dev", "preset", "view", "foryou", "justnow", "faroff", "gate", "model", "effort", "every", "region", "dialect", "theme", "notes", "better", "summary", "autorecap", "rewrites", "spk", "fast", "furi", "fs", "compact", "barhide", "backch", "para", "chef", "asktable", "tableN", "tablePlace", "tableKeep"];
 function setSnap() { const o = {}; for (const k of LOGGED) o[k] = S[k]; o.bg = S.bg.length; o.names = S.names.split("\n").filter(l => l.trim()).length; o.voiceNames = (S.voiceNames || []).length; return o; } // counts only: no names in the log
 function logSettings(before) { const now = setSnap(); for (const k in now) if (now[k] !== before[k]) logEv("set", k, now[k]); }
 $("form").addEventListener("submit", () => {
@@ -2689,7 +2739,7 @@ function setPreset(v) {
 function renderPreset() {
   const v = S.preset || S.tablePlace || "";
   for (const el of [$("preset"), $("fpre")]) for (const b of el.children) b.classList.toggle("on", b.dataset.v === v);
-  $("faroffrow").style.display = $("faroffhint").style.display = v === "solo" ? "" : "none";
+  for (const id of ["faroffrow", "faroffhint", "gatelbl", "gate", "gatehint"]) $(id).style.display = v === "solo" ? "" : "none";
   $("presethint").textContent = v ? PRESET[v][1] : "Pick one. It sets chef cards to fit, and tonight's table sheet starts with it.";
 }
 $("preset").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) setPreset(b.dataset.v); });
