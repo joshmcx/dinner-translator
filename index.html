@@ -361,8 +361,8 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
   <div id="split"><div class="pane" id="sja" lang="ja"><span class="plbl">日本語</span></div><div class="pane" id="sen"><span class="plbl">English</span></div></div>
   <div id="gist"></div>
   <div class="empty" id="empty">
-    <h2>Put the phone in the middle of the table.</h2>
-    <p>Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap any word to look it up.</p>
+    <h2 id="emptyh">Put the phone in the middle of the table.</h2>
+    <p id="emptyp">Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap any word to look it up.</p>
     <p id="needkeys">Add your Soniox key first (the Anthropic key is optional), or try the demo.</p>
     <button id="firstopen" class="needk">Set up</button> <button id="demo">Play demo</button>
   </div>
@@ -670,7 +670,7 @@ body.barhid #botrow{padding-bottom:calc(env(safe-area-inset-bottom) + 4px)}
 const SONIOX_URL = "https://cdn.jsdelivr.net/npm/@soniox/client@2.6.0/+esm";
 const SHOT_URL = "https://cdn.jsdelivr.net/npm/modern-screenshot@4.7.0/+esm"; // page to picture, for Report (fetched on first use)
 const ANTHROPIC_URL = "https://cdn.jsdelivr.net/npm/@anthropic-ai/sdk@1.17.0/+esm";
-const VERSION = "1.64"; // bump on every push
+const VERSION = "1.65"; // bump on every push
 // Test builds (from v1.44) are copies of this page under test/<id>/ with window.DTT_BUILD = { id, name } set at the top.
 // Same web address, so they can read the API keys saved here (and the iPhone home screen app opens them inside itself,
 // with its own storage). Everything else a test build saves gets its own names, so it can never change or break this page's
@@ -1243,6 +1243,12 @@ function render(recentOnly) {
   const nearBottom = atBottom();
   const before = main.scrollHeight, anchor = nearBottom ? null : anchorNow();
   $("empty").style.display = T.cards.length ? "none" : "";
+  if (!T.cards.length) { // v1.65: eating alone gets its own first screen
+    const solo = soloOn();
+    $("emptyh").textContent = solo ? "Put the phone on your side of the table, near where the staff stand." : "Put the phone in the middle of the table.";
+    $("emptyp").textContent = solo ? "What the staff say to you shows up as a line: the Japanese, a quick rough English line, then a better English line with food, wine and keigo notes a few seconds later. Talk from other tables is kept out as far as possible. Tap any word to look it up."
+      : "Each thing someone says shows up as a slip: the Japanese, a quick rough English line, then a better English line with dialect notes a few seconds later. Tap any word to look it up.";
+  }
   document.body.classList.toggle("noline", !T.cards.length);
   document.body.classList.toggle("furi", !!S.furi);
   const live = new Set(), liveG = new Set(), touched = new Set();
